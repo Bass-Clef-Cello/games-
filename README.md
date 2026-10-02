@@ -1,1 +1,44 @@
-# games-
+# Faith & Betrayal
+
+A candlelit social-deduction game for one browser tab. Thirteen seats sit at the Council table: Jesus, the hidden Shepherd; Judas Iscariot, the single betrayer; Saint Peter; and ten Apostles. The faithful hunt Judas while Judas hunts Jesus.
+
+There are no dice anywhere in the game. Outcomes come from what players say, notice, vote and choose.
+
+**Play:** open `faith-and-betrayal.html` in any modern browser. Everything is in that one file. It needs no server and no install, and it keeps your progress in the browser's local storage.
+
+## What is inside
+
+- **The Council game.** Each round runs through an Event Card, then Discussion, the Mission, the Pharisees Move, and the Council Vote. The vote has its own stages: nominations, last words, a secret ballot, a sealed lock, a staged reveal and an explained result.
+  - Play solo against AI players, or with several people passing one device. A custom mode sets the number of rounds, how sharp the AI is, and the board.
+  - Every AI player has a temperament and remembers accusations, defences, votes, Peter claims and contradictions. They react to the table and speak in context.
+  - Each seat has a dossier showing its public record, flagged contradictions, what you privately know about that player, and your own Trust / Unsure / Suspect note.
+  - The Pharisees' Ledger keeps a public trace of every night.
+- **The House of David.** This is a separate mystery mode with 13 members of the household, a hidden vessel, locations, evidence, Temptation Cards and Judgment Gatherings. Resisting temptation costs **Resolve**, a resource you can see before you choose; there is no hidden chance roll. Prayer at the Temple restores Resolve.
+- **The hub**
+  - Play: the main game, a custom game, and The House of David
+  - Collection: characters, cards, collections and the Shop (in-game Silver only, never real money)
+  - Scripture: all 150 Psalms in English and Latin, and the Library
+  - Progression: quests, achievements and your profile
+  - Settings
+- **Accessibility and comfort.** Text scaling, high contrast, text labels on every marker, reduced motion, subtitles, full keyboard play (Escape closes dialogs and skips cinematics), and screen-reader announcements for phase changes. There are 11 interface languages, including right-to-left Hebrew.
+- **Sound.** The game synthesises its own room tone, phase music and effects. To use your own tracks, put a file in any `MUSIC_CUES` entry's `src`.
+
+## Tests
+
+The game engines contain no DOM code, so whole games can be simulated headlessly:
+
+```sh
+node tests/sim.js 400      # 400 all-AI Council games plus House of David games: endings, balance, errors
+node tests/edge.js         # every ending, Revelation, The Rock, Feed My Sheep, ties, silence, privacy rules
+node tests/hod.js 400      # House of David balance with the Resolve system
+```
+
+The browser checks use Playwright with the preinstalled Chromium. Screenshots go to `$SHOTS`, or `tests/shots` if that is unset.
+
+```sh
+node tests/play.js apostle|peter|judas|jesus [mobile] [seconds]   # plays a whole game as that role
+node tests/local.js        # pass-the-device game: secret information must never leak
+node tests/pages.js        # every hub page and dialog, desktop and phone; old saves must survive
+node tests/i18n.js         # every language, in the hub and in a game
+node tests/hod-play.js     # plays The House of David
+```
