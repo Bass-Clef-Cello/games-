@@ -1370,6 +1370,18 @@ body.reduced #phaseBanner .pb{ animation:pbFade 2.2s linear both; }
 .modal.hod-modal::before{ border-color:rgba(230,181,102,.15); }
 .modal.hod-modal h3{ color:#E6B566; }
 .modal.hod-modal.tempt{ background:#0a0505; border-color:#7A1F1F; }
+.vcard{ max-width:520px; margin:0 auto; padding:1.3rem 1.3rem 1rem; border:2px solid #7A1F1F; border-radius:10px; background:radial-gradient(ellipse at 50% 0%, rgba(168,50,50,.35), transparent 60%), linear-gradient(180deg,#1e0b09,#0a0404); box-shadow:0 0 60px rgba(168,50,50,.45), inset 0 0 0 1px rgba(224,122,122,.2); text-align:center; animation:ecIn .9s both; margin-top:.8rem; }
+.vc-k{ font-family:var(--f-head); letter-spacing:.32em; font-size:.62rem; text-transform:uppercase; color:#c08a7a; }
+.vc-sym{ width:70px; height:70px; margin:.4rem auto 0; filter:drop-shadow(0 0 10px rgba(224,122,122,.6)); }
+.vc-t{ font-family:var(--f-display); font-size:clamp(1.6rem,5vw,2.2rem); color:#E07A7A; text-shadow:0 0 30px rgba(224,122,122,.5); margin:.2rem 0 0; }
+.vc-s{ font-style:italic; color:#eadccb; font-size:1.1rem; margin-bottom:.8rem; }
+.vcard .ab-grid{ text-align:left; border-color:rgba(168,50,50,.4); }
+.vc-f{ font-size:.85rem; color:#c9a0a0; font-style:italic; }
+.modal.hod-modal.vessel{ background:#080303; }
+#hodFeed .chatbar{ background:rgba(20,13,7,.97); }
+.modal::before{ display:none; }
+.modal{ outline:1px solid rgba(201,150,58,.12); outline-offset:-6px; }
+.modal.judas{ outline-color:rgba(168,50,50,.2); } .modal.peter{ outline-color:rgba(74,123,183,.25); } .modal.jesus{ outline-color:rgba(244,241,230,.15); } .modal.hod-modal{ outline-color:rgba(230,181,102,.15); }
 </style>
 </head>
 <body>
@@ -5471,7 +5483,9 @@ const HOD = (() => {
           immune: 0, exposed: false, lie: 0, sabotaged: 0, accuseNext: null, resisted: 0, failed: 0, accepted: 0, tempted: [], memoryLoss: {}, susp: {} };
       });
       const cand = this.players.filter(p => p.cid !== 'david');
-      this.vessel = pick(cand); this.vessel.vessel = true;
+      /* the vessel code puts Satan's influence on the human player's own character */
+      const forced = opts.forceVessel ? this.players.find(p => p.human && p.cid !== 'david') : null;
+      this.vessel = forced || pick(cand); this.vessel.vessel = true;
       this.david = this.players.find(p => p.cid === 'david');
       /* private knowledge from before the game: a few members noticed something */
       for (const p of shuffle(cand.filter(q => q !== this.vessel)).slice(0, 4)) {
@@ -5581,7 +5595,11 @@ const HOD = (() => {
       }
       /* the vessel sometimes loses the morning: it ends up somewhere it did not choose */
       const v = this.vessel;
-      if (v.alive && r > 1 && rnd() < 0.35) { const lost = pick(['well', 'road', 'guest', 'gardens'].filter(l => l !== v.chosen)); v.locs[r] = lost; v.memoryLoss[r] = true; }
+      if (v.alive && r > 1 && rnd() < 0.35) {
+        const lost = pick(['well', 'road', 'guest', 'gardens'].filter(l => l !== v.chosen)); v.locs[r] = lost;
+        if (v.human) this.tell(v, `Satan led your feet where you did not choose: you went to ${LOC_INFO[lost].name}, not ${LOC_INFO[v.chosen].name}. Anyone there saw you.`);
+        else v.memoryLoss[r] = true;
+      }
       const g = this.groups(r);
       for (const p of this.alive()) {
         const loc = p.locs[r], here = g[loc].filter(id => id !== p.id);
@@ -5699,22 +5717,91 @@ const HOD = (() => {
       const n = Math.max(1, Math.min(4, 2 + Math.floor(this.satan.strength) - (this.satan.weak > 0 ? 1 : 0)));
       if (this.satan.weak > 0) this.satan.weak--;
       const lethal = r >= 2 ? (r >= 4 || this.satan.strength >= 2 ? 2 : 1) : 0;
-      const pool = this.alive().filter(p => p.immune < r);
-      const targets = [];
-      for (let i = 0; i < n && pool.length; i++) {
+      const pool = this.alive().filter(p => p.immune < r && !(v.human && p === v));
+      /* a human vessel chooses the night's temptations; anything left unchosen Satan fills in */
+      let plan = [];
+      if (v.human && v.alive && !this.sim) {
+        const spec = { n, lethal, round: r, cands: pool.map(p => ({ id: p.id, near: near.includes(p.id), david: p.cid === 'david' })) };
+        let raw = [];
+        try { raw = (await this.call('vesselTurn', spec)) || []; } catch (e) { if (e === 'aborted') throw e; raw = []; }
+        plan = this.validPlan(raw, spec, pool);
+      }
+      const targets = plan.map(x => this.P(x.target));
+      for (let i = targets.length; i < n && pool.length; i++) {
         const nearPool = pool.filter(p => near.includes(p.id) && !targets.includes(p));
-        const t = (nearPool.length && rnd() < 0.75) ? pick(nearPool) : pick(pool.filter(p => !targets.includes(p)));
+        const rest = pool.filter(p => !targets.includes(p)); if (!rest.length) break;
+        const t = (nearPool.length && rnd() < 0.75) ? pick(nearPool) : pick(rest);
         if (t) targets.push(t);
       }
-      let lethalLeft = lethal;
-      for (const t of targets) {
+      let lethalLeft = lethal - plan.filter(x => CARDS[x.type].lethal).length;
+      for (const x of plan) {
+        await this.tempt(this.P(x.target), x.type, x.victim != null ? this.P(x.victim) : null);
+        this.tellVessel(this.recap[this.recap.length - 1]);
+      }
+      for (const t of targets.slice(plan.length)) {
         const victims = this.alive().filter(q => q !== t && q.cid !== 'david');
         let type;
         if (lethalLeft > 0 && t.cid !== 'david' && victims.length) { type = rnd() < 0.5 ? 'gate' : 'deliver'; lethalLeft--; }
         else type = pick(t.cid === 'david' ? ['lie', 'hide', 'accuse'] : ['lie', 'hide', 'accuse', 'steal', 'separate', 'vulnerable', 'sabotage']);
         const victim = victims.length ? pick(victims) : null;
         await this.tempt(t, type, victim);
+        this.tellVessel(this.recap[this.recap.length - 1]);
       }
+    }
+    /* keeps only legal choices: alive targets, one card each, deadly cards within tonight's limit */
+    validPlan(raw, spec, pool) {
+      const out = [], used = new Set(); let lethalLeft = spec.lethal;
+      for (const x of raw.slice(0, spec.n)) {
+        const t = x && pool.find(p => p.id === x.target), c = x && CARDS[x.type];
+        if (!t || !c || used.has(t.id)) continue;
+        if (c.lethal && (lethalLeft <= 0 || t.cid === 'david')) continue;
+        if (t.cid === 'david' && !['lie', 'hide', 'accuse'].includes(x.type)) continue;
+        let victim = null;
+        if (/\{v\}|\{item\}/.test(c.text + c.effect)) {
+          const vv = this.P(x.victim);
+          if (!vv || !vv.alive || vv === t || vv.cid === 'david') continue;
+          victim = vv.id;
+        }
+        if (c.lethal) lethalLeft--;
+        used.add(t.id); out.push({ target: t.id, type: x.type, victim });
+      }
+      return out;
+    }
+    /* Satan knows how each temptation went; a human vessel is told privately */
+    tellVessel(rec) {
+      const v = this.vessel; if (!v.human || !rec || rec.type !== 'temptation') return;
+      const n = this.P(rec.target).name;
+      this.tell(v, rec.outcome === 'protected' ? `Something shielded ${n} tonight. Your “${rec.title}” never reached them.` : rec.outcome === 'resisted' ? `${n} resisted “${rec.title}”. Their refusal may leave a trace that points toward you.` : rec.outcome === 'failed' ? `${n} tried to resist “${rec.title}” and had no strength left. It takes hold.` : `${n} gave in to “${rec.title}”. Your strength grows.`);
+    }
+    /* open chat: a human speaks freely and the household answers what it can */
+    humanSay(pid, text) {
+      const p = this.P(pid);
+      if (!p.alive) return { error: 'The dead do not speak.' };
+      if (!['social', 'word', 'judgment'].includes(this.phase)) return { error: 'The House is not gathered to talk now. Speak during the Social Phase.' };
+      this.say(pid, text);
+      const low = ' ' + text.toLowerCase().replace(/[’']/g, "'") + ' ';
+      const named = this.alive().filter(q => q !== p && new RegExp('(^|[^a-z])' + q.name.toLowerCase() + '([^a-z]|$)').test(low));
+      const neg = /\b(not|isn't|never|no way)\b/.test(low);
+      const bad = /(satan|vessel|devil|demon|guilty|liar|lying|suspect|accuse|traitor|betray|evil|possessed|tempt|wicked|murder|kill)/.test(low) && !neg;
+      const good = /(trust|innocent|faithful|believe|defend|honest|clean)/.test(low) || (bad === false && neg && /(satan|vessel|guilty)/.test(low));
+      const where = /\bwhere\b|\bwere you\b/.test(low);
+      const question = /\?/.test(text) || /^\s*(who|why|what|where|when|how|did|do|does|is|are|was|were|can)\b/.test(low);
+      const out = [], L2 = (q, line) => out.push({ who: q.id, run: () => { if (q.alive) this.say(q.id, line); } });
+      const tgt = named[0];
+      if (tgt && !tgt.human) {
+        if (where) out.push({ who: tgt.id, run: () => { if (!tgt.alive) return; const c = tgt.claims[this.round] || this.testimony(tgt); this.say(tgt.id, `At ${LOC_INFO[c].name}.`); this.checkContradictions(tgt); } });
+        else if (bad) {
+          L2(tgt, pick([`I am no vessel, ${p.name}. Look at where I have been, not at what you fear.`, `You accuse me on a feeling, ${p.name}. Bring evidence before the House.`, `If Satan worked through me, would I stand here and answer you?`, `Watch your words, ${p.name}. A false accusation does his work for him.`]));
+          const ally = this.alive().filter(q => !q.human && q !== tgt).find(q => { const ts = this.topSuspect(q); return ts && ts.id === tgt.id; });
+          if (ally) L2(ally, pick([`I have wondered the same about ${tgt.name}.`, `${p.name} is not alone in this. ${tgt.name} keeps turning up beside the troubled ones.`]));
+          else { const d = pick(this.alive().filter(q => !q.human && q !== tgt)); if (d) L2(d, pick([`I see nothing against ${tgt.name}. Show us the evidence, ${p.name}.`, `Careful, ${p.name}. The evidence board does not point to ${tgt.name}.`])); }
+          this.recap.push({ round: this.round, type: 'accusation', by: p.id, target: tgt.id, open: true });
+        } else if (good) L2(tgt, pick([`Thank you, ${p.name}.`, `I will remember that, ${p.name}.`, `Someone in this House still sees clearly. Thank you.`]));
+        else if (question) out.push({ who: tgt.id, run: () => { if (!tgt.alive) return; const ts = this.topSuspect(tgt); this.say(tgt.id, ts && ts.conf > 0.18 ? `If you ask me, I keep finding ${this.P(ts.id).name} beside the troubled ones.` : pick(['I have no name yet. I am watching.', 'Ask me again after the next night.', 'I do not know, and I will not guess.'])); } });
+      } else if (question || bad) {
+        for (const q of shuffle(this.alive().filter(x => !x.human)).slice(0, question ? 2 : 1)) out.push({ who: q.id, run: () => { if (q.alive) this.aiTalk(q); } });
+      }
+      return { reactions: out };
     }
     resistCost(type) { return CARDS[type] && CARDS[type].lethal ? 2 : 1; }
     canResist(p, type) { return p.resolve >= this.resistCost(type); }
@@ -5851,6 +5938,7 @@ Object.assign(MUSIC_CUES, {
 });
 const HKEY = 'fb_hod_history_v1';
 let hg = null, hme = null, hSel = null, hLocWait = null, hSocialEnd = null, hSocialTimer = null;
+let pendingHod = null, hodCodeUsed = false, hodStrikes = 0, hodChatCool = 0;
 function hodHistory() { try { return JSON.parse(localStorage.getItem(HKEY) || '[]'); } catch (e) { return []; } }
 function hodSaveHistory(rec) { try { const h = hodHistory(); h.unshift(rec); localStorage.setItem(HKEY, JSON.stringify(h.slice(0, 30))); } catch (e) {} }
 const hodMem = id => HOD.MEMBERS.find(m => m.id === id);
@@ -5894,8 +5982,16 @@ $('#hodPlaques').addEventListener('click', e => {
   ({ play: hodPlayMenu, chars: hodChars, rules: hodRules, cases: hodCases, history: hodHistoryView, settings: openSettings, return: hodExit })[b.dataset.h]();
 });
 function hodPlayMenu() {
-  const o = overlay(`<h3>Play · The House of David</h3><div class="play-grid" style="grid-template-columns:1fr 1fr"><button class="play-card" id="hpNew"><b>New game</b><span>You and 12 AI members of the House. You may be David, or anyone else, perhaps even the vessel.</span></button><button class="play-card soonT" aria-disabled="true"><b>Join a game</b><span>Play with friends online.</span><span class="soon-tag"><span>${esc(t('ui.soon'))}</span></span></button></div><div class="modal-foot"><button class="btn" id="hpX">${esc(t('ui.close'))}</button></div>`, 'hod-modal');
+  const chat = S.hodChat || 'open';
+  const o = overlay(`<h3>Play · The House of David</h3><div class="play-grid" style="grid-template-columns:1fr 1fr"><button class="play-card" id="hpNew"><b>New game</b><span>You and 12 AI members of the House. You may be David, or anyone else, perhaps even the vessel.</span></button><button class="play-card soonT" aria-disabled="true"><b>Join a game</b><span>Play with friends online.</span><span class="soon-tag"><span>${esc(t('ui.soon'))}</span></span></button></div>
+    <section><h5>Chat</h5><div class="preset-row" id="hpChat"><button class="preset" data-c="quick" aria-pressed="${chat === 'quick'}"><strong>Quick chat</strong><span>Ask, accuse, defend, testify and share clues with buttons</span></button><button class="preset" data-c="open" aria-pressed="${chat === 'open'}"><strong>Open chat</strong><span>The same buttons, plus type anything to the House. Strong profanity and slurs are blocked.</span></button></div></section>
+    <section><h5>Secret codes</h5><div style="display:flex;gap:.7rem;align-items:center;flex-wrap:wrap"><button class="btn small" id="hpCode">Enter a code</button><span class="code-status" id="hpCodeSt">${hodCodeStatus()}</span></div></section>
+    <div class="modal-foot"><button class="btn" id="hpX">${esc(t('ui.close'))}</button></div>`, 'hod-modal');
+  const wire = () => { const r = o.querySelector('#hpCodeClear'); if (r) r.onclick = () => { pendingHod = null; o.querySelector('#hpCodeSt').innerHTML = hodCodeStatus(); }; };
+  wire();
   o.querySelector('#hpX').onclick = () => o.remove();
+  o.querySelector('#hpChat').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; S.hodChat = b.dataset.c; saveSettings(); o.querySelectorAll('#hpChat .preset').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+  o.querySelector('#hpCode').onclick = () => openKeypad(() => { o.querySelector('#hpCodeSt').innerHTML = hodCodeStatus(); wire(); });
   o.querySelector('#hpNew').onclick = () => { o.remove(); hodStart(); };
 }
 function memberCardHTML(m, priv) {
@@ -5907,7 +6003,7 @@ function hodChars() { const o = overlay(`<h3>The 13 Members of the House</h3><di
 function hodRules() {
   const o = overlay(`<h3>Rules of the House</h3><div class="tut">
     <p><b>Thirteen members</b> of the House of David live under one roof, and everyone knows who everyone is. <b>David</b> is known to all and cannot be killed.</p>
-    <p>One other member has secretly become the <b>vessel through which Satan works</b>. The vessel may not know it. Satan never simply kills: he works through <b>temptation, choice, manipulation and consequence</b>.</p>
+    <p>One other member has secretly become the <b>vessel through which Satan works</b>. When an AI member is the vessel, they may not know it. If <b>you</b> are the vessel, you receive a second card, <i>Satan’s Vessel</i>, and each night you choose who is tempted, with which card, and against whom. Satan never simply kills: he works through <b>temptation, choice, manipulation and consequence</b>.</p>
     <p><b>Each round:</b> Morning (news of the night) → Investigation (go to one of ten places and see who is there) → Social (testify, share clues, accuse, defend) → Temptation (Satan sends Temptation Cards) → Night (consequences) → Discovery (anyone who died is found, and their evidence becomes the House’s).</p>
     <p><b>Temptation Cards</b> offer Resist or Accept. Nothing is left to chance: resisting costs <b>Resolve</b> (1 for most cards, 2 for the deadly ones), and the card tells you before you choose whether your Resolve is enough. Each member starts with Resolve according to their faith; <b>prayer at the Temple restores it</b>. Try to resist without enough Resolve and you fail, and Satan’s influence continues. Some temptations end in another member’s death.</p>
     <p><b>Satan’s influence spreads from the vessel</b>: those tempted have usually stood beside the vessel that day. No single clue reveals the vessel; connect witness statements, contradictions, missing objects, failed temptations and what the dead knew.</p>
@@ -5936,18 +6032,25 @@ function hodBuildMap() {
 }
 $('#hodMap').addEventListener('click', e => { const b = e.target.closest('[data-loc]'); if (!b || !hLocWait) return; const f = hLocWait; hLocWait = null; $('#hodMap').classList.remove('choosing'); f(b.dataset.loc); });
 function hodStart() {
-  const ids = HOD.MEMBERS.map(m => m.id), mine = ids[Math.floor(Math.random() * ids.length)];
-  hg = new HOD.Game({ humans: [mine], hooks: HH }); window.__hod = hg;
-  hme = hg.players.find(p => p.human); hSel = null;
-  hodShow('hod-game'); $('#hodFeed').innerHTML = ''; hodBuildMap(); hodRender();
-  hg.run().catch(err => { if (err !== 'aborted') console.error(err); });
+  const ids = HOD.MEMBERS.map(m => m.id), force = pendingHod; pendingHod = null; hodCodeUsed = !!force;
+  const pool = force === 'vessel' ? ids.filter(id => id !== 'david') : ids;
+  const mine = force === 'david' ? 'david' : pool[Math.floor(Math.random() * pool.length)];
+  hg = new HOD.Game({ humans: [mine], hooks: HH, forceVessel: force === 'vessel' }); window.__hod = hg;
+  hme = hg.players.find(p => p.human); hSel = null; hodStrikes = 0;
+  Object.keys(hodNotes).forEach(k => delete hodNotes[k]);
+  hodShow('hod-game'); $('#hodFeed').innerHTML = ''; hodBuildMap(); hodBuildChat(); hodRender();
+  hg.run().catch(err => { if (err !== 'aborted') { console.error(err); toast('Something went wrong in the House of David. Please start a new game.', 'warn'); } });
 }
 function hodLine(l) {
   const f = $('#hodFeed'), el = document.createElement('div');
+  const nearBottom = f.scrollHeight - f.scrollTop - f.clientHeight < 80;
   if (l.mod) { el.className = 'line mod'; el.innerHTML = `<div class="txt">${esc(l.text)}</div>`; }
-  else if (l.priv) { el.className = 'line priv hpriv'; el.innerHTML = `<div class="pm" style="color:#E6B566">${propSVG('flame', '#E6B566')}</div><div><span class="who">Only you</span><span class="txt">${esc(l.text)}</span></div>`; }
-  else { const p = hg.P(l.who); el.className = 'line'; el.innerHTML = `<div class="pm">${hFace(p.id)}</div><div><span class="who">${esc(p.name)}</span><span class="txt">${esc(l.text)}</span></div>`; }
-  f.appendChild(el); while (f.children.length > 250) f.firstChild.remove(); f.scrollTop = f.scrollHeight;
+  else if (l.priv) { el.className = 'line priv hpriv' + (hme && hme.vessel && l.vessel ? ' judas-priv' : ''); el.innerHTML = `<div class="pm" style="color:#E6B566">${propSVG('flame', '#E6B566')}</div><div><span class="who">Only you</span><span class="txt">${esc(l.text)}</span></div>`; }
+  else { const p = hg.P(l.who); el.className = 'line' + (p.human ? ' act' : ''); el.innerHTML = `<div class="pm">${hFace(p.id)}</div><div><span class="who">${esc(p.name)}</span><span class="txt">${esc(l.text)}</span></div>`; }
+  const bar = $('#hodChatBar');
+  if (bar) f.insertBefore(el, bar); else f.appendChild(el);
+  while (f.children.length > 250) f.firstChild.remove();
+  if (nearBottom || l.who === (hme && hme.id)) f.scrollTop = f.scrollHeight;
 }
 const HPHASE = { morning: 'Morning', investigation: 'Investigation', social: 'Social Phase', word: 'Word of David', temptation: 'Temptation', night: 'Night', discovery: 'Discovery', judgment: 'Judgment Gathering' };
 function hodRender() {
@@ -6038,7 +6141,7 @@ function hodNotebook(sharing) {
 function hodMyCard() {
   const m = hme.m, priv = hme.notes.filter(c => c.kind === 'private' || c.kind === 'warning' || c.kind === 'whisper').map(c => `<li>${esc(c.text)}</li>`).join('');
   const known = hme.notes.filter(c => c.kind === 'seen').length;
-  const o = overlay(`<h3>Your character card</h3><p class="sub">Keep this to yourself.</p>${memberCardHTML(m, `<p class="hc-line"><em>Known information:</em> ${known} observations, ${hg.board.length} clues on the House’s evidence.</p><p class="hc-line"><em>Private information:</em></p><ul class="hc-priv">${priv || '<li>Nothing yet.</li>'}</ul><p class="hc-line"><em>Inventory:</em> ${esc(hme.items.join(', ') || 'nothing')}</p><p class="hc-line"><em>Status:</em> ${hme.alive ? 'Alive' : 'Dead'}${m.ability !== 'david' && !['blessing', 'watchman', 'observer', 'sentinel'].includes(m.ability) ? (hme.abilityUsed ? ' · ability used' : ' · ability ready') : ''}</p>`)}<div class="modal-foot"><button class="btn" id="mcNb">Notebook</button><button class="btn primary" id="mcX">${esc(t('ui.close'))}</button></div>`, 'hod-modal');
+  const o = overlay(`<h3>Your character card</h3><p class="sub">Keep this to yourself.</p>${memberCardHTML(m, `<p class="hc-line"><em>Known information:</em> ${known} observations, ${hg.board.length} clues on the House’s evidence.</p><p class="hc-line"><em>Private information:</em></p><ul class="hc-priv">${priv || '<li>Nothing yet.</li>'}</ul><p class="hc-line"><em>Resolve:</em> ${hme.resolve} of ${HOD.RESOLVE_MAX}</p><p class="hc-line"><em>Inventory:</em> ${esc(hme.items.join(', ') || 'nothing')}</p><p class="hc-line"><em>Status:</em> ${hme.alive ? 'Alive' : 'Dead'}${m.ability !== 'david' && !['blessing', 'watchman', 'observer', 'sentinel'].includes(m.ability) ? (hme.abilityUsed ? ' · ability used' : ' · ability ready') : ''}</p>`)}${hme.vessel ? vesselCardHTML() : ''}<div class="modal-foot"><button class="btn" id="mcNb">Notebook</button><button class="btn primary" id="mcX">${esc(t('ui.close'))}</button></div>`, 'hod-modal' + (hme.vessel ? ' wide' : ''));
   o.querySelector('#mcX').onclick = () => o.remove(); o.querySelector('#mcNb').onclick = () => { o.remove(); hodNotebook(false); };
 }
 $('#hodCardBtn').addEventListener('click', () => hg && hodMyCard());
@@ -6055,7 +6158,7 @@ function hodRecapHTML(o) {
     if (x.type === 'temptation') return `<li><b>Night ${x.round}.</b> ${esc(N(x.target))} received “${esc(x.title)}”${x.victim != null ? ` (concerning ${esc(N(x.victim))})` : ''}: ${esc(x.outcome === 'protected' ? 'David’s protection interfered' : x.outcome === 'resisted' ? 'resisted it' : x.outcome === 'failed' ? 'tried to resist without enough Resolve, and failed' : 'gave in')}.</li>`;
     if (x.type === 'death') return `<li class="rd"><b>Night ${x.round}.</b> ${esc(N(x.victim))} died, ${esc(x.how)}${x.by != null ? `, by the hand of ${esc(N(x.by))}, who was being manipulated` : ''}.</li>`;
     if (x.type === 'castout') return `<li class="rc"><b>Round ${x.round}.</b> David tried to cast Satan out of ${esc(N(x.target))}: ${x.right ? 'he was right' : 'he was wrong'}.</li>`;
-    if (x.type === 'accusation') return `<li><b>Round ${x.round}.</b> ${esc(N(x.by))} accused ${esc(N(x.target))}, as the whisper had urged.</li>`;
+    if (x.type === 'accusation') return `<li><b>Round ${x.round}.</b> ${esc(N(x.by))} accused ${esc(N(x.target))}${x.open ? ' before the House' : ', as the whisper had urged'}.</li>`;
     return '';
   }).join('');
   const v = hg.P(o.vessel), res = hg.players.filter(p => p.resisted).map(p => p.name), fail = hg.players.filter(p => p.failed || p.accepted).map(p => p.name);
@@ -6077,7 +6180,8 @@ const HH = {
     $('#screen-hod-game').classList.toggle('h-tempt', ph === 'temptation');
     if (ph === 'temptation' || ph === 'night') whisperFX();
   },
-  intro: () => { hodLine({ mod: true, text: `You are ${hme.name}, ${hme.m.role}. ${hme.m.rel}.` }); return hodMyCardIntro(); },
+  intro: async () => { hodLine({ mod: true, text: `You are ${hme.name}, ${hme.m.role}. ${hme.m.rel}.` }); await hodMyCardIntro(); if (hme.vessel) { await vesselCardIntro(); hodLine({ priv: true, text: 'Satan is working through you. Each night you will choose the temptations. Stay hidden until only four remain.' }); } },
+  vesselTurn: spec => vesselTurn(spec),
   wait: () => new Promise(r => setTimeout(r, S.reduced ? 600 : 2200)),
   chooseLocation: () => new Promise(res => { $('#hodMap').classList.add('choosing'); hodLine({ mod: true, text: 'Choose where you will go this morning.' }); hLocWait = res; hodRender(); }),
   investigated: () => hodRender(),
@@ -6134,8 +6238,9 @@ const HH = {
     await cineWait(6000); cineClose();
     const recapHTML = hodRecapHTML(o);
     hodSaveHistory({ date: Date.now(), kind: o.kind, rounds: o.rounds, vesselName: hg.P(o.vessel).name, you: hme.name, recapHTML });
-    ensureQuests(); bump('weekly', 'hod', 1); P.stats.hodGames = (P.stats.hodGames || 0) + 1; checkProgress(); saveProfile();
-    const x = overlay(`<h3>${freed ? 'The Temptation Has Ended' : 'The House Has Fallen'}</h3><p class="sub">You were ${esc(hme.name)}${hme.vessel ? ', and Satan was working through you' : ''}.</p>${recapHTML}<div class="modal-foot"><button class="btn" id="heMenu">House of David menu</button><button class="btn primary" id="heAgain">Play again</button></div>`, 'hod-modal wide');
+    if (!hodCodeUsed) { ensureQuests(); bump('weekly', 'hod', 1); P.stats.hodGames = (P.stats.hodGames || 0) + 1; checkProgress(); saveProfile(); }
+    const won = hme.vessel ? !freed : freed;
+    const x = overlay(`<p class="eyebrow">${won ? 'Victory' : 'Defeat'}${hme.vessel ? ' · you were Satan’s vessel' : ''}</p><h3>${freed ? 'The Temptation Has Ended' : 'The House Has Fallen'}</h3><p class="sub">You were ${esc(hme.name)}${hme.vessel ? (freed ? ', and David cast Satan out of you.' : ', and through you Satan brought the House down.') : '.'}</p>${hodCodeUsed ? '<p class="sub">No quest progress: a secret code was used in this game.</p>' : ''}${recapHTML}<div class="modal-foot"><button class="btn" id="heMenu">House of David menu</button><button class="btn primary" id="heAgain">Play again</button></div>`, 'hod-modal wide');
     x.querySelector('#heMenu').onclick = () => { x.remove(); hg = null; hodMenu(); };
     x.querySelector('#heAgain').onclick = () => { x.remove(); hodStart(); };
   },
@@ -6685,7 +6790,7 @@ function roleRemaining(p) {
 const showRoleModal = pausing((pid, restore) => {
   const p = game.P(pid);
   const o = overlay(`<div style="display:flex;flex-direction:column;align-items:center"><div class="role-stage"><div class="rcard cf flip" data-fit="0.7">${roleCardFront(p)}</div></div><p class="role-rem">${esc(roleRemaining(p))}</p><div class="modal-foot" style="justify-content:center"><button class="btn primary" id="rmClose">${esc(t('m.hideRole'))}</button></div></div>`, roleTheme(p.role));
-  const md = o.querySelector('.modal'); md.style.background = 'transparent'; md.style.border = 'none'; md.style.boxShadow = 'none';
+  const md = o.querySelector('.modal'); md.style.background = 'transparent'; md.style.border = 'none'; md.style.boxShadow = 'none'; md.style.outline = 'none';
   o.querySelector('#rmClose').onclick = () => { o.remove(); restore(); };
 });
 $('#btnMyRole').addEventListener('click', async () => {
@@ -6899,7 +7004,7 @@ function openTempleModal(pid, target) {
 function showEventModal(ev) {
   const was = game.paused; game.paused = true;
   const o = overlay(`<div class="ecard-wrap" style="margin:auto">${eventCardHTML(ev, game.round, 0.72)}</div><div class="modal-foot" style="justify-content:center"><button class="btn" id="evClose">Close</button></div>`);
-  const md = o.querySelector('.modal'); md.style.background = 'transparent'; md.style.border = 'none'; md.style.boxShadow = 'none';
+  const md = o.querySelector('.modal'); md.style.background = 'transparent'; md.style.border = 'none'; md.style.boxShadow = 'none'; md.style.outline = 'none';
   o.querySelector('#evClose').onclick = () => { o.remove(); game.paused = was; };
 }
 
@@ -7041,7 +7146,7 @@ function finalPick(jid) {
   return new Promise(res => {
     $('#screen-game').style.filter = 'grayscale(.9) brightness(.35)';
     const ids = game.players.filter(q => q.id !== jid && !q.roleRevealed).map(q => q.id);
-    const c = cineOpen(`<div class="cine-text" style="width:min(720px,94vw);max-height:100%;overflow-y:auto;padding-bottom:4rem"><div class="ct-big" style="color:#E07A7A">Deliver this man</div><p class="ct-small">The table is frozen. Choose the one you believe is Jesus. If you are wrong, you lose at once.</p><div class="modal judas" style="background:transparent;border:none;box-shadow:none;margin-top:1rem;width:100%"><div class="pick" id="fpPick"></div></div><div class="modal-foot" style="justify-content:center"><button class="btn" id="fpBack">Stay my hand</button><button class="btn blood" id="fpGo" disabled>Deliver him</button></div></div>`, 'radial-gradient(ellipse at 50% 30%, #2a0a0a, #000 75%)');
+    const c = cineOpen(`<div class="cine-text" style="width:min(720px,94vw);max-height:100%;overflow-y:auto;padding-bottom:4rem"><div class="ct-big" style="color:#E07A7A">Deliver this man</div><p class="ct-small">The table is frozen. Choose the one you believe is Jesus. If you are wrong, you lose at once.</p><div class="modal judas" style="background:transparent;border:none;box-shadow:none;outline:none;margin-top:1rem;width:100%"><div class="pick" id="fpPick"></div></div><div class="modal-foot" style="justify-content:center"><button class="btn" id="fpBack">Stay my hand</button><button class="btn blood" id="fpGo" disabled>Deliver him</button></div></div>`, 'radial-gradient(ellipse at 50% 30%, #2a0a0a, #000 75%)');
     c.querySelector('#cineSkip').remove();
     const pk = picker(c.querySelector('#fpPick'), ids, 1, s => { c.querySelector('#fpGo').disabled = !s.length; });
     const end = v => { $('#screen-game').style.filter = ''; cineClose(); res(v); };
@@ -7479,7 +7584,7 @@ function pgCards(b) {
     const k = x.dataset.card;
     const html = k === 'back' ? backCardHTML() : k.startsWith('r:') ? cardHTML(k.slice(2), 0.7) : eventCardHTML(FB.EVENTS.find(v => v.id === k.slice(2)), 0, 0.7);
     const o = overlay(`<div style="display:flex;flex-direction:column;align-items:center"><div class="role-stage"><div class="rcard cf" data-fit="0.7"><div class="rface rback">${backCardHTML()}</div><div class="rface rfront">${html}</div></div></div><div class="modal-foot" style="justify-content:center"><button class="btn primary" id="cvX">${esc(t('ui.close'))}</button></div></div>`);
-    const md = o.querySelector('.modal'); md.style.background = 'transparent'; md.style.border = 'none'; md.style.boxShadow = 'none';
+    const md = o.querySelector('.modal'); md.style.background = 'transparent'; md.style.border = 'none'; md.style.boxShadow = 'none'; md.style.outline = 'none';
     fitAll();
     Sound.sfx('card'); setTimeout(() => { const r = o.querySelector('.rcard'); if (r) r.classList.add('flip'); }, S.reduced ? 10 : 250);
     o.querySelector('#cvX').onclick = () => o.remove();
@@ -7521,6 +7626,124 @@ const HSTEPS = ['morning', 'investigation', 'social', 'temptation', 'night', 'di
 const HCLUE_GROUP = { seen: ['Sightings', 'eye'], contradiction: ['Contradictions', 'warn'], tempted: ['Troubled nights', 'flame'], manipulated: ['The dead and the last seen', 'skull'], death: ['The dead and the last seen', 'skull'], whisper: ['Signs and visions', 'star'], vision: ['Signs and visions', 'star'], private: ['Signs and visions', 'star'], object: ['Found objects', 'jar'], disturbed: ['Discernment', 'dove'], calm: ['Discernment', 'dove'], warning: ['Discernment', 'dove'] };
 
 const hodNotes = {};
+
+function hodCodeStatus() {
+  if (!pendingHod) return '';
+  return `Code active: in your next game you will be ${pendingHod === 'david' ? 'David' : 'the vessel through whom Satan works'}. <button class="linkish" id="hpCodeClear">Remove</button>`;
+}
+
+function hodBuildChat() {
+  const old = $('#hodChatBar'); if (old) old.remove();
+  if ((S.hodChat || 'open') !== 'open') return;
+  const bar = document.createElement('div'); bar.className = 'chatbar'; bar.id = 'hodChatBar';
+  bar.innerHTML = `<div class="chat-row"><input type="text" id="hodChatIn" maxlength="200" autocomplete="off" aria-label="Speak to the House" placeholder="Speak to the House… name someone to question, accuse or defend them"><span class="note" id="hodChatNote" aria-live="polite"></span></div><button class="btn small" id="hodChatSend">Speak</button>`;
+  $('#hodFeed').appendChild(bar);
+  const send = () => {
+    const inp = $('#hodChatIn'), text = inp.value.trim().replace(/\s+/g, ' ');
+    if (!text || !hg) return;
+    if (Profanity.check(text)) { inp.value = ''; return hodStrike(); }
+    if (hodChatCool > Date.now()) { $('#hodChatNote').textContent = 'Let the others answer first.'; return; }
+    const r = hg.humanSay(hme.id, text);
+    if (r.error) { $('#hodChatNote').textContent = r.error; return; }
+    $('#hodChatNote').textContent = ''; inp.value = ''; hodChatCool = Date.now() + 1200;
+    const game0 = hg;
+    r.reactions.forEach((x, i) => setTimeout(() => { if (hg === game0 && !hg.over && ['social', 'word', 'judgment'].includes(hg.phase)) { x.run(); hodRender(); } }, 1100 + i * 1500));
+    hodRender();
+  };
+  $('#hodChatSend').onclick = send;
+  $('#hodChatIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); send(); } });
+}
+
+function hodStrike() {
+  hodStrikes++;
+  if (hodStrikes === 1) { const o = overlay(`<h3>Warning</h3><p class="sub">That message was blocked. Strong profanity and slurs are not allowed in the House.</p><p class="warn">This is your only warning. Next time, you will be removed from the game.</p><div class="modal-foot"><button class="btn primary" id="hwOk">I understand</button></div>`, 'hod-modal'); o.querySelector('#hwOk').onclick = () => o.remove(); return; }
+  hodExit();
+  const o = overlay(`<h3>You have been removed from the game</h3><p class="sub">You were warned once, and blocked language was used again.</p><div class="modal-foot"><button class="btn primary" id="hkOk">Return to the main menu</button></div>`, 'hod-modal');
+  o.querySelector('#hkOk').onclick = () => o.remove();
+}
+
+function vesselCardHTML() {
+  return `<div class="vcard"><div class="vc-k">Second card · keep it hidden</div><div class="vc-sym" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M50 8 C62 30 80 38 70 62 C64 76 54 72 56 58 C58 48 46 44 44 56 C42 70 54 90 40 92 C22 94 18 70 30 52 C40 36 34 22 50 8Z" fill="none" stroke="#E07A7A" stroke-width="3"/><circle cx="50" cy="30" r="3" fill="#E07A7A"/></svg></div><div class="vc-t">Satan’s Vessel</div><p class="vc-s">Satan is working through you.</p>
+    <dl class="ab-grid"><dt>Goal</dt><dd>Stay hidden until the House falls: you win the moment only four members remain alive. David cannot die.</dd>
+    <dt>Each night</dt><dd>You choose the night’s temptations: who receives a card, which card, and against whom. One to four people, more as others give in to you, fewer when someone resists.</dd>
+    <dt>Deadly cards</dt><dd>From the second night, <b>The Open Gate</b> and <b>The Road at Night</b> can end a life. Up to two a night once your strength has grown.</dd>
+    <dt>The day</dt><dd>You are still ${esc(hme.name)}. Investigate, testify, share clues, accuse, defend, and lie if you must.</dd>
+    <dt>Risk</dt><dd class="risk">Whoever stood beside a tempted person that day draws suspicion, so tempting your own companions points at you. Every refusal can leave a clue, David may shield your target, and if he casts Satan out of you, you lose.</dd></dl>
+    <p class="vc-f">You are told how every temptation goes. Some mornings Satan will pull you somewhere you did not choose.</p></div>`;
+}
+
+function vesselCardIntro() {
+  return new Promise(res => {
+    Sound.sfx('betrayal'); FX.embers(80);
+    const o = overlay(`${vesselCardHTML()}<div class="modal-foot" style="justify-content:center"><button class="btn blood" id="vcGo">I understand</button></div>`, 'hod-modal tempt vessel');
+    o.querySelector('#vcGo').onclick = () => { o.remove(); res(); };
+  });
+}
+
+/* the House's own seat picker (the Council's picker draws Council portraits) */
+function hpicker(box, ids, max, onChange, extra) {
+  const sel = [];
+  box.innerHTML = ids.map(id => `<button type="button" data-id="${id}" aria-pressed="false"><span class="pm">${hFace(id)}</span><span>${esc(hg.P(id).name)}${extra ? extra(id) : ''}</span></button>`).join('');
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button[data-id]'); if (!b || b.disabled) return;
+    const id = +b.dataset.id, i = sel.indexOf(id);
+    if (i >= 0) sel.splice(i, 1); else { sel.push(id); if (sel.length > max) sel.shift(); }
+    box.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', sel.includes(+x.dataset.id)));
+    if (onChange) onChange(sel.slice());
+  });
+  return { get: () => sel.slice() };
+}
+/* what each card does, told from Satan's side of the table */
+const VESSEL_EFFECT = {
+  lie: 'If they give in, their testimony tomorrow will be false.', hide: 'If they give in, a clue vanishes from the House’s evidence.',
+  accuse: 'If they give in, they accuse your chosen victim in the morning.', steal: 'If they give in, your chosen victim’s treasure goes missing.',
+  separate: 'If they give in, your chosen victim is left alone and vulnerable.', vulnerable: 'If they give in, your chosen victim is left exposed.',
+  sabotage: 'If they give in, someone who searched beside them tomorrow finds nothing.', gate: 'If they give in, they lead your chosen victim onto the Desert Road, and the victim does not return.',
+  deliver: 'If they give in, they take your chosen victim to the Well after dark, and the victim does not return.',
+};
+const NEEDS_VICTIM = id => /\{v\}|\{item\}/.test(HOD.CARDS[id].text + HOD.CARDS[id].effect);
+
+function vesselTurn(spec) {
+  return new Promise(res => {
+    const plan = [];
+    let lethalLeft = spec.lethal;
+    const step = () => {
+      if (!hg || plan.length >= spec.n) return finish();
+      const used = new Set(plan.map(x => x.target));
+      const cands = spec.cands.filter(c => !used.has(c.id));
+      if (!cands.length) return finish();
+      let tgt = null, card = null, victim = null;
+      const o = overlay(`<p class="eyebrow">Night ${spec.round} · temptation ${plan.length + 1} of ${spec.n}</p><h3>Choose whom Satan reaches</h3><p class="sub">${spec.n === 1 ? 'Your strength allows one temptation tonight.' : `Your strength allows ${spec.n} temptations tonight.`} ${spec.lethal ? `Deadly cards left tonight: <b>${lethalLeft}</b>.` : 'Deadly cards are not yet open to you.'} Anything you leave unchosen, Satan chooses.</p>
+        <section><h5>1 · Target</h5><p class="hint">⚠ marks those who stood beside you today: tempting them points suspicion at you.</p><div class="pick" id="vtT"></div></section>
+        <section><h5>2 · Temptation Card</h5><div class="opts" id="vtC"></div></section>
+        <section id="vtVs" class="hidden"><h5>3 · Against whom</h5><div class="pick" id="vtV"></div></section>
+        <div class="modal-foot"><button class="btn" id="vtAuto">Let Satan choose the rest</button><span class="grow" id="vtH"></span><button class="btn blood" id="vtGo" disabled>Send the temptation</button></div>`, 'hod-modal tempt', true);
+      const ready = () => { o.querySelector('#vtGo').disabled = !(tgt != null && card && (!NEEDS_VICTIM(card) || victim != null)); };
+      const drawCards = () => {
+        const tp = tgt != null ? hg.P(tgt) : null, isDavid = tp && tp.cid === 'david';
+        o.querySelector('#vtC').innerHTML = Object.entries(HOD.CARDS).map(([id, c]) => {
+          const off = !tp || (c.lethal && (lethalLeft <= 0 || isDavid)) || (isDavid && !['lie', 'hide', 'accuse'].includes(id));
+          return `<button class="opt" data-card="${id}" aria-pressed="${card === id}" ${off ? 'disabled' : ''}><strong>${c.lethal ? '☠ ' : ''}${esc(c.title)}</strong><span>${esc(VESSEL_EFFECT[id] || c.effect)} Refusing costs them ${c.lethal ? 2 : 1} Resolve.</span></button>`;
+        }).join('');
+      };
+      hpicker(o.querySelector('#vtT'), cands.map(c => c.id), 1, s => { tgt = s[0] != null ? s[0] : null; if (card && tgt != null && o.querySelector(`[data-card="${card}"]`) && (HOD.CARDS[card].lethal && hg.P(tgt).cid === 'david' || (hg.P(tgt).cid === 'david' && !['lie', 'hide', 'accuse'].includes(card)))) card = null; drawCards(); drawVictims(); ready(); }, id => { const c = cands.find(x => x.id === id), p = hg.P(id); return `<span class="pk-x${c.near ? ' hot' : ''}">${c.near ? '⚠ beside you · ' : ''}Resolve ${p.resolve}</span>`; });
+      const drawVictims = () => {
+        const need = card && NEEDS_VICTIM(card);
+        o.querySelector('#vtVs').classList.toggle('hidden', !need);
+        if (!need) { victim = null; return; }
+        const ids = hg.alive().filter(p => p.id !== tgt && p.cid !== 'david' && p.id !== hme.id).map(p => p.id);
+        const box = o.querySelector('#vtV'); const fresh = box.cloneNode(false); box.replaceWith(fresh);
+        victim = null; hpicker(fresh, ids, 1, s => { victim = s[0] != null ? s[0] : null; ready(); });
+      };
+      drawCards();
+      o.querySelector('#vtC').onclick = e => { const b = e.target.closest('[data-card]'); if (!b || b.disabled) return; card = b.dataset.card; o.querySelectorAll('#vtC .opt').forEach(x => x.setAttribute('aria-pressed', x === b)); drawVictims(); ready(); };
+      o.querySelector('#vtGo').onclick = () => { if (o.querySelector('#vtGo').disabled) return; o.remove(); plan.push({ target: tgt, type: card, victim }); if (HOD.CARDS[card].lethal) lethalLeft--; Sound.sfx('whisper'); step(); };
+      o.querySelector('#vtAuto').onclick = () => { o.remove(); finish(); };
+    };
+    const finish = () => res(plan);
+    step();
+  });
+}
 
 /* =====================================================================
    ENGINE HOOKS
@@ -7626,9 +7849,11 @@ $('#btnRules').addEventListener('click', () => openTutorial());
    the main menu) and apply in single player. The others work mid-game.
    ===================================================================== */
 /* Codes are not stored here, only one-way fingerprints of them (see CODE_HASH). */
-const CODE_HASH = {"wviooe7q19": "jesus", "gcpistofiv": "judas", "21lm40fcnnw": "peter", "1tzalwwrobf": "seraph", "es8esymsyv": "tokens", "1t4zf7g9rn0": "gifts", "18od3a0jc3y": "miracle", "gztrzkfbx2": "restore"};
+const CODE_HASH = {"2m8pe6993o": "hodVessel", "2cbw6mb2etw": "hodDavid", "wviooe7q19": "jesus", "gcpistofiv": "judas", "21lm40fcnnw": "peter", "1tzalwwrobf": "seraph", "es8esymsyv": "tokens", "1t4zf7g9rn0": "gifts", "18od3a0jc3y": "miracle", "gztrzkfbx2": "restore"};
 function codeHash(s){ let a=0xdeadbeef^0x5eed, b=0x41c6ce57^0xfa17; for(let i=0;i<s.length;i++){ const c=s.charCodeAt(i); a=Math.imul(a^c,2654435761); b=Math.imul(b^c,1597334677); } a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909); b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909); return (4294967296*(2097151&b)+(a>>>0)).toString(36); }
 const CODES = {
+  hodVessel: { name: 'The Vessel', hod: 'vessel', text: 'In your next House of David game, Satan will work through you.' },
+  hodDavid: { name: 'The Shepherd King', hod: 'david', text: 'In your next House of David game, you will be David.' },
   jesus: { name: 'The Hidden Shepherd', role: 'jesus', text: 'Your next single-player game, you will be Jesus.' },
   judas: { name: 'The Betrayer', role: 'judas', text: 'Your next single-player game, you will be Judas Iscariot.' },
   peter: { name: 'Upon This Rock', role: 'peter', text: 'Your next single-player game, you will be Saint Peter.' },
@@ -7644,6 +7869,11 @@ function inGame() { return game && game.phase !== 'over'; }
 function applyCode(code) {
   const c = CODES[CODE_HASH[codeHash(code)]];
   if (!c) return { ok: false, text: 'That code means nothing here.' };
+  if (c.hod) {
+    if (hg && !hg.over) return { ok: false, text: 'House of David codes must be entered before a game begins, from the House of David play menu.' };
+    pendingHod = c.hod;
+    return { ok: true, text: `${c.name}: ${c.text}` };
+  }
   if (c.role) {
     if (inGame()) return { ok: false, text: 'Role codes must be entered before a game begins, from the setup screen.' };
     pendingRole = c.role; renderCodeStatus();
@@ -7660,7 +7890,7 @@ function renderCodeStatus() {
   el.innerHTML = `Role code active: you will be ${esc(FB.ROLE_INFO[pendingRole].title)} in single player. <button class="linkish" id="codeClear">Remove</button>`;
   el.querySelector('#codeClear').onclick = () => { pendingRole = null; if (lastSetup) lastSetup.forceRole = null; renderCodeStatus(); };
 }
-function openKeypad() {
+function openKeypad(after) {
   let v = '';
   const o = overlay(`<h3>Enter a code</h3><p class="sub">Nine digits.</p><div class="kp-display" id="kpD"></div><div class="kp-grid" id="kpG">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-k="${n}">${n}</button>`).join('')}<button class="fn" data-k="clear">Clear</button><button data-k="0">0</button><button class="fn" data-k="back" aria-label="Delete last digit">⌫</button></div><div class="kp-msg" id="kpM" aria-live="polite"></div><div class="modal-foot"><button class="btn" id="kpClose">Close</button><button class="btn primary" id="kpGo" disabled>Enter</button></div>`);
   o.dataset.keypad = '1';
@@ -7677,7 +7907,7 @@ function openKeypad() {
     if (v.length !== 9) return;
     const r = applyCode(v); msg(r.text, r.ok); v = ''; draw();
   };
-  const close = () => { document.removeEventListener('keydown', key); o.remove(); };
+  const close = () => { document.removeEventListener('keydown', key); o.remove(); if (after) after(); };
   const key = e => {
     if (!document.body.contains(o)) { document.removeEventListener('keydown', key); return; }
     if (/^[0-9]$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('back'); else if (e.key === 'Enter') submit(); else if (e.key === 'Escape') close(); else return;
@@ -7789,7 +8019,7 @@ const hl = $('#hubLang'); if (hl) hl.onclick = openLangPicker;
 document.addEventListener('pointerdown', () => { Sound.ensure(); if (!Music.current) Music.play('menu'); else { const c = Music.current; Sound.play(c); } }, { once: true });
 /* soft UI feedback: every button click has a quiet tick */
 document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled && Sound.ready) Sound.sfx('click'); }, true);
-window.FBUI = { P: () => P, t, setLang, openPage, openHouse: () => openHouse(), hodStart: () => hodStart(), cardHTML, eventCardHTML, backCardHTML, fitAll, CARD_HTML, MUSIC_CUES, startGame: cfg => startGame(cfg) };
+window.FBUI = { P: () => P, t, setLang, openPage, openHouse: () => openHouse(), hodStart: () => hodStart(), applyCode: c => applyCode(c), cardHTML, eventCardHTML, backCardHTML, fitAll, CARD_HTML, MUSIC_CUES, startGame: cfg => startGame(cfg) };
 })();
 </script>
 </body>

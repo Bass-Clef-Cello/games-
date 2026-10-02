@@ -13,7 +13,7 @@ There are no dice anywhere in the game. Outcomes come from what players say, not
   - Every AI player has a temperament and remembers accusations, defences, votes, Peter claims and contradictions. They react to the table and speak in context.
   - Each seat has a dossier showing its public record, flagged contradictions, what you privately know about that player, and your own Trust / Unsure / Suspect note.
   - The Pharisees' Ledger keeps a public trace of every night.
-- **The House of David.** This is a separate mystery mode with 13 members of the household, a hidden vessel, locations, evidence, Temptation Cards and Judgment Gatherings. Resisting temptation costs **Resolve**, a resource you can see before you choose; there is no hidden chance roll. Prayer at the Temple restores Resolve.
+- **The House of David.** This is a separate mystery mode with 13 members of the household, a hidden vessel, locations, evidence, Temptation Cards and Judgment Gatherings. Resisting temptation costs **Resolve**, a resource you can see before you choose; there is no hidden chance roll. Prayer at the Temple restores Resolve. If you are the vessel, you get a second card, *Satan's Vessel*, and each night you choose who is tempted, with which card, and against whom. Open chat lets you type to the household; members you name answer, and accusations go on the record.
 - **The hub**
   - Play: the main game, a custom game, and The House of David
   - Collection: characters, cards, collections and the Shop (in-game Silver only, never real money)
@@ -41,4 +41,6 @@ node tests/local.js        # pass-the-device game: secret information must never
 node tests/pages.js        # every hub page and dialog, desktop and phone; old saves must survive
 node tests/i18n.js         # every language, in the hub and in a game
 node tests/hod-play.js     # plays The House of David
+node tests/hod-vessel.js   # human vessel and David: night plans, illegal choices, open chat
+node tests/hod-vessel-ui.js <code>  # enters a House of David code on the keypad and plays it through
 ```
