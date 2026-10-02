@@ -1215,6 +1215,108 @@ body.hc .seat[data-heat] .medal{ outline:2px solid #fff; }
 body.hc .line.act.k-accuse{ background:rgba(168,50,50,.3); }
 body.reduced #phaseBanner .pb{ animation:pbFade 2.2s linear both; }
 @keyframes pbFade{ 0%,85%{ opacity:1; } 100%{ opacity:0; } }
+.pass .pass-eye{ width:74px; margin:0 auto .6rem; color:var(--gold-dim); }
+.pass .pass-away{ text-align:center; font-family:var(--f-head); letter-spacing:.12em; color:#EAD3A0; font-size:1.05rem; margin:.2rem 0 .6rem; }
+.pass .pass-note{ text-align:center; font-size:.82rem; color:var(--silver); margin-top:.8rem; font-style:italic; }
+/* ===================== POLISH PASS — HUB & ARCHIVE ===================== */
+.hub-grid{ display:block; }
+.hub-play{ display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:.8rem; margin-bottom:1.4rem; }
+.play-hero{ position:relative; overflow:hidden; display:flex; flex-direction:column; align-items:flex-start; gap:.3rem; text-align:left; padding:1.4rem 1.5rem; min-height:170px; border:1px solid var(--gold); border-radius:6px; background:radial-gradient(ellipse at 85% 30%, rgba(201,150,58,.28), transparent 55%), radial-gradient(ellipse at 10% 120%, rgba(122,31,31,.35), transparent 55%), linear-gradient(135deg,#231a0d,#110d08); box-shadow:0 14px 40px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,230,170,.12); transition:transform .2s, box-shadow .2s; }
+.play-hero::after{ content:'✠'; position:absolute; right:1.2rem; top:50%; transform:translateY(-50%); font-size:6rem; color:rgba(201,150,58,.12); }
+.play-hero:hover{ transform:translateY(-2px); box-shadow:0 18px 50px rgba(0,0,0,.6), 0 0 30px rgba(201,150,58,.2); }
+.ph-k{ font-family:var(--f-head); font-size:.7rem; letter-spacing:.32em; text-transform:uppercase; color:var(--gold); }
+.ph-t{ font-family:var(--f-display); font-size:clamp(1.3rem,3vw,1.9rem); color:#F2D08A; line-height:1.15; max-width:80%; }
+.ph-s{ color:var(--vellum); opacity:.8; max-width:80%; font-size:.95rem; }
+.ph-go{ margin-top:auto; font-family:var(--f-head); letter-spacing:.14em; font-size:.85rem; color:#1a140a; background:linear-gradient(180deg,#F2D08A,#C9963A); padding:.45rem 1rem; border-radius:2px; box-shadow:0 4px 14px rgba(0,0,0,.5); }
+.hub-stats{ display:grid; grid-template-columns:1fr 1fr; gap:.5rem; }
+.hub-stats div{ display:flex; flex-direction:column; justify-content:center; padding:.6rem .8rem; border:1px solid var(--hairline); background:linear-gradient(180deg,#1a1712,#121009); border-radius:4px; }
+.hub-stats b{ font-family:var(--f-display); color:var(--gold); font-size:1.4rem; line-height:1; }
+.hub-stats span{ font-size:.78rem; color:var(--silver); font-family:var(--f-head); letter-spacing:.06em; margin-top:.2rem; }
+.hub-group{ margin-bottom:1.2rem; }
+.hub-gh{ font-family:var(--f-head); font-size:.78rem; letter-spacing:.34em; text-transform:uppercase; color:var(--gold); display:flex; align-items:center; gap:.8rem; margin:0 0 .55rem; font-weight:600; }
+.hub-gh::after{ content:''; flex:1; height:1px; background:linear-gradient(90deg, var(--gold-dim), transparent); }
+.hub-row{ display:grid; grid-template-columns:repeat(auto-fill, minmax(190px,1fr)); gap:.6rem; }
+.hub-row .tile.hod{ grid-column:span 2; }
+.tile-k{ font-family:var(--f-head); font-size:.62rem; letter-spacing:.28em; text-transform:uppercase; color:#E6B566; opacity:.85; }
+.page-intro{ margin-bottom:1rem; }
+.page-banner{ display:flex; flex-wrap:wrap; align-items:center; gap:.6rem 1.4rem; padding:.7rem 1rem; margin-bottom:1rem; border:1px solid var(--hairline); border-left:3px solid var(--gold); background:linear-gradient(90deg, rgba(201,150,58,.08), transparent); font-size:.9rem; color:var(--silver); }
+.page-banner b{ font-family:var(--f-display); color:var(--gold); font-size:1.15rem; margin-right:.2rem; }
+.page-banner .pbar{ flex:1; min-width:120px; }
+/* quests */
+.q-card.qx{ display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto; gap:1rem; align-items:center; }
+.q-col{ display:grid; gap:.15rem; } .q-col b{ font-family:var(--f-head); font-size:.95rem; } .q-col > span{ font-size:.88rem; color:var(--silver); }
+.q-lbl{ font-family:var(--f-head); font-size:.58rem; letter-spacing:.22em; text-transform:uppercase; color:var(--gold-dim); }
+.q-side{ align-items:flex-end; text-align:right; }
+.q-ok{ color:#9cc59a !important; font-family:var(--f-head); }
+.q-card.claiming{ animation:claimPop .7s ease; border-color:#F2D08A; box-shadow:0 0 30px rgba(242,208,138,.4); }
+@keyframes claimPop{ 30%{ transform:scale(1.02); } 100%{ transform:none; } }
+.coin-fx{ position:fixed; z-index:60; pointer-events:none; color:#E6E2D8; font-style:normal; font-size:1.1rem; text-shadow:0 0 8px rgba(242,208,138,.8); animation:coinFly 1s ease-out forwards; }
+@keyframes coinFly{ from{ transform:translate(-50%,-50%); opacity:1; } to{ transform:translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(160deg); opacity:0; } }
+@media (max-width:640px){ .q-card.qx{ grid-template-columns:1fr; gap:.5rem; } .q-side{ align-items:flex-start; text-align:left; } .hub-play{ grid-template-columns:1fr; } .hub-row .tile.hod{ grid-column:auto; } }
+/* characters */
+.ccard{ transition:transform .15s, border-color .15s, box-shadow .15s; }
+.ccard:hover{ transform:translateY(-2px); box-shadow:0 8px 20px rgba(0,0,0,.45); }
+.ccard.own{ border-color:#4a4030; } .ccard.eq{ border-color:var(--gold); box-shadow:0 0 14px rgba(201,150,58,.25); }
+.cd-dl{ display:grid; grid-template-columns:auto 1fr; gap:.35rem .8rem; margin-top:.6rem; font-size:.92rem; }
+.cd-dl dt{ font-family:var(--f-head); font-size:.62rem; letter-spacing:.18em; text-transform:uppercase; color:var(--gold-dim); padding-top:.2rem; }
+.cd-dl dd{ color:var(--vellum); }
+/* cards */
+.card-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(124px,1fr)); gap:.8rem; margin-bottom:.6rem; }
+.card-tile{ display:flex; flex-direction:column; align-items:center; gap:.25rem; padding:.5rem .3rem; background:none; border:1px solid transparent; border-radius:6px; transition:transform .2s, border-color .2s; }
+.card-tile:hover{ transform:translateY(-3px) rotate(-1deg); border-color:var(--gold-dim); }
+.card-tile .ct-mini{ width:calc(264px * .42); height:calc(408px * .42); display:block; filter:drop-shadow(0 8px 14px rgba(0,0,0,.6)); }
+.card-tile.unseen .ct-mini{ filter:grayscale(.85) brightness(.55) drop-shadow(0 8px 14px rgba(0,0,0,.6)); }
+.card-tile b{ font-family:var(--f-head); font-size:.78rem; text-align:center; }
+.card-tile small{ font-size:.68rem; color:var(--silver); }
+/* shop */
+.shop-tabs .tabb{ min-height:38px; }
+.shop-desc{ font-size:.9rem; margin:.2rem 0 .5rem; }
+.icard{ transition:border-color .15s, transform .15s; }
+.icard:hover{ transform:translateY(-2px); border-color:var(--gold-dim); }
+.iprice{ display:flex; justify-content:space-between; align-items:center; gap:.4rem; font-size:.78rem; }
+.istat{ font-family:var(--f-head); font-size:.6rem; letter-spacing:.12em; text-transform:uppercase; color:var(--silver); border:1px solid var(--hairline); padding:.08rem .35rem; border-radius:8px; }
+.istat.own{ color:#9cc59a; border-color:#3b5a38; } .istat.eq{ color:#F2D08A; border-color:var(--gold); }
+.ipv.ch{ display:block; width:100%; aspect-ratio:1; border-radius:4px; overflow:hidden; }
+.ipv.ch svg{ width:100%; height:100%; }
+.buy-row{ display:flex; gap:1rem; align-items:center; }
+.buy-pv{ width:110px; flex:none; }
+/* collections */
+.cstats.archive .cstat{ position:relative; background:linear-gradient(180deg,#1d1912,#13110c); }
+.cs-ic{ position:absolute; right:.6rem; top:.6rem; width:22px; height:22px; color:var(--gold-dim); }
+.disc-list{ display:grid; grid-template-columns:repeat(auto-fill, minmax(220px,1fr)); gap:.5rem; }
+.disc{ display:flex; gap:.6rem; align-items:center; padding:.6rem .8rem; border:1px dashed var(--hairline); color:var(--silver); font-size:.88rem; border-radius:3px; }
+.disc span{ font-family:var(--f-display); font-size:1.2rem; color:var(--gold-dim); }
+.disc.got{ border-style:solid; border-color:var(--gold-dim); color:var(--vellum); background:rgba(201,150,58,.06); }
+.disc.got span{ color:var(--gold); }
+/* achievements */
+.ach-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(260px,1fr)); gap:.6rem; }
+.ach{ position:relative; display:flex; gap:.8rem; align-items:flex-start; padding:.8rem .9rem; border:1px solid var(--hairline); background:var(--stone2); border-radius:4px; }
+.ach > div{ display:grid; gap:.15rem; flex:1; } .ach b{ font-family:var(--f-head); } .ach span{ font-size:.86rem; color:var(--silver); } .ach small{ color:var(--gold); font-size:.75rem; }
+.ach-ic{ width:44px; height:44px; flex:none; display:flex; align-items:center; justify-content:center; border-radius:50%; border:1px solid var(--hairline); color:var(--silver); padding:9px; filter:grayscale(1); opacity:.55; }
+.ach.on{ border-color:var(--gold-dim); background:linear-gradient(135deg, rgba(201,150,58,.1), var(--stone2) 60%); }
+.ach.on .ach-ic{ filter:none; opacity:1; color:#F2D08A; border-color:var(--gold); box-shadow:0 0 16px rgba(201,150,58,.35); background:radial-gradient(circle, rgba(201,150,58,.25), transparent 70%); }
+.ach-lock{ position:absolute; right:.6rem; top:.5rem; font-size:.8rem; opacity:.5; }
+.toast.ach{ border-left-color:var(--gold); animation:achIn .6s cubic-bezier(.2,1.4,.4,1); }
+@keyframes achIn{ from{ transform:translateX(30px) scale(.9); opacity:0; } }
+/* profile */
+.prof-cols{ display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:1.2rem; margin-top:.6rem; }
+@media (max-width:760px){ .prof-cols{ grid-template-columns:1fr; } }
+.ptable{ width:100%; border-collapse:collapse; font-size:.86rem; }
+.ptable th, .ptable td{ text-align:left; padding:.3rem .4rem; border-bottom:1px solid var(--hairline); }
+.ptable th{ font-family:var(--f-head); font-size:.62rem; letter-spacing:.14em; text-transform:uppercase; color:var(--gold-dim); font-weight:600; }
+.eq-list{ display:grid; grid-template-columns:auto 1fr; gap:.25rem .8rem; font-size:.88rem; }
+.eq-list dt{ color:var(--silver); } .eq-list dd{ color:var(--vellum); }
+/* library */
+.lib-snip{ display:block; font-size:.74rem; color:var(--silver); margin-top:.15rem; }
+.lib-item{ transition:border-color .15s, background .15s; }
+.lib-item:hover{ background:#1d1a14; border-left-color:var(--gold); }
+.lib-entry section h5{ color:var(--gold); }
+/* psalms */
+.ps-prog{ display:flex; align-items:center; gap:.6rem; font-size:.82rem; color:var(--silver); }
+.ps-text{ border:1px solid #b9a57f; position:relative; }
+.ps-text::before{ content:''; position:absolute; inset:8px; border:1px solid rgba(122,31,31,.25); pointer-events:none; }
+.ps-text header h3::before{ content:'✠ '; color:#C9963A; }
+.ps-read{ font-family:var(--f-head); font-size:.62rem; letter-spacing:.14em; color:#5a7a3a; }
 </style>
 </head>
 <body>
@@ -3448,6 +3550,95 @@ ui.useAvatar|Use as my character|Usar como mi personaje|Utiliser comme personnag
 ui.randomChar|Random character|Personaje al azar|Personnage au hasard|Personaggio casuale|Zufällige Figur|Personagem aleatório|Losowa postać|Persona fortuita|Τυχαίος χαρακτήρας|דמות אקראית|무작위 인물
 ui.noChar|No character|Sin personaje|Aucun personnage|Nessun personaggio|Keine Figur|Sem personagem|Bez postaci|Sine persona|Χωρίς χαρακτήρα|ללא דמות|인물 없음
 ui.randomFit|Random outfit|Atuendo al azar|Tenue au hasard|Abito casuale|Zufälliges Outfit|Visual aleatório|Losowy strój|Vestitus fortuitus|Τυχαία εμφάνιση|תלבושת אקראית|무작위 의상
+hub.gPlay|Play|Jugar|Jouer|Gioca|Spielen|Jogar|Graj|Lude|Παίξε|שחק|플레이
+hub.gCollection|Collection|Colección|Collection|Collezione|Sammlung|Coleção|Kolekcja|Collectio|Συλλογή|אוסף|컬렉션
+hub.gScripture|Scripture|Escritura|Écriture|Scrittura|Schrift|Escritura|Pismo|Scriptura|Γραφή|כתובים|성경
+hub.gProgress|Progression|Progreso|Progression|Progressi|Fortschritt|Progresso|Postępy|Progressus|Πρόοδος|התקדמות|진행
+hub.gSettings|Settings|Ajustes|Réglages|Impostazioni|Einstellungen|Configurações|Ustawienia|Optiones|Ρυθμίσεις|הגדרות|설정
+hub.mystery|A separate mystery|Un misterio aparte|Un mystère à part|Un mistero a parte|Ein eigenes Rätsel|Um mistério à parte|Osobna zagadka|Mysterium separatum|Ξεχωριστό μυστήριο|תעלומה נפרדת|별도의 미스터리
+hub.mainGame|The main game|El juego principal|Le jeu principal|Il gioco principale|Das Hauptspiel|O jogo principal|Gra główna|Ludus principalis|Το κύριο παιχνίδι|המשחק הראשי|메인 게임
+hub.enter|Take your seat at the Council|Toma asiento en el Consejo|Prenez place au Conseil|Siedi al Consiglio|Nimm Platz im Rat|Sente-se no Conselho|Zajmij miejsce w Radzie|Sede in Concilio|Πάρε τη θέση σου στο Συμβούλιο|שב במועצה|공의회에 앉으라
+hub.mainGame.s|Thirteen seats. One betrayer. One hidden Shepherd. Single player, a shared device, or a custom match.|Trece asientos. Un traidor. Un Pastor oculto.|Treize places. Un traître. Un Berger caché.|Tredici posti. Un traditore. Un Pastore nascosto.|Dreizehn Plätze. Ein Verräter. Ein verborgener Hirte.|Treze lugares. Um traidor. Um Pastor oculto.|Trzynaście miejsc. Jeden zdrajca. Jeden ukryty Pasterz.|Tredecim sedes. Unus proditor. Unus Pastor occultus.|Δεκατρείς θέσεις. Ένας προδότης. Ένας κρυφός Ποιμένας.|שלושה־עשר מושבים. בוגד אחד. רועה נסתר אחד.|열세 자리. 한 명의 배신자. 숨은 목자 한 명.
+hub.winRate|Win rate|Victorias|Victoires|Vittorie|Siegquote|Vitórias|Wygrane|Victoriae|Νίκες|אחוז ניצחון|승률
+tile.custom|Custom Game|Partida personalizada|Partie personnalisée|Partita personalizzata|Eigene Partie|Partida personalizada|Własna gra|Ludus proprius|Προσαρμοσμένο παιχνίδι|משחק מותאם|사용자 지정 게임
+tile.custom.s|Rounds, AI sharpness, board and look|Rondas, IA, tablero y aspecto|Manches, IA, plateau et apparence|Round, IA, tabellone e aspetto|Runden, KI, Brett und Aussehen|Rodadas, IA, tabuleiro e visual|Rundy, SI, plansza i wygląd|Circuli, AI, tabula, species|Γύροι, ΤΝ, ταμπλό και εμφάνιση|סבבים, בינה, לוח ומראה|라운드, AI, 보드와 외형
+tile.cards|Cards|Cartas|Cartes|Carte|Karten|Cartas|Karty|Chartae|Κάρτες|קלפים|카드
+tile.cards.s|Every role and Event Card in the game|Todas las cartas de rol y de evento|Toutes les cartes de rôle et d’événement|Tutte le carte ruolo ed evento|Alle Rollen- und Ereigniskarten|Todas as cartas de papel e evento|Wszystkie karty ról i wydarzeń|Omnes chartae|Όλες οι κάρτες ρόλων και γεγονότων|כל קלפי התפקיד והאירוע|모든 역할·사건 카드
+play.intro|Choose how to play. Every mode uses the same rules: no dice, only what you notice and choose.
+q.objective|Objective|Objetivo|Objectif|Obiettivo|Ziel|Objetivo|Cel|Propositum|Στόχος|מטרה|목표
+q.progress|Progress|Progreso|Progression|Progresso|Fortschritt|Progresso|Postęp|Progressus|Πρόοδος|התקדמות|진행
+q.reward|Reward|Recompensa|Récompense|Ricompensa|Belohnung|Recompensa|Nagroda|Praemium|Ανταμοιβή|פרס|보상
+q.readyN|ready to claim|listas para reclamar|à réclamer|da riscuotere|bereit|prontas|do odebrania|parata|έτοιμες|מוכנות|수령 가능
+q.doneN|quests completed in total|misiones completadas|quêtes accomplies|missioni completate|Aufgaben erledigt|missões concluídas|zadań ukończonych|munera perfecta|αποστολές ολοκληρώθηκαν|משימות הושלמו|완료한 퀘스트
+cg.all|All|Todos|Tous|Tutti|Alle|Todos|Wszystkie|Omnes|Όλοι|הכול|전체
+cg.apostles|Apostles|Apóstoles|Apôtres|Apostoli|Apostel|Apóstolos|Apostołowie|Apostoli|Απόστολοι|שליחים|사도
+cg.figures|Other Biblical Figures|Otras figuras bíblicas|Autres figures bibliques|Altre figure bibliche|Weitere biblische Gestalten|Outras figuras bíblicas|Inne postacie biblijne|Aliae personae biblicae|Άλλα βιβλικά πρόσωπα|דמויות מקראיות נוספות|기타 성경 인물
+cg.history|Historical Figures|Figuras históricas|Figures historiques|Figure storiche|Historische Gestalten|Figuras históricas|Postacie historyczne|Personae historicae|Ιστορικά πρόσωπα|דמויות היסטוריות|역사적 인물
+cg.figuresNote|Library entries from Scripture. Read an entry to add it to your collection; they are never sold.
+cg.historyNote|People from history connected to this game’s texts. Read an entry to add it to your collection; they are never sold.
+cg.read|In your archive|En tu archivo|Dans vos archives|Nel tuo archivio|Im Archiv|No seu arquivo|W archiwum|In tabulario|Στο αρχείο σου|בארכיון|보관됨
+cg.unread|Not yet read|Sin leer|Pas encore lu|Non ancora letto|Noch nicht gelesen|Ainda não lido|Jeszcze nieprzeczytane|Nondum lectum|Δεν διαβάστηκε|טרם נקרא|아직 읽지 않음
+cg.locked|Not collected|No obtenido|Non obtenu|Non ottenuto|Nicht gesammelt|Não obtido|Niezebrane|Non collectum|Δεν αποκτήθηκε|לא נאסף|미수집
+cg.collected|characters collected|personajes obtenidos|personnages obtenus|personaggi ottenuti|Figuren gesammelt|personagens obtidos|postaci zebranych|personae collectae|χαρακτήρες|דמויות נאספו|인물 수집
+cg.playing|Playing as|Juegas como|Vous jouez|Giochi come|Du spielst|Jogando como|Grasz jako|Ludis ut|Παίζεις ως|משחק בתור|플레이 인물
+rel.jesus|Appears as the Jesus role card in the main game. This figure is earned by winning as Jesus, never bought.
+rel.peter|Appears as the Saint Peter role card in the main game.
+rel.apostle|Appears as an Apostle role card in the main game.
+rel.matthias|Chosen to take Judas’s place among the Twelve (Acts 1:26). Not a role in the main game.
+rel.david|David is the centre of The House of David mystery, and has his own quests and collection set.
+rel.hod|A member of the household in The House of David mystery.
+rel.cosmetic|Choose this figure as your look at the Council table. It does not change your role or your powers.
+rel.library|A Library entry. It has no effect on play.
+cd.relevance|In the game|En el juego|Dans le jeu|Nel gioco|Im Spiel|No jogo|W grze|In ludo|Στο παιχνίδι|במשחק|게임에서
+cd.unlock|How to unlock|Cómo obtenerlo|Comment l’obtenir|Come ottenerlo|Freischalten|Como obter|Jak zdobyć|Quomodo|Πώς ξεκλειδώνεται|איך לפתוח|획득 방법
+cd.libUnlock|Read this entry in the Library or here.
+cd.status|Collection|Colección|Collection|Collezione|Sammlung|Coleção|Kolekcja|Collectio|Συλλογή|אוסף|수집 상태
+cd.buyFor|Buy it in the Shop for {n} Silver, earned through play.
+cards.seen|Seen in play|Vista en juego|Vue en jeu|Vista in gioco|Im Spiel gesehen|Vista em jogo|Widziana|Visa|Εμφανίστηκε|נראה במשחק|만남
+cards.unseen|Not yet drawn|Aún no|Pas encore|Non ancora|Noch nicht|Ainda não|Jeszcze nie|Nondum|Όχι ακόμη|עדיין לא|아직
+cards.collected|cards met in play|cartas vistas|cartes rencontrées|carte incontrate|Karten gesehen|cartas vistas|kart spotkanych|chartae visae|κάρτες|קלפים נראו|카드
+cards.how|Role cards are collected by playing that role; Event Cards by playing a round under them.
+cards.roles|Role cards|Cartas de rol|Cartes de rôle|Carte ruolo|Rollenkarten|Cartas de papel|Karty ról|Chartae partium|Κάρτες ρόλων|קלפי תפקיד|역할 카드
+cards.events|Event Cards|Cartas de evento|Cartes événement|Carte evento|Ereigniskarten|Cartas de evento|Karty wydarzeń|Chartae eventuum|Κάρτες γεγονότων|קלפי אירוע|사건 카드
+cards.back|Your card back|Tu reverso|Votre dos de carte|Il tuo dorso|Deine Rückseite|Seu verso|Twój rewers|Tergum tuum|Η πλάτη σου|גב הקלף שלך|카드 뒷면
+cards.backName|Card back (change it in the Shop)
+shop.intro|Silver is earned only by playing. It can never be bought with money.
+shop.notOwned|Not owned|No obtenido|Non possédé|Non posseduto|Nicht im Besitz|Não obtido|Nieposiadane|Non possessum|Δεν το έχεις|לא בבעלותך|미보유
+shop.unequip|Unequip|Quitar|Retirer|Rimuovi|Ablegen|Remover|Zdejmij|Exue|Αφαίρεση|הסר|해제
+shop.confirm|Spend {n} Silver on this?
+shop.after|You will have {n} Silver left.
+shopd.characters|Figures from Scripture to play as at the table. Purely cosmetic.
+shopd.clothing|Robes and mantles for your figure.
+shopd.accessory|A small symbol shown beside your seat.
+shopd.aura|A glow around your portrait at the table and on your profile.
+shopd.title|A title shown under your name.
+shopd.cardback|The pattern on the back of your role card.
+shopd.board|The scene around the Council table.
+shopd.victory|What falls from the sky when you win.
+shopd.pbg|Backgrounds for your profile page.
+shopd.artifact|Historical objects for your collection, each with a note on its history.
+coll.intro|Your archive: everything you have gathered, read and discovered.
+coll.chars|Characters|Personajes|Personnages|Personaggi|Figuren|Personagens|Postacie|Personae|Χαρακτήρες|דמויות|인물
+coll.cosmetics|Cosmetics|Cosméticos|Apparences|Estetica|Kosmetik|Cosméticos|Wygląd|Ornamenta|Διακοσμητικά|קוסמטיקה|꾸미기
+coll.special|Special discoveries|Descubrimientos|Découvertes|Scoperte|Entdeckungen|Descobertas|Odkrycia|Inventa|Ανακαλύψεις|תגליות|특별한 발견
+coll.dJesus|You won as Jesus and earned His figure.
+coll.dMary|You returned for seven days and Mary joined your collection.
+coll.dTrial|You completed the Trial of 14.
+coll.dHouse|You entered The House of David and saw the mystery through.
+coll.dWalk|You walked through all 150 Psalms in order.
+coll.undiscovered|Not yet discovered.
+ach.unlocked|unlocked|desbloqueados|débloqués|sbloccati|freigeschaltet|desbloqueadas|odblokowane|patefacta|ξεκλείδωτα|נפתחו|달성
+ach.unlockedOne|unlocked|desbloqueado|débloqué|sbloccato|freigeschaltet|desbloqueada|odblokowane|patefactum|ξεκλείδωτο|נפתח|달성
+ach.locked|locked|bloqueado|verrouillé|bloccato|gesperrt|bloqueada|zablokowane|clausum|κλειδωμένο|נעול|잠김
+profile.coll|Collection|Colección|Collection|Collezione|Sammlung|Coleção|Kolekcja|Collectio|Συλλογή|אוסף|수집
+profile.roles|Role statistics|Estadísticas por rol|Statistiques par rôle|Statistiche per ruolo|Rollenstatistik|Estatísticas por papel|Statystyki ról|Numeri partium|Στατιστικά ρόλων|סטטיסטיקת תפקידים|역할 통계
+profile.charStats|Character statistics|Estadísticas por personaje|Statistiques par personnage|Statistiche per personaggio|Figurenstatistik|Estatísticas por personagem|Statystyki postaci|Numeri personarum|Στατιστικά χαρακτήρων|סטטיסטיקת דמויות|인물 통계
+profile.noCharStats|Play a game to start your character record.
+profile.equipped|Equipped|Equipado|Équipé|Equipaggiato|Ausgerüstet|Equipado|Założone|Indutum|Εξοπλισμός|מצויד|장착
+lib.all|All|Todo|Tout|Tutto|Alles|Tudo|Wszystko|Omnia|Όλα|הכול|전체
+lib.history|History|Historia|Histoire|Storia|Geschichte|História|Historia|Historia|Ιστορία|היסטוריה|역사
+lib.searchPh|Search people, places, events and terms|Buscar|Rechercher|Cerca|Suchen|Pesquisar|Szukaj|Quaere|Αναζήτηση|חיפוש|검색
+lib.entries|entries|entradas|entrées|voci|Einträge|entradas|wpisów|res|λήμματα|ערכים|항목
 hub.sotd|Scripture of the Day|Escritura del día|Écriture du jour|Scrittura del giorno|Schriftwort des Tages|Escritura do dia|Słowo dnia|Scriptura diei|Γραφή της ημέρας|כתוב היום|오늘의 말씀
 ps.label|Psalm {n} ({h})|Salmo {n} ({h})|Psaume {n} ({h})|Salmo {n} ({h})|Psalm {n} ({h})|Salmo {n} ({h})|Psalm {n} ({h})|Psalmus {n} ({h})|Ψαλμός {n} ({h})|תהלים {n} ({h})|시편 {n} ({h})
 ps.srcEn|Douay-Rheims Bible (Challoner revision, 1899 edition) · public domain|Biblia Douay-Rheims (revisión Challoner, ed. 1899) · dominio público|Bible Douay-Rheims (révision Challoner, éd. 1899) · domaine public|Bibbia Douay-Rheims (revisione Challoner, ed. 1899) · pubblico dominio|Douay-Rheims-Bibel (Challoner-Revision, Ausg. 1899) · gemeinfrei|Bíblia Douay-Rheims (revisão Challoner, ed. 1899) · domínio público|Biblia Douay-Rheims (rewizja Challonera, wyd. 1899) · domena publiczna|Biblia Douay-Rheims (recognitio Challoner, 1899) · in publico dominio|Βίβλος Douay-Rheims (αναθ. Challoner, 1899) · κοινό κτήμα|תנ״ך דואי־ריימס (מהדורת צ׳לונר, 1899) · נחלת הכלל|두에-랭스 성경(챌로너 개정판, 1899) · 퍼블릭 도메인
@@ -4380,7 +4571,7 @@ function newProfile() {
     stats: { games: 0, wins: 0, roleGames: { apostle: 0, peter: 0, judas: 0, jesus: 0 }, roleWins: { apostle: 0, peter: 0, judas: 0, jesus: 0 }, davidWins: 0, trialsWon: 0 },
     psalmsRead: [], walk: 1, bookmarks: [], history: [], lastPsalm: null, libRead: [],
     q: { day: '', daily: [], dc: {}, week: '', weekly: [], wc: {}, long: {} }, questsDone: 0, ach: {}, coll: {},
-    login: { last: '', day: 0 }, newest: [],
+    login: { last: '', day: 0 }, newest: [], cardsSeen: {}, v: PROFILE_VERSION,
   };
 }
 function mergeDefaults(def, got) {
@@ -4389,8 +4580,33 @@ function mergeDefaults(def, got) {
   for (const k of Object.keys(got)) out[k] = (k in def) ? mergeDefaults(def[k], got[k]) : got[k];
   return out;
 }
-let P = (() => { try { const g = JSON.parse(localStorage.getItem(PKEY) || 'null'); if (g) return mergeDefaults(newProfile(), g); } catch (e) {} return newProfile(); })();
-function saveProfile() { try { localStorage.setItem(PKEY, JSON.stringify(P)); } catch (e) {} refreshSilver(); }
+/* Save data: never thrown away. Older saves are copied to a backup key before they are
+   upgraded, new fields get defaults, and a corrupt save falls back to the last good copy. */
+const PROFILE_VERSION = 2, PBAK = 'fb_profile_backup';
+function loadProfile() {
+  const read = k => { try { const raw = localStorage.getItem(k); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } };
+  let g = read(PKEY);
+  if (!g) { const b = read(PBAK); if (b) g = b; }
+  if (!g) return newProfile();
+  if ((g.v || 1) < PROFILE_VERSION) { try { localStorage.setItem(PBAK + '_v' + (g.v || 1), JSON.stringify(g)); } catch (e) {} }
+  const merged = mergeDefaults(newProfile(), g);
+  /* migration: keep every list the player earned, and make sure the types are right */
+  for (const k of ['chars', 'items', 'favs', 'psalmsRead', 'bookmarks', 'history', 'libRead', 'newest']) if (!Array.isArray(merged[k])) merged[k] = Array.isArray(g[k]) ? g[k] : [];
+  for (const id of FREE_ITEMS) if (!merged.items.includes(id)) merged.items.push(id);
+  if (typeof merged.silver !== 'number' || !isFinite(merged.silver)) merged.silver = Number(g.silver) || 0;
+  merged.v = PROFILE_VERSION;
+  return merged;
+}
+let P = loadProfile();
+let lastGoodSave = 0;
+function saveProfile() {
+  try {
+    const json = JSON.stringify(P);
+    localStorage.setItem(PKEY, json);
+    if (Date.now() - lastGoodSave > 60000) { localStorage.setItem(PBAK, json); lastGoodSave = Date.now(); }
+  } catch (e) {}
+  refreshSilver();
+}
 function refreshSilver() { document.querySelectorAll('.silverAmt').forEach(el => el.textContent = P.silver); }
 function owns(id) { return P.chars.includes(id) || P.items.includes(id); }
 function addSilver(n) { P.silver += n; P.earned += Math.max(0, n); }
@@ -4640,6 +4856,7 @@ let lastReward = null;
 function hubGameEnd(e) {
   lastReward = null;
   if (!game || game.mode !== 'single' || !me || e.kind === 'aborted') return;
+  try { P.cardsSeen = P.cardsSeen || {}; P.cardsSeen['r:' + cardKey(me)] = 1; for (let i = 1; i <= Math.min(game.round, game.events.length); i++) P.cardsSeen['e:' + game.events[i - 1].id] = 1; } catch (x) {}
   try { P.stats.charGames = P.stats.charGames || {}; const ch = startAvatar || 'none'; P.stats.charGames[ch] = (P.stats.charGames[ch] || 0) + (gameNoRewards || window.__codeUsed ? 0 : 1); } catch (x) {}
   const side = ENDINGS[e.kind] ? ENDINGS[e.kind].side : 'faithful';
   const mySide = me.role === 'judas' ? 'betrayer' : 'faithful', won = side === mySide;
@@ -4700,8 +4917,13 @@ function renderHub() {
   const n = psalmOfDay(), kv = keyVerse(n);
   $('#sotd').innerHTML = `<span class="sotd-k">${esc(t('hub.sotd'))}</span><span class="sotd-ref">${esc(t('ps.label', { n, h: hebNum(n) }))}${kv.i ? ':' + (kv.i + 1) : ''}</span><span class="sotd-v">“${esc(kv.text.length > 170 ? kv.text.slice(0, 168) + '…' : kv.text)}”</span><span class="sotd-src">${esc(lang === 'la' ? t('ps.srcLa') : t('ps.srcEn'))}</span>`;
   const cnt = activeQuests().filter(q => !q.hod && !q.st.claimed && questValue(q) >= q.goal).length;
-  $('#hubGrid').innerHTML = TILES.map(([k, ic, soon]) => `<button class="tile${soon ? ' soonT' : ''}" data-tile="${k}" ${soon ? 'aria-disabled="true"' : ''}><span class="tile-ic">${propSVG(ic)}</span><span class="tile-n">${esc(t('tile.' + k))}</span><span class="tile-s">${esc(t('tile.' + k + '.s'))}</span>${k === 'quests' && cnt ? `<span class="tile-dot">${cnt}</span>` : ''}${soon ? `<span class="soon-tag"><span>${esc(t('ui.soon'))}</span></span>` : ''}</button>`).join('')
-    + `<button class="tile hod" data-tile="hod"><span class="tile-n">${esc(t('tile.hod'))}</span><span class="tile-s">${esc(t('tile.hod.s'))}</span></button>`;
+  const tile = ([k, ic, soon]) => k === 'hod'
+    ? `<button class="tile hod" data-tile="hod"><span class="tile-k">${esc(t('hub.mystery'))}</span><span class="tile-n">${esc(t('tile.hod'))}</span><span class="tile-s">${esc(t('tile.hod.s'))}</span></button>`
+    : `<button class="tile${soon ? ' soonT' : ''}" data-tile="${k}" ${soon ? 'aria-disabled="true"' : ''}><span class="tile-ic">${propSVG(ic)}</span><span class="tile-n">${esc(t('tile.' + k))}</span><span class="tile-s">${esc(t('tile.' + k + '.s'))}</span>${k === 'quests' && cnt ? `<span class="tile-dot" aria-label="${cnt} ready to claim">${cnt}</span>` : ''}${soon ? `<span class="soon-tag"><span>${esc(t('ui.soon'))}</span></span>` : ''}</button>`;
+  const st = P.stats, wr = st.games ? Math.round(100 * st.wins / st.games) : 0;
+  const hero = `<div class="hub-play"><button class="play-hero" data-tile="play"><span class="ph-k">${esc(t('hub.mainGame'))}</span><span class="ph-t">${esc(t('hub.enter'))}</span><span class="ph-s">${esc(t('hub.mainGame.s'))}</span><span class="ph-go">${esc(t('tile.play'))} →</span></button>
+    <div class="hub-stats"><div><b>${st.games}</b><span>${esc(t('profile.games'))}</span></div><div><b>${wr}%</b><span>${esc(t('hub.winRate'))}</span></div><div><b>${P.psalmsRead.length}</b><span>${esc(t('coll.psalms'))}</span></div><div><b>${Object.keys(P.ach).length}/${ACHIEVEMENTS.length}</b><span>${esc(t('tile.achievements'))}</span></div></div></div>`;
+  $('#hubGrid').innerHTML = hero + HUB_GROUPS.map(([g, list]) => `<section class="hub-group"><h2 class="hub-gh">${esc(t(g))}</h2><div class="hub-row">${list.map(tile).join('')}</div></section>`).join('');
   $('#hubName').textContent = P.name || t('profile.pilgrim');
   const tl = P.eq.title && owns(P.eq.title) ? t('it.' + P.eq.title) : '';
   $('#hubTitle').textContent = tl;
@@ -4714,6 +4936,7 @@ $('#hubGrid').addEventListener('click', e => {
   if (k === 'friends') return openFriends();
   if (k === 'settings') return openSettings();
   if (k === 'hod') return openHouse();
+  if (k === 'custom') return openSetup('single', true);
   openPage(k);
 });
 $('#sotd').addEventListener('click', () => openPage('psalms', { n: psalmOfDay() }));
@@ -4726,10 +4949,17 @@ function openPage(k, arg) {
   pageKey = k; pageArg = arg || {};
   show('page');
   $('#pageTitle').textContent = t('tile.' + k);
-  const body = $('#pageBody'); body.scrollTop = 0;
-  ({ play: pgPlay, quests: pgQuests, characters: pgChars, shop: pgShop, collections: pgColl, psalms: pgPsalms, library: pgLib, achievements: pgAch, profile: pgProfile })[k](body, pageArg);
+  const body = $('#pageBody'); body.scrollTop = 0; body.onclick = null; body.dataset.page = k;
+  ({ play: pgPlay, quests: pgQuests, characters: pgChars, cards: pgCards, shop: pgShop, collections: pgColl, psalms: pgPsalms, library: pgLib, achievements: pgAch, profile: pgProfile })[k](body, pageArg);
   refreshSilver();
+  Sound.sfx('paper');
 }
+document.addEventListener('keydown', e => {
+  if (pageKey !== 'psalms' || $('#screen-page').classList.contains('hidden') || $('#overlayRoot .overlay') || /INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) return;
+  const n = (pageArg && pageArg.n) || P.lastPsalm || 1;
+  if (e.key === 'ArrowRight' && n < 150) openPage('psalms', { n: n + 1 });
+  if (e.key === 'ArrowLeft' && n > 1) openPage('psalms', { n: n - 1 });
+});
 $('#pageBack').addEventListener('click', () => { show('title'); renderHub(); Music.play('menu'); });
 function rerender() { if (pageKey && !$('#screen-page').classList.contains('hidden')) openPage(pageKey, pageArg); }
 const pct = (a, b) => Math.round(100 * a / Math.max(1, b));
@@ -4738,7 +4968,7 @@ const bar = (v, g) => `<span class="pbar"><i style="width:${Math.min(100, pct(v,
 /* ---------- PLAY ---------- */
 function pgPlay(b) {
   const card = (id, ic, soon) => `<button class="play-card${soon ? ' soonT' : ''}" data-play="${id}" ${soon ? 'aria-disabled="true"' : ''}><span class="tile-ic">${propSVG(ic)}</span><b>${esc(t('play.' + id))}</b><span>${esc(t('play.' + id + '.s'))}</span>${soon ? `<span class="soon-tag"><span>${esc(t('ui.soon'))}</span></span>` : ''}</button>`;
-  b.innerHTML = `<div class="play-grid">${card('single', 'cross')}${card('local', 'keys')}${card('custom', 'scroll')}${card('private', 'dove', 1)}${card('online', 'star', 1)}${card('tutorial', 'book')}</div>`;
+  b.innerHTML = `<p class="sub page-intro">${esc(t('play.intro'))}</p><div class="play-grid">${card('single', 'cross')}${card('local', 'keys')}${card('custom', 'scroll')}${card('tutorial', 'book')}${card('private', 'dove', 1)}${card('online', 'star', 1)}</div>`;
   b.querySelector('.play-grid').onclick = e => {
     const c = e.target.closest('[data-play]'); if (!c || c.classList.contains('soonT')) return;
     const k = c.dataset.play;
@@ -4752,12 +4982,23 @@ function pgQuests(b) {
   const qs = activeQuests();
   const now = new Date(), mid = new Date(now); mid.setHours(24, 0, 0, 0);
   const hrs = Math.ceil((mid - now) / 36e5), days = 7 - ((now.getDay() + 6) % 7);
+  const ready = qs.filter(q => !q.hod && !q.st.claimed && questValue(q) >= q.goal).length;
   const sec = (scope, title, sub) => `<h3 class="sec-h">${esc(title)} <small>${esc(sub)}</small></h3><div class="q-list">${qs.filter(q => q.scope === scope).map(q => {
     const v = questValue(q), done = v >= q.goal && !q.hod;
-    return `<div class="q-card${q.st.claimed ? ' claimed' : done ? ' done' : ''}${q.hod ? ' locked' : ''}"><div class="q-main"><b>${esc(t('q.' + q.id))}</b><span>${esc(t('qd.' + q.id))}</span>${q.hod ? `<em>${esc(t('q.hodLocked'))}</em>` : `<div class="q-prog">${bar(v, q.goal)}<small>${Math.min(v, q.goal)} / ${q.goal}</small></div>`}</div><div class="q-side"><span class="silver-ink">◈ ${q.reward}</span>${q.st.claimed ? `<small>${esc(t('q.claimed'))}</small>` : done ? `<button class="btn small primary" data-claim="${q.id}">${esc(t('q.claim'))}</button>` : ''}</div></div>`;
+    return `<div class="q-card qx${q.st.claimed ? ' claimed' : done ? ' done' : ''}${q.hod ? ' locked' : ''}" data-q="${q.id}"><div class="q-col"><small class="q-lbl">${esc(t('q.objective'))}</small><b>${esc(t('q.' + q.id))}</b><span>${esc(t('qd.' + q.id))}</span></div>
+      <div class="q-col q-pc"><small class="q-lbl">${esc(t('q.progress'))}</small>${q.hod ? `<em>${esc(t('q.hodLocked'))}</em>` : `<div class="q-prog">${bar(v, q.goal)}<small>${Math.min(v, q.goal)} / ${q.goal}</small></div>`}</div>
+      <div class="q-col q-side"><small class="q-lbl">${esc(t('q.reward'))}</small><span class="silver-ink">◈ ${q.reward} ${esc(t('silver'))}</span>${q.st.claimed ? `<small class="q-ok">✓ ${esc(t('q.claimed'))}</small>` : done ? `<button class="btn small primary" data-claim="${q.id}">${esc(t('q.claim'))}</button>` : ''}</div></div>`;
   }).join('')}</div>`;
-  b.innerHTML = sec('daily', t('q.daily'), t('q.resetsH', { n: hrs })) + sec('weekly', t('q.weekly'), t('q.resetsD', { n: days })) + sec('long', t('q.long'), t('q.permanent'));
-  b.onclick = e => { const c = e.target.closest('[data-claim]'); if (c) { claimQuest(c.dataset.claim); pgQuests(b); } };
+  b.innerHTML = `<div class="page-banner"><div><b>${ready}</b> ${esc(t('q.readyN'))}</div><div><b>${P.questsDone}</b> ${esc(t('q.doneN'))}</div></div>` + sec('daily', t('q.daily'), t('q.resetsH', { n: hrs })) + sec('weekly', t('q.weekly'), t('q.resetsD', { n: days })) + sec('long', t('q.long'), t('q.permanent'));
+  b.onclick = e => {
+    const c = e.target.closest('[data-claim]'); if (!c) return;
+    const card = c.closest('.q-card'); c.disabled = true;
+    const r = c.getBoundingClientRect();
+    claimQuest(c.dataset.claim); Sound.sfx('coin');
+    if (card) card.classList.add('claiming');
+    coinBurst(r.left + r.width / 2, r.top + r.height / 2);
+    setTimeout(() => pgQuests(b), S.reduced ? 50 : 750);
+  };
 }
 
 /* ---------- shared list controls ---------- */
@@ -4787,44 +5028,57 @@ function sortList(list, o, getPrice, getRar, getT) {
 function toggleFav(id) { const i = P.favs.indexOf(id); if (i >= 0) P.favs.splice(i, 1); else P.favs.push(id); saveProfile(); }
 
 /* ---------- CHARACTERS ---------- */
-const charOpts = { q: '', t: '', sort: 'rarity', fav: false };
+const charOpts = { q: '', t: '', sort: 'rarity', fav: false, g: 'all' };
 function pgChars(b) {
   const draw = keepFocus => {
     const o = charOpts, q = (o.q || '').toLowerCase();
-    let ids = CHARS.map(c => c.id).filter(id => (!o.t || CHAR[id].t === o.t) && (!o.fav || P.favs.includes(id)) && (!q || charName(id).toLowerCase().includes(q) || id.toLowerCase().includes(q)));
-    ids = sortList(ids, o, id => CHAR[id].price, id => CHAR[id].rar, id => CHAR[id].t);
+    const tabs = `<div class="tabs" role="tablist">${CHAR_GROUPS.map(([k, l]) => `<button class="tabb${o.g === k ? ' on' : ''}" role="tab" aria-selected="${o.g === k}" data-g="${k}">${esc(t(l))}</button>`).join('')}</div>`;
+    let grid = '';
+    if (o.g === 'figures' || o.g === 'history') {
+      const list = o.g === 'figures' ? FIGURES.map(f => ({ id: f[0], name: FIG_NAMES[f[0]], meta: t(f[1] === 'OT' ? 'f.ot' : 'f.nt'), bio: f[2], lib: 'p-' + f[0] })) : HISTORICAL.map(h => ({ id: h[0], name: h[1], meta: t('cg.history'), bio: h[2], lib: 'h-' + h[0], rel: h[3] }));
+      grid = `<p class="sub">${esc(t(o.g === 'figures' ? 'cg.figuresNote' : 'cg.historyNote'))}</p><div class="cgrid">${list.filter(x => !q || x.name.toLowerCase().includes(q)).map(x => `<button class="ccard${P.libRead.includes(x.lib) ? '' : ' lockedC'}" data-fig="${x.id}" data-kind="${o.g}"><span class="cport">${figureSVG({ seed: x.id, robe: ROBES[hash(x.id) % ROBES.length], cloth: CLOTHS[(hash(x.id) >>> 4) % CLOTHS.length], beard: hash(x.id) % 3 !== 0, prop: o.g === 'history' ? 'quill' : 'scroll', accent: '#A8A49B' })}</span><b>${esc(x.name)}</b><span class="rar">${esc(x.meta)}</span><span class="cprice">${P.libRead.includes(x.lib) ? '✓ ' + esc(t('cg.read')) : esc(t('cg.unread'))}</span></button>`).join('')}</div>`;
+    } else {
+      let ids = CHARS.map(c => c.id).filter(id => (o.g === 'all' || (o.g === 'apostles' ? APOSTLE_SET.includes(id) : CHAR[id].t === o.g)) && (!o.fav || P.favs.includes(id)) && (!q || charName(id).toLowerCase().includes(q) || id.toLowerCase().includes(q)));
+      ids = sortList(ids, o, id => CHAR[id].price, id => CHAR[id].rar, id => CHAR[id].t);
+      grid = `<div class="cgrid">${ids.map(id => {
+        const c = CHAR[id], own = owns(id), eq = P.eq.char === id;
+        return `<button class="ccard r-${c.rar}${own ? ' own' : ' lockedC'}${eq ? ' eq' : ''}" data-char="${id}" aria-label="${esc(charName(id))}, ${own ? esc(t('ui.owned')) : esc(t('cg.locked'))}"><span class="cport">${charSVG(id)}</span><b>${esc(charName(id))}</b><span class="rar">${esc(t('rar.' + RARITY[c.rar].key))} · ${c.t === 'OT' ? esc(t('f.otS')) : esc(t('f.ntS'))}</span><span class="cprice">${eq ? '★ ' + esc(t('ui.equipped')) : own ? '✓ ' + esc(t('ui.owned')) : EARNED[id] ? '✦ ' + esc(t('ui.earned')) : '◈ ' + c.price}</span>${P.favs.includes(id) ? '<i class="favstar">★</i>' : ''}</button>`;
+      }).join('') || `<p class="sub">${esc(t('ui.none'))}</p>`}</div>`;
+    }
     const owned = P.chars.length;
-    const grid = ids.map(id => {
-      const c = CHAR[id], own = owns(id), eq = P.eq.char === id;
-      return `<button class="ccard r-${c.rar}${own ? '' : ' lockedC'}" data-char="${id}"><span class="cport">${charSVG(id)}</span><b>${esc(charName(id))}</b><span class="rar">${esc(t('rar.' + RARITY[c.rar].key))} · ${c.t === 'OT' ? esc(t('f.otS')) : esc(t('f.ntS'))}</span><span class="cprice">${eq ? esc(t('ui.equipped')) : own ? esc(t('ui.owned')) : EARNED[id] ? esc(t('ui.earned')) : '◈ ' + c.price}</span>${P.favs.includes(id) ? '<i class="favstar">★</i>' : ''}</button>`;
-    }).join('');
     const extra = `<button class="btn small" id="randChar">${esc(t('ui.randomChar'))}</button><button class="btn small" id="clearChar">${esc(t('ui.noChar'))}</button>`;
-    b.innerHTML = `<p class="sub">${esc(t('chars.count', { a: owned, b: CHARS.length }))}</p>${controlsHTML({ ...o, testament: true, extra })}<div class="cgrid">${grid || `<p class="sub">${esc(t('ui.none'))}</p>`}</div>`;
+    b.innerHTML = `<div class="page-banner"><div><b>${owned}</b> / ${CHARS.length} ${esc(t('cg.collected'))}</div><div><b>${APOSTLE_SET.filter(owns).length}</b> / ${APOSTLE_SET.length} ${esc(t('cg.apostles'))}</div><div>${esc(t('cg.playing'))}: <b>${esc(P.eq.char && owns(P.eq.char) ? charName(P.eq.char) : t('ui.noChar'))}</b></div></div>${tabs}${controlsHTML({ ...o, testament: false, extra })}${grid}`;
     wireControls(b, o, draw);
-    if (keepFocus) { const s = b.querySelector('#fSearch'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
+    if (keepFocus) { const s = b.querySelector('#fSearch'); if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } }
+    b.querySelector('.tabs').onclick = e => { const x = e.target.closest('[data-g]'); if (x) { o.g = x.dataset.g; draw(); } };
     b.querySelector('#randChar').onclick = () => { const mine = P.chars.slice(); if (!mine.length) return toast(t('toast.noneOwned'), 'warn'); P.eq.char = mine[Math.floor(Math.random() * mine.length)]; saveProfile(); toast(t('toast.nowPlaying', { x: charName(P.eq.char) })); draw(); };
     b.querySelector('#clearChar').onclick = () => { P.eq.char = null; saveProfile(); draw(); };
-    b.querySelector('.cgrid').onclick = e => { const c = e.target.closest('[data-char]'); if (c) charDetail(c.dataset.char, draw); };
+    b.querySelector('.cgrid') && (b.querySelector('.cgrid').onclick = e => {
+      const c = e.target.closest('[data-char]'); if (c) return charDetail(c.dataset.char, draw);
+      const f = e.target.closest('[data-fig]'); if (f) figureDetail(f.dataset.fig, f.dataset.kind, draw);
+    });
   };
   draw();
 }
 function charDetail(id, redraw) {
   const c = CHAR[id], own = owns(id), anim = ANIM_BY_ID[id] || ANIM[c.prop] || 'float';
+  const unlockTxt = EARNED[id] ? t(EARNED[id]) : t('cd.buyFor', { n: c.price });
+  const status = P.eq.char === id ? '★ ' + t('ui.equipped') : own ? '✓ ' + t('ui.owned') : t('cg.locked');
+  const games = (P.stats.charGames || {})[id] || 0;
   const o = overlay(`<div class="cdetail"><div class="cd-stage"><div class="cd-port">${charSVG(id)}</div><div class="cd-prop anim-${anim}">${propSVG(c.prop, '#F2D08A')}</div></div>
-    <div class="cd-info"><h3>${esc(charName(id))}</h3><p class="rar r-${c.rar}">${esc(t('rar.' + RARITY[c.rar].key))} · ${esc(t(c.t === 'OT' ? 'f.ot' : 'f.nt'))}</p>
-    <p class="cd-bio">${esc(c.bio)}</p><p class="cd-src">${esc(t('lib.fromScripture'))}</p>
-    ${EARNED[id] && !own ? `<p class="result">${esc(t(EARNED[id]))}</p>` : ''}</div></div>
+    <div class="cd-info"><p class="eyebrow">${esc(t(c.t === 'OT' ? 'f.ot' : 'f.nt'))}${APOSTLE_SET.includes(id) ? ' · ' + esc(t('cg.apostles')) : ''}</p><h3>${esc(charName(id))}</h3><p class="rar r-${c.rar}">${esc(t('rar.' + RARITY[c.rar].key))}</p>
+    <dl class="cd-dl"><dt>${esc(t('lib.fromScripture'))}</dt><dd>${esc(c.bio)}</dd><dt>${esc(t('cd.relevance'))}</dt><dd>${esc(charRelevance(id))}</dd><dt>${esc(t('cd.unlock'))}</dt><dd>${esc(unlockTxt)}</dd><dt>${esc(t('cd.status'))}</dt><dd>${esc(status)}${games ? ` · ${games} ${esc(t('profile.games').toLowerCase())}` : ''}</dd></dl></div></div>
     <div class="modal-foot"><button class="btn small" id="cdFav">${P.favs.includes(id) ? '★' : '☆'} ${esc(t('f.fav'))}</button><span class="grow"></span><button class="btn" id="cdClose">${esc(t('ui.close'))}</button>
     ${own ? `<button class="btn primary" id="cdUse">${esc(P.eq.char === id ? t('ui.equipped') : t('ui.useAvatar'))}</button>` : EARNED[id] ? '' : `<button class="btn primary" id="cdBuy" ${P.silver < c.price ? 'disabled' : ''}>${esc(t('ui.buy'))} ◈ ${c.price}</button>`}</div>`);
   const close = () => { o.remove(); redraw && redraw(); };
   o.querySelector('#cdClose').onclick = close;
   o.querySelector('#cdFav').onclick = () => { toggleFav(id); o.querySelector('#cdFav').textContent = (P.favs.includes(id) ? '★ ' : '☆ ') + t('f.fav'); };
-  const use = o.querySelector('#cdUse'); if (use) use.onclick = () => { P.eq.char = id; saveProfile(); use.textContent = t('ui.equipped'); };
-  const buyB = o.querySelector('#cdBuy'); if (buyB) buyB.onclick = () => { if (buy(id)) { o.remove(); charDetail(id, redraw); } };
+  const use = o.querySelector('#cdUse'); if (use) use.onclick = () => { P.eq.char = id; saveProfile(); use.textContent = t('ui.equipped'); Sound.sfx('chime'); };
+  const buyB = o.querySelector('#cdBuy'); if (buyB) buyB.onclick = () => { buyB.disabled = true; if (buy(id)) { Sound.sfx('unlock'); o.remove(); charDetail(id, redraw); } else buyB.disabled = false; };
 }
 
 /* ---------- SHOP ---------- */
-const SHOP_TABS = ['clothing', 'accessory', 'aura', 'title', 'board', 'cardback', 'pbg', 'victory', 'artifact'];
+const SHOP_TABS = ['characters', 'clothing', 'accessory', 'aura', 'title', 'cardback', 'board', 'victory', 'pbg', 'artifact'];
 const EQ_SLOT = { clothing: 'clothing', accessory: 'accessory', aura: 'aura', title: 'title', board: 'board', cardback: 'cardback', pbg: 'pbg', victory: 'victory' };
 const shopOpts = { tab: 'clothing', q: '', sort: 'price', fav: false };
 function itemPreview(it) {
@@ -4845,18 +5099,23 @@ const ARTIFACT_ICON = { arHarp: 'harp', arStaff: 'staff', arScroll: 'scroll', ar
 function pgShop(b) {
   const draw = keepFocus => {
     const o = shopOpts, q = (o.q || '').toLowerCase();
-    let ids = ITEMS[o.tab].map(r => r[0]).filter(id => (!o.fav || P.favs.includes(id)) && (!q || t('it.' + id).toLowerCase().includes(q)));
-    ids = sortList(ids, o, id => ITEM[id].price, id => ITEM_RARITY(ITEM[id].price), () => '');
-    const slot = EQ_SLOT[o.tab];
-    const grid = ids.map(id => {
-      const it = ITEM[id], own = owns(id), eq = slot && P.eq[slot] === id;
-      return `<div class="icard${own ? ' own' : ''}${eq ? ' eq' : ''}">${itemPreview(it)}<b>${esc(t('it.' + id))}</b>${it.desc && own ? `<small class="idesc">${esc(it.desc)}</small>` : ''}<div class="ibtns"><button class="favb" data-fav="${id}" aria-label="${esc(t('f.fav'))}">${P.favs.includes(id) ? '★' : '☆'}</button>${own ? (slot ? `<button class="btn small${eq ? ' primary' : ''}" data-eq="${id}">${esc(eq ? t('ui.equipped') : t('ui.equip'))}</button>` : `<span class="ownedTag">${esc(t('ui.owned'))}</span>`) : `<button class="btn small" data-buy="${id}" ${P.silver < it.price ? 'disabled' : ''}>◈ ${it.price}</button>`}</div></div>`;
-    }).join('');
+    const tabs = `<div class="tabs shop-tabs" role="tablist">${SHOP_TABS.map(k => `<button class="tabb${o.tab === k ? ' on' : ''}" role="tab" aria-selected="${o.tab === k}" data-tab="${k}">${esc(t(k === 'characters' ? 'tile.characters' : 'shop.' + k))}</button>`).join('')}</div>`;
+    let grid;
+    if (o.tab === 'characters') {
+      let ids = CHARS.map(c => c.id).filter(id => !EARNED[id] && (!o.fav || P.favs.includes(id)) && (!q || charName(id).toLowerCase().includes(q)));
+      ids = sortList(ids, o, id => CHAR[id].price, id => CHAR[id].rar, id => CHAR[id].t);
+      grid = ids.map(id => { const c = CHAR[id], own = owns(id), eq = P.eq.char === id; return shopCard({ id, name: charName(id), preview: `<span class="ipv ch">${charSVG(id)}</span>`, price: c.price, own, eq, canEq: true, char: true }); }).join('');
+    } else {
+      let ids = ITEMS[o.tab].map(r => r[0]).filter(id => (!o.fav || P.favs.includes(id)) && (!q || t('it.' + id).toLowerCase().includes(q)));
+      ids = sortList(ids, o, id => ITEM[id].price, id => ITEM_RARITY(ITEM[id].price), () => '');
+      const slot = EQ_SLOT[o.tab];
+      grid = ids.map(id => { const it = ITEM[id]; return shopCard({ id, name: t('it.' + id), preview: itemPreview(it), price: it.price, own: owns(id), eq: slot && P.eq[slot] === id, canEq: !!slot, desc: it.desc }); }).join('');
+    }
     const extra = `<button class="btn small" id="randFit">${esc(t('ui.randomFit'))}</button>`;
-    b.innerHTML = `<div class="tabs">${SHOP_TABS.map(k => `<button class="tabb${o.tab === k ? ' on' : ''}" data-tab="${k}">${esc(t('shop.' + k))}</button>`).join('')}<button class="tabb" data-go="characters">${esc(t('tile.characters'))} →</button></div>${controlsHTML({ ...o, extra })}<div class="igrid">${grid}</div>`;
+    b.innerHTML = `<div class="page-banner"><div>${esc(t('shop.intro'))}</div><div><span class="silver-chip">◈ <b>${P.silver}</b></span></div></div>${tabs}<p class="sub shop-desc">${esc(t('shopd.' + o.tab))}</p>${controlsHTML({ ...o, extra })}<div class="igrid">${grid || `<p class="sub">${esc(t('ui.none'))}</p>`}</div>`;
     wireControls(b, o, draw);
-    if (keepFocus) { const s = b.querySelector('#fSearch'); s.focus(); }
-    b.querySelector('.tabs').onclick = e => { const x = e.target.closest('[data-tab]'); if (x) { o.tab = x.dataset.tab; draw(); } const g = e.target.closest('[data-go]'); if (g) openPage('characters'); };
+    if (keepFocus) { const s = b.querySelector('#fSearch'); if (s) s.focus(); }
+    b.querySelector('.tabs').onclick = e => { const x = e.target.closest('[data-tab]'); if (x) { o.tab = x.dataset.tab; draw(); } };
     b.querySelector('#randFit').onclick = () => {
       const pickOwned = cat => { const l = ITEMS[cat].map(r => r[0]).filter(owns); return l.length ? l[Math.floor(Math.random() * l.length)] : null; };
       P.eq.clothing = pickOwned('clothing'); P.eq.accessory = pickOwned('accessory'); P.eq.aura = pickOwned('aura'); saveProfile();
@@ -4865,8 +5124,13 @@ function pgShop(b) {
     b.querySelector('.igrid').onclick = e => {
       const f = e.target.closest('[data-fav]'), q2 = e.target.closest('[data-buy]'), eq = e.target.closest('[data-eq]');
       if (f) { toggleFav(f.dataset.fav); draw(); }
-      if (q2 && buy(q2.dataset.buy)) draw();
-      if (eq) { const id = eq.dataset.eq, s2 = EQ_SLOT[ITEM[id].cat]; P.eq[s2] = P.eq[s2] === id && s2 !== 'board' && s2 !== 'pbg' ? null : id; saveProfile(); draw(); }
+      if (q2) confirmBuy(q2.dataset.buy, draw);
+      if (eq) {
+        const id = eq.dataset.eq;
+        if (CHAR[id]) { P.eq.char = P.eq.char === id ? null : id; }
+        else { const s2 = EQ_SLOT[ITEM[id].cat]; P.eq[s2] = P.eq[s2] === id && s2 !== 'board' && s2 !== 'pbg' ? null : id; }
+        saveProfile(); Sound.sfx('chime'); draw();
+      }
     };
   };
   draw();
@@ -4879,16 +5143,21 @@ function collProgress(c) {
 }
 function pgColl(b) {
   const ot = CHARS.filter(c => c.t === 'OT'), nt = CHARS.filter(c => c.t === 'NT');
-  const stat = (k, a, n) => `<div class="cstat"><b>${pct(a, n)}%</b><span>${esc(t(k))}</span>${bar(a, n)}</div>`;
-  let h = `<div class="cstats">${stat('coll.ot', ot.filter(c => owns(c.id)).length, ot.length)}${stat('coll.nt', nt.filter(c => owns(c.id)).length, nt.length)}${stat('coll.psalms', P.psalmsRead.length, 150)}${stat('coll.library', P.libRead.length, libraryCount())}${stat('coll.artifacts', ITEMS.artifact.filter(r => owns(r[0])).length, ITEMS.artifact.length)}</div>`;
+  const stat = (k, a, n, ic) => `<div class="cstat"><span class="cs-ic">${propSVG(ic)}</span><b>${pct(a, n)}%</b><span>${esc(t(k))} · ${a}/${n}</span>${bar(a, n)}</div>`;
+  const cosCats = ['clothing', 'accessory', 'aura', 'title', 'cardback', 'board', 'victory', 'pbg'];
+  const cosOwned = cosCats.reduce((s, c) => s + ITEMS[c].filter(r => owns(r[0])).length, 0), cosAll = cosCats.reduce((s, c) => s + ITEMS[c].length, 0);
+  const cardsSeen = Object.keys(P.cardsSeen || {}).length, cardsAll = 3 + FB.APOSTLES.length + FB.EVENTS.length;
+  let h = `<p class="sub page-intro">${esc(t('coll.intro'))}</p><div class="cstats archive">${stat('coll.chars', P.chars.length, CHARS.length, 'crown')}${stat('coll.ot', ot.filter(c => owns(c.id)).length, ot.length, 'scroll')}${stat('coll.nt', nt.filter(c => owns(c.id)).length, nt.length, 'cross')}${stat('tile.cards', cardsSeen, cardsAll, 'book')}${stat('coll.cosmetics', cosOwned, cosAll, 'silver')}${stat('coll.psalms', P.psalmsRead.length, 150, 'harp')}${stat('coll.library', P.libRead.length, libraryCount(), 'book')}${stat('tile.achievements', Object.keys(P.ach).length, ACHIEVEMENTS.length, 'star')}${stat('coll.artifacts', ITEMS.artifact.filter(r => owns(r[0])).length, ITEMS.artifact.length, 'jar')}</div>`;
   h += `<h3 class="sec-h">${esc(t('coll.sets'))}</h3><div class="q-list">${COLLECTIONS.map(c => {
     const p = collProgress(c), done = p.have >= p.need, cl = P.coll[c.id];
-    const mem = c.special ? '' : `<div class="cmem">${[...(c.chars || []).map(id => `<span class="${owns(id) ? 'have' : ''}">${esc(charName(id))}</span>`), ...(c.items || []).map(id => `<span class="${owns(id) ? 'have' : ''}">${esc(t('it.' + id))}</span>`)].join('')}</div>`;
-    return `<div class="q-card${cl ? ' claimed' : done ? ' done' : ''}"><div class="q-main"><b>${esc(t('c.' + c.id))}</b><span>${esc(t('cd.' + c.id))}</span>${mem}<div class="q-prog">${bar(p.have, p.need)}<small>${p.have} / ${p.need}</small></div></div><div class="q-side"><span class="silver-ink">◈ ${c.reward}</span>${cl ? `<small>${esc(t('q.claimed'))}</small>` : done ? `<button class="btn small primary" data-cl="${c.id}">${esc(t('q.claim'))}</button>` : ''}</div></div>`;
+    const mem = c.special ? '' : `<div class="cmem">${[...(c.chars || []).map(id => `<span class="${owns(id) ? 'have' : ''}">${owns(id) ? '✓ ' : ''}${esc(charName(id))}</span>`), ...(c.items || []).map(id => `<span class="${owns(id) ? 'have' : ''}">${owns(id) ? '✓ ' : ''}${esc(t('it.' + id))}</span>`)].join('')}</div>`;
+    return `<div class="q-card${cl ? ' claimed' : done ? ' done' : ''}"><div class="q-main"><b>${esc(t('c.' + c.id))}</b><span>${esc(t('cd.' + c.id))}</span>${mem}<div class="q-prog">${bar(p.have, p.need)}<small>${p.have} / ${p.need}</small></div></div><div class="q-side"><span class="silver-ink">◈ ${c.reward}</span>${cl ? `<small>✓ ${esc(t('q.claimed'))}</small>` : done ? `<button class="btn small primary" data-cl="${c.id}">${esc(t('q.claim'))}</button>` : ''}</div></div>`;
   }).join('')}</div>`;
+  const disc = [['jesus', owns('jesus'), t('coll.dJesus')], ['mary', owns('mary'), t('coll.dMary')], ['trial', P.stats.trialsWon > 0, t('coll.dTrial')], ['hod', (P.stats.hodGames || 0) > 0, t('coll.dHouse')], ['walk', P.walk > 150, t('coll.dWalk')]];
+  h += `<h3 class="sec-h">${esc(t('coll.special'))}</h3><div class="disc-list">${disc.map(([k, got, txt]) => `<div class="disc${got ? ' got' : ''}"><span>${got ? '✦' : '?'}</span><p>${got ? esc(txt) : esc(t('coll.undiscovered'))}</p></div>`).join('')}</div>`;
   h += `<h3 class="sec-h">${esc(t('coll.artifactsH'))}</h3><div class="igrid">${ITEMS.artifact.map(r => { const it = ITEM[r[0]], own = owns(it.id); return `<div class="icard${own ? ' own' : ''}">${itemPreview(it)}<b>${esc(t('it.' + it.id))}</b><small class="idesc">${own ? esc(it.desc) : esc(t('coll.findInShop', { n: it.price }))}</small></div>`; }).join('')}</div>`;
   b.innerHTML = h;
-  b.onclick = e => { const c = e.target.closest('[data-cl]'); if (!c) return; const col = COLLECTIONS.find(x => x.id === c.dataset.cl); if (P.coll[col.id]) return; P.coll[col.id] = Date.now(); addSilver(col.reward); toast(t('toast.silver', { n: col.reward }), 'silver'); saveProfile(); pgColl(b); };
+  b.onclick = e => { const c = e.target.closest('[data-cl]'); if (!c) return; const col = COLLECTIONS.find(x => x.id === c.dataset.cl); if (P.coll[col.id]) return; P.coll[col.id] = Date.now(); addSilver(col.reward); toast(t('toast.silver', { n: col.reward }), 'silver'); Sound.sfx('coin'); const r = c.getBoundingClientRect(); coinBurst(r.left + r.width / 2, r.top); saveProfile(); pgColl(b); };
 }
 
 /* ---------- PSALMS ---------- */
@@ -4903,7 +5172,10 @@ function pgPsalms(b, arg) {
     : psOpts.text === 'la' ? `<div lang="la">${verses(PSALMS_LA, 'v la')}</div>` : verses(PSALMS_EN, 'v');
   const marked = P.bookmarks.includes(n);
   const topics = Object.keys(PSALM_TOPICS);
+  const pod = psalmOfDay();
   b.innerHTML = `<div class="ps-wrap"><aside class="ps-side">
+      <div class="ps-prog"><span>${P.psalmsRead.length} / 150</span>${bar(P.psalmsRead.length, 150)}</div>
+      <button class="btn small" id="psPod">✦ ${esc(t('hub.sotd'))}: ${pod}</button>
       <div class="ps-go"><label>${esc(t('ps.choose'))}<input type="number" id="psNum" min="1" max="150" value="${n}"></label><button class="btn small" id="psGo">${esc(t('ui.go'))}</button></div>
       <div class="ps-btns"><button class="btn small" id="psPrev" ${n <= 1 ? 'disabled' : ''}>← ${esc(t('ps.prev'))}</button><button class="btn small" id="psNext" ${n >= 150 ? 'disabled' : ''}>${esc(t('ps.next'))} →</button><button class="btn small" id="psRand">${esc(t('ps.random'))}</button>${P.lastPsalm ? `<button class="btn small" id="psCont">${esc(t('ps.continue'))}</button>` : ''}</div>
       <div class="ps-btns"><button class="btn small${psOpts.text === 'en' ? ' primary' : ''}" data-tx="en">${esc(t('ps.english'))}</button><button class="btn small${psOpts.text === 'la' ? ' primary' : ''}" data-tx="la">Latina</button><button class="btn small${psOpts.text === 'both' ? ' primary' : ''}" data-tx="both">${esc(t('ps.both'))}</button></div>
@@ -4913,7 +5185,8 @@ function pgPsalms(b, arg) {
       <h4>${esc(t('ps.history'))}</h4><div class="chips">${P.history.slice(0, 12).map(x => `<button class="chip" data-ps="${x}">${x}</button>`).join('')}</div>
       <p class="ps-note">${esc(t('ps.note'))}</p>
     </aside><article class="ps-text"><header><h3>${esc(t('ps.label', { n, h: hebNum(n) }))}</h3><button class="btn small" id="psMark">${marked ? '★' : '☆'} ${esc(t('ps.bookmark'))}</button><button class="btn small" id="psFav">${P.fav.psalm == n ? '♥' : '♡'} ${esc(t('ps.fav'))}</button></header>${body}<footer>${esc(psOpts.text === 'en' ? t('ps.srcEn') : psOpts.text === 'la' ? t('ps.srcLa') : t('ps.srcEn') + ' · ' + t('ps.srcLa'))}</footer></article></div>`;
-  const go = x => openPage('psalms', { n: x });
+  const go = x => openPage('psalms', { n: Math.max(1, Math.min(150, x)) });
+  b.querySelector('#psPod').onclick = () => go(pod);
   b.querySelector('#psGo').onclick = () => go(+b.querySelector('#psNum').value || 1);
   b.querySelector('#psNum').onkeydown = e => { if (e.key === 'Enter') go(+e.target.value || 1); };
   b.querySelector('#psPrev').onclick = () => go(n - 1); b.querySelector('#psNext').onclick = () => go(n + 1);
@@ -4953,27 +5226,30 @@ function readPsalm(n) {
 }
 
 /* ---------- LIBRARY ---------- */
-const libOpts = { tab: 'people', q: '' };
-function libraryCount() { return CHARS.length + FIGURES.length + LIBRARY.places.length + LIBRARY.events.length + LIBRARY.terms.length; }
+const libOpts = { tab: 'all', q: '' };
+function libraryCount() { return CHARS.length + FIGURES.length + HISTORICAL.length + LIBRARY.places.length + LIBRARY.events.length + LIBRARY.terms.length; }
 function libEntries(tab) {
+  if (tab === 'all') return ['people', 'history', 'places', 'events', 'terms'].flatMap(k => libEntries(k).map(x => Object.assign({}, x, { sec: t('lib.' + k) })));
   if (tab === 'people') return [...CHARS.map(c => ({ id: 'p-' + c.id, title: charName(c.id), s: c.bio, tr: '', meta: t(c.t === 'OT' ? 'f.ot' : 'f.nt') })), ...FIGURES.map(f => ({ id: 'p-' + f[0], title: FIG_NAMES[f[0]], s: f[2], tr: '', meta: t(f[1] === 'OT' ? 'f.ot' : 'f.nt') }))].sort((a, b) => a.title.localeCompare(b.title));
+  if (tab === 'history') return HISTORICAL.map(h => ({ id: 'h-' + h[0], title: h[1], s: '', tr: h[2] + ' (History)', meta: t('cg.history') }));
   return LIBRARY[tab].map(r => ({ id: tab[0] + '-' + r[0], title: r[1], s: r[2], tr: r[3], meta: '' }));
 }
 function pgLib(b) {
   const draw = keepFocus => {
     const q = libOpts.q.toLowerCase();
     const list = libEntries(libOpts.tab).filter(x => !q || x.title.toLowerCase().includes(q) || (x.s + x.tr).toLowerCase().includes(q));
-    b.innerHTML = `<p class="sub">${esc(t('lib.intro'))} ${esc(t('lib.read', { a: P.libRead.length, b: libraryCount() }))}</p><div class="tabs">${['people', 'places', 'events', 'terms'].map(k => `<button class="tabb${libOpts.tab === k ? ' on' : ''}" data-tab="${k}">${esc(t('lib.' + k))}</button>`).join('')}</div>
-      <div class="ctrls"><input type="search" id="lSearch" value="${esc(libOpts.q)}" placeholder="${esc(t('ui.search'))}" aria-label="${esc(t('ui.search'))}"></div>
-      <div class="lib-list">${list.map(x => `<button class="lib-item${P.libRead.includes(x.id) ? ' read' : ''}" data-lib="${x.id}"><b>${esc(x.title)}</b>${x.meta ? `<small>${esc(x.meta)}</small>` : ''}</button>`).join('')}</div>`;
-    if (keepFocus) b.querySelector('#lSearch').focus();
+    b.innerHTML = `<div class="page-banner"><div>${esc(t('lib.intro'))}</div><div>${esc(t('lib.read', { a: P.libRead.length, b: libraryCount() }))}</div>${bar(P.libRead.length, libraryCount())}</div><div class="tabs" role="tablist">${['all', 'people', 'history', 'places', 'events', 'terms'].map(k => `<button class="tabb${libOpts.tab === k ? ' on' : ''}" role="tab" aria-selected="${libOpts.tab === k}" data-tab="${k}">${esc(t('lib.' + k))}</button>`).join('')}</div>
+      <div class="ctrls"><input type="search" id="lSearch" value="${esc(libOpts.q)}" placeholder="${esc(t('lib.searchPh'))}" aria-label="${esc(t('ui.search'))}"><small style="color:var(--silver)">${list.length} ${esc(t('lib.entries'))}</small></div>
+      <div class="lib-list">${list.map(x => `<button class="lib-item${P.libRead.includes(x.id) ? ' read' : ''}" data-lib="${x.id}"><b>${esc(x.title)}</b>${x.meta || x.sec ? `<small>${esc([x.sec, x.meta].filter(Boolean).join(' · '))}</small>` : ''}${q && x.s ? `<span class="lib-snip">${esc((x.s || x.tr).slice(0, 90))}…</span>` : ''}</button>`).join('') || `<p class="sub">${esc(t('ui.none'))}</p>`}</div>`;
+    if (keepFocus) { const s = b.querySelector('#lSearch'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
     b.querySelector('.tabs').onclick = e => { const x = e.target.closest('[data-tab]'); if (x) { libOpts.tab = x.dataset.tab; draw(); } };
     b.querySelector('#lSearch').addEventListener('input', e => { libOpts.q = e.target.value; draw(true); });
     b.querySelector('.lib-list').onclick = e => {
       const x = e.target.closest('[data-lib]'); if (!x) return;
-      const en = libEntries(libOpts.tab).find(z => z.id === x.dataset.lib);
+      const en = libEntries(libOpts.tab).find(z => z.id === x.dataset.lib); if (!en) return;
       if (!P.libRead.includes(en.id)) { P.libRead.push(en.id); checkProgress(); }
-      const o = overlay(`<h3>${esc(en.title)}</h3>${en.meta ? `<p class="sub">${esc(en.meta)}</p>` : ''}${en.s ? `<section><h5>${esc(t('lib.fromScripture'))}</h5><p>${esc(en.s)}</p></section>` : ''}${en.tr ? `<section><h5>${esc(t(/\(History\)$/.test(en.tr) ? 'lib.fromHistory' : 'lib.fromTradition'))}</h5><p>${esc(en.tr.replace(/ \(History\)$/, ''))}</p></section>` : ''}${lang !== 'en' ? `<p class="hint" style="font-size:.85rem;color:var(--silver);margin-top:.8rem">${esc(t('lib.englishOnly'))}</p>` : ''}<div class="modal-foot"><button class="btn primary" id="lbOk">${esc(t('ui.close'))}</button></div>`);
+      const o = overlay(`<div class="lib-entry"><p class="eyebrow">${esc([en.sec, en.meta].filter(Boolean).join(' · ') || t('tile.library'))}</p><h3>${esc(en.title)}</h3>${en.s ? `<section><h5>${esc(t('lib.fromScripture'))}</h5><p>${esc(en.s)}</p></section>` : ''}${en.tr ? `<section><h5>${esc(t(/\(History\)$/.test(en.tr) ? 'lib.fromHistory' : 'lib.fromTradition'))}</h5><p>${esc(en.tr.replace(/ \(History\)$/, ''))}</p></section>` : ''}${lang !== 'en' ? `<p class="hint" style="font-size:.85rem;color:var(--silver);margin-top:.8rem">${esc(t('lib.englishOnly'))}</p>` : ''}</div><div class="modal-foot"><button class="btn primary" id="lbOk">${esc(t('ui.close'))}</button></div>`);
+      Sound.sfx('paper');
       o.querySelector('#lbOk').onclick = () => { o.remove(); draw(); };
     };
   };
@@ -4982,7 +5258,11 @@ function pgLib(b) {
 
 /* ---------- ACHIEVEMENTS ---------- */
 function pgAch(b) {
-  b.innerHTML = `<div class="q-list">${ACHIEVEMENTS.map(a => { const v = a.hod ? 0 : longValue(a.key), got = P.ach[a.id]; return `<div class="q-card${got ? ' claimed ach' : ''}${a.hod ? ' locked' : ''}"><div class="q-main"><b>${got ? '✦ ' : ''}${esc(t('a.' + a.id))}</b><span>${esc(t('ad.' + a.id))}</span>${a.hod ? `<em>${esc(t('q.hodLocked'))}</em>` : got ? `<small>${esc(t('ach.earned', { d: new Date(got).toLocaleDateString(langTag()) }))}</small>` : `<div class="q-prog">${bar(v, a.goal)}<small>${Math.min(v, a.goal)} / ${a.goal}</small></div>`}</div></div>`; }).join('')}</div>`;
+  const got = Object.keys(P.ach).length;
+  b.innerHTML = `<div class="page-banner"><div><b>${got}</b> / ${ACHIEVEMENTS.length} ${esc(t('ach.unlocked'))}</div>${bar(got, ACHIEVEMENTS.length)}</div><div class="ach-grid">${ACHIEVEMENTS.map(a => {
+    const v = a.hod ? 0 : longValue(a.key), on = P.ach[a.id];
+    return `<div class="ach${on ? ' on' : ''}" aria-label="${esc(t('a.' + a.id))}, ${on ? esc(t('ach.unlockedOne')) : esc(t('ach.locked'))}"><span class="ach-ic">${propSVG(ACH_ICON[a.id] || 'star')}</span><div><b>${esc(t('a.' + a.id))}</b><span>${esc(t('ad.' + a.id))}</span>${on ? `<small>✦ ${esc(t('ach.earned', { d: new Date(on).toLocaleDateString(langTag()) }))}</small>` : `<div class="q-prog">${bar(v, a.goal)}<small>${Math.min(v, a.goal)} / ${a.goal}</small></div>`}</div>${on ? '' : '<span class="ach-lock" aria-hidden="true">🔒︎</span>'}</div>`;
+  }).join('')}</div>`;
 }
 
 /* ---------- PROFILE ---------- */
@@ -4990,9 +5270,19 @@ function pgProfile(b) {
   const s = P.stats, ownedItems = cat => ITEMS[cat].map(r => r[0]).filter(owns);
   const sel = (id, opts, val) => `<select id="${id}"><option value="">—</option>${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(val) === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
   const cosOpts = Object.keys(EQ_SLOT).filter(c => c !== 'board' && c !== 'pbg').flatMap(c => ownedItems(c)).map(id => [id, t('it.' + id)]);
-  b.innerHTML = `<div class="prof ${P.eq.pbg || 'pbParchment'}"><div class="prof-head"><span class="prof-av${P.eq.aura && owns(P.eq.aura) ? '' : ''}">${P.eq.aura && owns(P.eq.aura) ? `<span class="aura-ring a-${P.eq.aura}"></span>` : ''}<span class="aura-core">${myAvatarSVG(P.name || 'Pilgrim')}</span></span>
-      <div><label class="pname">${esc(t('profile.username'))}<input type="text" id="pName" maxlength="16" value="${esc(P.name)}" placeholder="${esc(t('profile.pilgrim'))}"></label><div class="ptitle">${esc(P.eq.title && owns(P.eq.title) ? t('it.' + P.eq.title) : '')}</div><span class="pnote" id="pNote"></span></div></div>
-    <div class="pstats">${[['profile.games', s.games], ['profile.wins', s.wins], ['profile.silverEarned', P.earned], ['profile.chars', P.chars.length], ['profile.quests', P.questsDone], ['profile.psalms', P.psalmsRead.length], ['profile.ach', Object.keys(P.ach).length], ['profile.colls', Object.keys(P.coll).length]].map(([k, v]) => `<div><b>${v}</b><span>${esc(t(k))}</span></div>`).join('')}</div>
+  const roles = ['apostle', 'peter', 'judas', 'jesus'];
+  const roleRows = roles.map(r => { const g = s.roleGames[r] || 0, w = s.roleWins[r] || 0; return `<tr><td>${esc(r === 'apostle' ? t('role.apostle') : t('role.' + r))}</td><td>${g}</td><td>${w}</td><td>${g ? Math.round(100 * w / g) + '%' : '—'}</td></tr>`; }).join('');
+  const cg = Object.entries(s.charGames || {}).filter(([k, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const eq = [['tile.characters', P.eq.char && owns(P.eq.char) ? charName(P.eq.char) : '—'], ...['clothing', 'accessory', 'aura', 'title', 'cardback', 'board', 'victory', 'pbg'].map(k => ['shop.' + k, P.eq[k] && owns(P.eq[k]) ? t('it.' + P.eq[k]) : '—'])];
+  const qTotal = QUESTS.daily.length + QUESTS.weekly.length + QUESTS.long.length;
+  const collPct = pct(P.chars.length + Object.keys(P.cardsSeen || {}).length, CHARS.length + 3 + FB.APOSTLES.length + FB.EVENTS.length);
+  b.innerHTML = `<div class="prof ${P.eq.pbg || 'pbParchment'}"><div class="prof-head"><span class="prof-av">${P.eq.aura && owns(P.eq.aura) ? `<span class="aura-ring a-${P.eq.aura}"></span>` : ''}<span class="aura-core">${myAvatarSVG(P.name || 'Pilgrim')}</span></span>
+      <div><label class="pname">${esc(t('profile.username'))}<input type="text" id="pName" maxlength="16" value="${esc(P.name)}" placeholder="${esc(t('profile.pilgrim'))}"></label><div class="ptitle">${esc(P.eq.title && owns(P.eq.title) ? t('it.' + P.eq.title) : '')}</div><span class="pnote" id="pNote" role="status"></span></div></div>
+    <div class="pstats">${[['profile.games', s.games], ['profile.wins', s.wins], ['hub.winRate', s.games ? Math.round(100 * s.wins / s.games) + '%' : '—'], ['profile.silverEarned', P.earned], ['profile.quests', P.questsDone], ['profile.ach', `${Object.keys(P.ach).length}/${ACHIEVEMENTS.length}`], ['profile.psalms', `${P.psalmsRead.length}/150`], ['profile.coll', collPct + '%']].map(([k, v]) => `<div><b>${v}</b><span>${esc(t(k))}</span></div>`).join('')}</div>
+    <div class="prof-cols"><div><h3 class="sec-h">${esc(t('profile.roles'))}</h3><table class="ptable"><tr><th>${esc(t('end.role'))}</th><th>${esc(t('profile.games'))}</th><th>${esc(t('profile.wins'))}</th><th>%</th></tr>${roleRows}</table>
+      <h3 class="sec-h">${esc(t('profile.charStats'))}</h3>${cg.length ? `<table class="ptable"><tr><th>${esc(t('end.character'))}</th><th>${esc(t('profile.games'))}</th></tr>${cg.map(([k, n]) => `<tr><td>${esc(k === 'none' ? t('ui.noChar') : charName(k))}</td><td>${n}</td></tr>`).join('')}</table>` : `<p class="sub">${esc(t('profile.noCharStats'))}</p>`}
+      <h3 class="sec-h">${esc(t('profile.progress'))}</h3><div class="cstats">${[['coll.ot', P.chars.filter(id => CHAR[id] && CHAR[id].t === 'OT').length, CHARS.filter(c => c.t === 'OT').length], ['coll.nt', P.chars.filter(id => CHAR[id] && CHAR[id].t === 'NT').length, CHARS.filter(c => c.t === 'NT').length], ['coll.psalms', P.psalmsRead.length, 150], ['tile.quests', P.questsDone, Math.max(P.questsDone, qTotal)]].map(([k, a, n]) => `<div class="cstat"><b>${pct(a, n)}%</b><span>${esc(t(k))}</span>${bar(a, n)}</div>`).join('')}</div></div>
+    <div><h3 class="sec-h">${esc(t('profile.equipped'))}</h3><dl class="eq-list">${eq.map(([k, v]) => `<dt>${esc(t(k))}</dt><dd>${esc(v)}</dd>`).join('')}</dl><p><button class="btn small" id="pShop">${esc(t('tile.shop'))} →</button></p>
     <h3 class="sec-h">${esc(t('profile.favs'))}</h3><div class="pfavs">
       <label>${esc(t('profile.favChar'))}${sel('fvChar', P.chars.map(id => [id, charName(id)]), P.fav.char)}</label>
       <label>${esc(t('profile.favPsalm'))}<input type="number" id="fvPsalm" min="1" max="150" value="${esc(P.fav.psalm)}"></label>
@@ -5000,14 +5290,14 @@ function pgProfile(b) {
       <label>${esc(t('profile.favTitle'))}${sel('fvTitle', ownedItems('title').map(id => [id, t('it.' + id)]), P.fav.title)}</label>
       <label>${esc(t('profile.favCos'))}${sel('fvCos', cosOpts, P.fav.cosmetic)}</label>
       <label>${esc(t('profile.bg'))}${sel('fvBg', ownedItems('pbg').map(id => [id, t('it.' + id)]), P.eq.pbg)}</label>
-    </div>
-    <h3 class="sec-h">${esc(t('profile.progress'))}</h3><div class="cstats">${[['coll.ot', P.chars.filter(id => CHAR[id].t === 'OT').length, CHARS.filter(c => c.t === 'OT').length], ['coll.nt', P.chars.filter(id => CHAR[id].t === 'NT').length, CHARS.filter(c => c.t === 'NT').length], ['coll.psalms', P.psalmsRead.length, 150]].map(([k, a, n]) => `<div class="cstat"><b>${pct(a, n)}%</b><span>${esc(t(k))}</span>${bar(a, n)}</div>`).join('')}</div>
+    </div></div></div>
     <p class="sub" style="margin-top:1rem">${esc(t('profile.local'))}</p></div>`;
   const nm = b.querySelector('#pName');
   nm.addEventListener('change', () => { const v = nm.value.trim().slice(0, 16); if (Profanity.check(v)) { b.querySelector('#pNote').textContent = t('profile.badName'); nm.value = P.name; return; } P.name = v; saveProfile(); b.querySelector('#pNote').textContent = t('profile.saved'); });
   const bindSel = (id, fn) => b.querySelector('#' + id).addEventListener('change', e => { fn(e.target.value); saveProfile(); pgProfile(b); });
   bindSel('fvChar', v => P.fav.char = v); bindSel('fvBoard', v => P.fav.board = v); bindSel('fvTitle', v => P.fav.title = v); bindSel('fvCos', v => P.fav.cosmetic = v); bindSel('fvBg', v => P.eq.pbg = v || 'pbParchment');
   b.querySelector('#fvPsalm').addEventListener('change', e => { const v = Math.max(1, Math.min(150, +e.target.value || 0)); P.fav.psalm = v || ''; saveProfile(); });
+  b.querySelector('#pShop').onclick = () => openPage('shop');
 }
 
 /* ---------- FRIENDS (online: coming soon) ---------- */
@@ -6331,8 +6621,9 @@ $('#btnMyRole').addEventListener('click', async () => {
 function passScreen(pid, note) {
   return new Promise(res => {
     const p = game.P(pid);
-    const o = overlay(`<div class="pass"><p class="sub">${esc(t('m.passTo'))}</p><div class="pn">${esc(p.name)}</div><p class="sub">${esc(lang === 'en' ? (note || '') : '')} ${esc(t('m.lookAway'))}</p><div class="modal-foot" style="justify-content:center"><button class="btn primary" id="passGo">${esc(t('m.iAm', { n: p.name }))}</button></div></div>`);
-    o.style.background = '#050403';
+    const o = overlay(`<div class="pass"><div class="pass-eye" aria-hidden="true"><svg viewBox="0 0 64 40"><path d="M2 20 Q32 -6 62 20 Q32 46 2 20Z" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="32" cy="20" r="8" fill="currentColor"/><path d="M8 36 L56 4" stroke="currentColor" stroke-width="3"/></svg></div><p class="eyebrow" style="text-align:center">${esc(t('m.passTo'))}</p><div class="pn">${esc(p.name)}</div><p class="pass-away">${esc(t('m.lookAway'))}</p><p class="sub" style="text-align:center">${esc(lang === 'en' ? (note || '') : '')}</p><div class="modal-foot" style="justify-content:center"><button class="btn primary" id="passGo">${esc(t('m.iAm', { n: p.name }))}</button></div><p class="pass-note">Only ${esc(p.name)} should see the next screen. When you are done, the game returns to the shared table.</p></div>`);
+    o.style.background = 'radial-gradient(ellipse at 50% 40%, #120e08, #030302 70%)';
+    Sound.sfx('paper');
     o.querySelector('#passGo').onclick = () => { o.remove(); res(); };
   });
 }
@@ -7041,6 +7332,90 @@ const ROLE_ICON = { jesus: '✝', judas: '◈', peter: '⚿', apostle: '✦' };
 
 function roleChip(p) { return `<span class="role-chip" style="color:${p.role === 'judas' ? '#E07A7A' : p.role === 'peter' ? '#9DC0EA' : p.role === 'jesus' ? 'var(--holy)' : 'var(--gold)'}"><i aria-hidden="true">${ROLE_ICON[p.role]}</i>${esc(roleName(p))}</span>`; }
 
+const HUB_GROUPS = [
+  ['hub.gPlay', [['custom', 'scroll'], ['hod', 'lamp']]],
+  ['hub.gCollection', [['characters', 'crown'], ['cards', 'book'], ['collections', 'jar'], ['shop', 'silver']]],
+  ['hub.gScripture', [['psalms', 'harp'], ['library', 'book']]],
+  ['hub.gProgress', [['quests', 'scroll'], ['achievements', 'star'], ['profile', 'keys']]],
+  ['hub.gSettings', [['settings', 'lamp'], ['friends', 'dove', 'soon']]],
+];
+
+function coinBurst(x, y) {
+  if (S.reduced || S.particles === false) return;
+  for (let i = 0; i < 10; i++) { const c = document.createElement('i'); c.className = 'coin-fx'; c.textContent = '◈'; c.style.left = x + 'px'; c.style.top = y + 'px'; c.style.setProperty('--dx', (Math.random() * 120 - 60) + 'px'); c.style.setProperty('--dy', (-40 - Math.random() * 90) + 'px'); c.style.animationDelay = (i * 25) + 'ms'; document.body.appendChild(c); setTimeout(() => c.remove(), 1100); }
+}
+
+const CHAR_GROUPS = [['all', 'cg.all'], ['OT', 'f.ot'], ['NT', 'f.nt'], ['apostles', 'cg.apostles'], ['figures', 'cg.figures'], ['history', 'cg.history']];
+
+const APOSTLE_CARD = { andrew: 'andrew', james: 'jamesz', john: 'john', philip: 'philip', bartholomew: 'bartholomew', matthew: 'matthew', thomas: 'thomas', jamesLess: 'jamesl', jude: 'thaddaeus', simonZealot: 'simon' };
+
+const HOD_IDS = ['david', 'bathsheba', 'nathan', 'zadok', 'joab', 'benaiah', 'ahithophel', 'hushai', 'absalom', 'solomon', 'abigail', 'mephibosheth', 'ittai'];
+
+const HISTORICAL = [
+  ['jerome', 'St Jerome', 'Scholar (c. 347–420) who translated most of the Bible into Latin. His work is the basis of the Vulgate, the source of this game’s Latin Psalms.', 'The Latin Psalms in this game come from the Vulgate.'],
+  ['challoner', 'Bishop Richard Challoner', 'English bishop (1691–1781) who revised the Douay-Rheims Bible. The English Psalms in this game follow his revision.', 'The English Psalms in this game follow his revision.'],
+  ['josephus', 'Flavius Josephus', 'Jewish historian of the first century AD. His Jewish War and Antiquities of the Jews describe the world of the Gospels and the fall of Jerusalem in AD 70.', ''],
+  ['eusebius', 'Eusebius of Caesarea', 'Bishop and historian (c. 260–339) whose Church History is the earliest surviving narrative history of the early Church.', ''],
+  ['augustine', 'St Augustine of Hippo', 'Bishop in North Africa (354–430). His Confessions and his long commentary on the Psalms were read for centuries.', ''],
+  ['helena', 'St Helena', 'Mother of the emperor Constantine. Tradition holds that she visited Jerusalem around AD 326 and sought out the places of the Passion.', ''],
+];
+
+function charRelevance(id) {
+  if (id === 'jesus') return t('rel.jesus');
+  if (id === 'peter') return t('rel.peter');
+  if (APOSTLE_CARD[id]) return t('rel.apostle');
+  if (id === 'matthias') return t('rel.matthias');
+  if (id === 'david') return t('rel.david');
+  if (HOD_IDS.includes(id)) return t('rel.hod');
+  return t('rel.cosmetic');
+}
+
+function figureDetail(id, kind, redraw) {
+  const x = kind === 'history' ? HISTORICAL.find(h => h[0] === id) : FIGURES.find(f => f[0] === id);
+  const name = kind === 'history' ? x[1] : FIG_NAMES[id], bio = kind === 'history' ? x[2] : x[2], lib = (kind === 'history' ? 'h-' : 'p-') + id;
+  if (!P.libRead.includes(lib)) { P.libRead.push(lib); checkProgress(); }
+  const o = overlay(`<div class="cdetail"><div class="cd-stage"><div class="cd-port">${figureSVG({ seed: id, robe: ROBES[hash(id) % ROBES.length], cloth: CLOTHS[(hash(id) >>> 4) % CLOTHS.length], beard: hash(id) % 3 !== 0, prop: kind === 'history' ? 'quill' : 'scroll', accent: '#A8A49B' })}</div></div><div class="cd-info"><p class="eyebrow">${esc(t(kind === 'history' ? 'cg.history' : 'cg.figures'))}</p><h3>${esc(name)}</h3>
+    <dl class="cd-dl"><dt>${esc(t(kind === 'history' ? 'lib.fromHistory' : 'lib.fromScripture'))}</dt><dd>${esc(bio)}</dd><dt>${esc(t('cd.relevance'))}</dt><dd>${esc(kind === 'history' && x[3] ? x[3] : t('rel.library'))}</dd><dt>${esc(t('cd.unlock'))}</dt><dd>${esc(t('cd.libUnlock'))}</dd><dt>${esc(t('cd.status'))}</dt><dd>✓ ${esc(t('cg.read'))}</dd></dl></div></div><div class="modal-foot"><button class="btn primary" id="fdX">${esc(t('ui.close'))}</button></div>`);
+  o.querySelector('#fdX').onclick = () => { o.remove(); redraw && redraw(); };
+}
+
+function pgCards(b) {
+  const roles = ['jesus', 'judas', 'peter'], aps = FB.APOSTLES.map(a => a.id);
+  const played = P.cardsSeen || {};
+  const card = (k, html, label, seen) => `<button class="card-tile${seen ? '' : ' unseen'}" data-card="${k}" aria-label="${esc(label)}"><span class="ct-mini">${html}</span><b>${esc(label)}</b><small>${seen ? '✓ ' + esc(t('cards.seen')) : esc(t('cards.unseen'))}</small></button>`;
+  const roleTiles = roles.concat(aps).map(k => card('r:' + k, cardHTML(k, 0), k === 'jesus' ? 'Jesus' : k === 'judas' ? 'Judas Iscariot' : k === 'peter' ? 'Saint Peter' : FB.APOSTLES.find(a => a.id === k).name, played['r:' + k])).join('');
+  const evTiles = FB.EVENTS.map(ev => card('e:' + ev.id, eventCardHTML(ev, 0, 0), ev.name, played['e:' + ev.id])).join('');
+  const seenN = Object.keys(played).length, total = roles.length + aps.length + FB.EVENTS.length;
+  b.innerHTML = `<div class="page-banner"><div><b>${seenN}</b> / ${total} ${esc(t('cards.collected'))}</div><div>${esc(t('cards.how'))}</div></div><h3 class="sec-h">${esc(t('cards.roles'))}</h3><div class="card-grid">${roleTiles}</div><h3 class="sec-h">${esc(t('cards.events'))}</h3><div class="card-grid">${evTiles}</div><h3 class="sec-h">${esc(t('cards.back'))}</h3><div class="card-grid">${card('back', backCardHTML(), t('cards.backName'), true)}</div>`;
+  b.querySelectorAll('.ct-mini .cardfit').forEach(el => el.style.setProperty('--k', '0.42'));
+  b.onclick = e => {
+    const x = e.target.closest('[data-card]'); if (!x) return;
+    const k = x.dataset.card;
+    const html = k === 'back' ? backCardHTML() : k.startsWith('r:') ? cardHTML(k.slice(2), 0.7) : eventCardHTML(FB.EVENTS.find(v => v.id === k.slice(2)), 0, 0.7);
+    const o = overlay(`<div style="display:flex;flex-direction:column;align-items:center"><div class="role-stage"><div class="rcard cf" data-fit="0.7"><div class="rface rback">${backCardHTML()}</div><div class="rface rfront">${html}</div></div></div><div class="modal-foot" style="justify-content:center"><button class="btn primary" id="cvX">${esc(t('ui.close'))}</button></div></div>`);
+    const md = o.querySelector('.modal'); md.style.background = 'transparent'; md.style.border = 'none'; md.style.boxShadow = 'none';
+    fitAll();
+    Sound.sfx('card'); setTimeout(() => { const r = o.querySelector('.rcard'); if (r) r.classList.add('flip'); }, S.reduced ? 10 : 250);
+    o.querySelector('#cvX').onclick = () => o.remove();
+  };
+}
+
+function shopCard(x) {
+  const st = x.eq ? `<span class="istat eq">★ ${esc(t('ui.equipped'))}</span>` : x.own ? `<span class="istat own">✓ ${esc(t('ui.owned'))}</span>` : `<span class="istat">${esc(t('shop.notOwned'))}</span>`;
+  const action = x.own ? (x.canEq ? `<button class="btn small${x.eq ? ' primary' : ''}" data-eq="${x.id}">${esc(x.eq ? t('shop.unequip') : t('ui.equip'))}</button>` : '') : `<button class="btn small" data-buy="${x.id}" ${P.silver < x.price ? `disabled title="${esc(t('toast.notEnough', { n: x.price - P.silver }))}"` : ''}>${esc(t('ui.buy'))} · ◈ ${x.price}</button>`;
+  return `<div class="icard${x.own ? ' own' : ''}${x.eq ? ' eq' : ''}">${x.preview}<b>${esc(x.name)}</b><div class="iprice"><span class="silver-ink">◈ ${x.price}</span>${st}</div>${x.desc && x.own ? `<small class="idesc">${esc(x.desc)}</small>` : ''}<div class="ibtns"><button class="favb" data-fav="${x.id}" aria-label="${esc(t('f.fav'))}" aria-pressed="${P.favs.includes(x.id)}">${P.favs.includes(x.id) ? '★' : '☆'}</button>${action}</div></div>`;
+}
+
+function confirmBuy(id, redraw) {
+  const isChar = !!CHAR[id], price = isChar ? CHAR[id].price : ITEM[id].price, name = isChar ? charName(id) : t('it.' + id);
+  const prev = isChar ? `<span class="ipv ch" style="width:110px;height:110px">${charSVG(id)}</span>` : itemPreview(ITEM[id]);
+  const o = overlay(`<p class="eyebrow">${esc(t('tile.shop'))}</p><h3>${esc(name)}</h3><div class="buy-row"><div class="buy-pv">${prev}</div><div><p>${esc(t('shop.confirm', { n: price }))}</p><p class="sub" style="margin-top:.4rem">${esc(t('shop.after', { n: P.silver - price }))}</p></div></div><div class="modal-foot"><button class="btn" id="byNo">${esc(t('ui.close'))}</button><button class="btn primary" id="byGo">${esc(t('ui.buy'))} · ◈ ${price}</button></div>`);
+  o.querySelector('#byNo').onclick = () => o.remove();
+  o.querySelector('#byGo').onclick = () => { o.querySelector('#byGo').disabled = true; if (buy(id)) { Sound.sfx('unlock'); const r = o.querySelector('#byGo').getBoundingClientRect(); coinBurst(r.left + r.width / 2, r.top); } o.remove(); redraw(); };
+}
+
+const ACH_ICON = { aFirst: 'cross', aApostle: 'keys', aKing: 'crown', aPsalmist: 'harp', aTwelve: 'net', aOldNew: 'book', aCollector: 'jar', aScholar: 'scroll', aLibrary: 'book', aHistorian: 'quill', aHouse: 'lamp', aWalk: 'sandals' };
+
 /* =====================================================================
    ENGINE HOOKS
    ===================================================================== */
@@ -7117,10 +7492,10 @@ const TUT = [
   ['What is social deduction?', `<p>Thirteen people sit at one table. Twelve are faithful. One is secretly the traitor. No one knows who anyone is, except themselves.</p><p>The faithful win by talking: asking questions, noticing lies, comparing votes, and agreeing on whom to cast out. The traitor wins by blending in and quietly steering the group wrong.</p><p>Everyone may lie. The skill is in noticing <i>whose</i> lies help the traitor.</p>`],
   ['The two sides', `<ul><li><b>The faithful:</b> Jesus, Saint Peter, and ten Apostles. They win if Judas is cast out, if Judas makes a wrong Final Accusation, or if Divine Revelation exposes him.</li><li><b>The betrayer:</b> Judas Iscariot, alone. He wins by naming Jesus in his Final Accusation.</li></ul><p>So the faithful are hunting Judas, while Judas is hunting Jesus. Jesus must stay hidden while still helping.</p>`],
   ['The roles', `<ul><li><b>Jesus</b> (white): protects one player each round, and has three once-per-game gifts: a sealed truthful question, a forced role reveal, and a Miracle.</li><li><b>Judas</b> (crimson): sabotages each round, or skips it to earn a Discernment Token. With three tokens he may make the Final Accusation.</li><li><b>Saint Peter</b> (blue): can cancel one vote with The Rock, and test two players with Feed My Sheep.</li><li><b>The ten Apostles</b> (gold): no powers, only attention, voice, and vote.</li></ul>`],
-  ['A round, in four phases', `<ul><li><b>Event Card.</b> Each round opens with a card that bends the rules of that round's discussion.</li><li><b>I · Discussion (6 min).</b> Select a seat to Question, Accuse, Defend, Challenge, Support, or Ask about their vote.</li><li><b>II · Mission (1 min).</b> Secret decisions: Jesus protects and may use gifts, Peter may test two players, Judas may rise to accuse.</li><li><b>III · The Pharisees Move (1 min).</b> Judas chooses his sabotage.</li><li><b>IV · Council Vote (2 min).</b> Everyone on the Council votes in secret. A majority of votes cast removes that player.</li></ul><p>There are six rounds. If they all pass and Jesus is never found, the faithful win.</p>`],
-  ['Judas’s sabotage', `<ul><li><b>False Teaching:</b> a player cannot speak for the first minute of the next discussion.</li><li><b>Sow Doubt:</b> two players are privately told “Someone has accused you.”</li><li><b>Thirty Pieces of Silver:</b> the Moderator announces rumors about a player.</li><li><b>Hidden Meeting:</b> no sabotage; Judas gains a Discernment Token.</li></ul><p>Jesus's Divine Protection silently blocks a sabotage aimed at the protected player. Ask yourself: why did that rumor never arrive? Why was that player silenced right after they accused someone?</p>`],
+  ['A round, in four phases', `<ul><li><b>Event Card.</b> Each round opens with a card that bends the rules of that round's discussion.</li><li><b>I · Discussion (6 min).</b> Select a seat to Question, Accuse, Defend, Challenge, Support, or Ask about their vote.</li><li><b>II · Mission (1 min).</b> Secret decisions: Jesus protects and may use gifts, Peter may test two players, Judas may rise to accuse.</li><li><b>III · The Pharisees Move (1 min).</b> Judas chooses his sabotage.</li><li><b>IV · Council Vote (2 min).</b> The most-accused players are named as suspects and may speak once. Then everyone on the Council votes in secret, the ballots are sealed, and they are opened one by one. A majority of the votes cast removes that player; a tie removes no one.</li></ul><p>There are six rounds. If they all pass and Jesus is never found, the faithful win. When the Council has said its piece, the discussion closes early: no one waits through dead time.</p><p>There are no dice anywhere in this game. Everything is decided by what people say, notice and choose.</p>`],
+  ['Judas’s sabotage', `<ul><li><b>False Teaching:</b> a player cannot speak for the first minute of the next discussion.</li><li><b>Sow Doubt:</b> two players are privately told “Someone has accused you.”</li><li><b>Thirty Pieces of Silver:</b> the Moderator announces rumors about a player.</li><li><b>Hidden Meeting:</b> no sabotage; Judas gains a Discernment Token.</li></ul><p>Every night leaves a public trace in <b>The Pharisees’ Ledger</b>: a rumor, a bound voice, or a quiet night when “the Pharisees’ door opened and closed.” Jesus's Divine Protection silently blocks a sabotage aimed at the protected player. Ask yourself: why did that rumor never arrive? Why was that player silenced right after they accused someone? Was the quiet night a Hidden Meeting?</p>`],
   ['Event Cards & Miracles', `<ul><li><b>The Loaves:</b> everyone says one true thing. Notice who avoids saying “I am not the betrayer.”</li><li><b>Walking on Water:</b> no accusations, only questions.</li><li><b>The Temple:</b> each player may ask the Moderator one yes/no question.</li><li><b>Washing Feet:</b> everyone compliments someone before discussion.</li><li><b>Garden of Gethsemane:</b> all eyes close while Jesus and Judas act.</li><li><b>Thirty Pieces of Silver:</b> no one may defend themselves.</li></ul><p>Twice per game the Moderator may declare a Miracle: Healing (silence lifted), Five Thousand Fed (one more minute), or Storm Calmed (accusations erased). Jesus may call one more through Voice of Providence, and no one learns it was Him.</p>`],
-  ['Reading the table', `<ul><li>Select any seat to see its <b>public record</b>: whom they accused, who accused them, whom they defended, and every vote.</li><li>Look for contradictions: defending someone, then voting them out.</li><li>Look at who the sabotage hits. Judas tends to silence and slander the people closing in on him.</li><li>The AI players remember everything said at this table and will change their minds when new evidence appears.</li><li>Cast-out players can no longer speak, vote, or use gifts, and their role stays hidden.</li></ul>`],
+  ['Reading the table', `<ul><li>Select any seat to open its <b>dossier</b>: whom they accused and why, who accused them, whom they defended, every vote, and what they did at each Event Card. Anything that does not add up is flagged under <b>Worth a closer look</b>.</li><li>Mark each seat <b>Trust</b>, <b>Unsure</b> or <b>Suspect</b>. Only you see your notes.</li><li>To accuse, choose a reason. Reasons taken from the record carry the most weight.</li><li>Look for contradictions: defending someone, then voting them out.</li><li>Look at who the sabotage hits. Judas tends to silence and slander the people closing in on him.</li><li>The AI players remember everything said at this table and will change their minds when new evidence appears.</li><li>Cast-out players can no longer speak, vote, or use gifts, and their role stays hidden.</li></ul>`],
   ['Controls & privacy', `<ul><li><b>My role</b> shows your card privately. On a shared device it asks everyone else to look away first.</li><li>In <b>Local table</b> mode the game passes the device to every person for each secret step, so no one can tell who has a power by who takes longer.</li><li><b>End discussion now</b> skips the rest of a discussion.</li><li>In <b>Open chat</b> games you can also type anything to the table. Name a player in your message and the AI will treat it as a question, accusation, or defence. Strong profanity and slurs are blocked: the first time is a warning, the second removes you from the game.</li><li><b>Settings</b> has text size, voice and music volume, subtitles, reduced motion, and text labels on every status marker.</li></ul><p>Good luck. Watch the hands as well as the lips.</p>`],
 ];
 function openTutorial(after, first) {
@@ -7273,7 +7648,11 @@ document.addEventListener('keydown', e => {
     if (sk) { sk.click(); e.preventDefault(); return; }
     const tops = [...document.querySelectorAll('#overlayRoot .overlay.top')].filter(o => !o.dataset.keypad);
     const o = tops[tops.length - 1];
-    if (o) { const x = o.querySelector('#acNo, #accX, #cCancel, #tCancel, #evClose, #rmClose, #lpOk, #sClose, #mrCancel, [id$="X"], .modal-foot .btn:not(.primary)'); if (x) { x.click(); e.preventDefault(); } }
+    if (o) {
+      const ids = ['acNo', 'accX', 'cCancel', 'tCancel', 'evClose', 'rmClose', 'cdClose', 'cvX', 'byNo', 'lbOk', 'fdX', 'pmX', 'plX', 'nbX', 'mcX', 'hcX', 'hrX', 'hcfX', 'hhX', 'hpX', 'frOk', 'lpOk', 'sClose', 'mrCancel', 'tSkip'];
+      const x = ids.map(id => o.querySelector('#' + id)).find(Boolean) || o.querySelector('[id$="X"]');
+      if (x) { x.click(); e.preventDefault(); }
+    }
   }
   if (e.key === 'Tab') {   /* keep focus inside the top-most dialog */
     const ov = [...document.querySelectorAll('#overlayRoot .overlay')].pop(); if (!ov) return;
