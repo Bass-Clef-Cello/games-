@@ -7165,8 +7165,9 @@ function showEndSummary(e, E) {
   /* major accusations: who drew the most suspicion over the whole game */
   const recv = g.players.map(p => ({ p, n: g.players.reduce((s, q) => s + q.stats.accusations.filter(a => a.target === p.id).length, 0) })).filter(x => x.n).sort((a, b) => b.n - a.n).slice(0, 4);
   const disc = [];
-  for (const r of Object.values(g.roundLog)) (r.discoveries || []).forEach(d => disc.push(`<li><b>Round ${r.round}.</b> ${esc(d)}</li>`));
-  g.chronicle.filter(c => c.secret).forEach(c => disc.push(`<li class="secret"><b>Round ${c.round}.</b> ${esc(c.text)} <small>(secret until now)</small></li>`));
+  for (const r of Object.values(g.roundLog)) (r.discoveries || []).forEach(d => disc.push({ r: r.round, k: 0, h: `<li><b>Round ${r.round}.</b> ${esc(d)}</li>` }));
+  g.chronicle.filter(c => c.secret).forEach(c => disc.push({ r: c.round, k: 1, h: `<li class="secret"><b>Round ${c.round}.</b> ${esc(c.text)} <small>(secret until now)</small></li>` }));
+  disc.sort((a, b) => a.r - b.r || a.k - b.k).forEach((d, i) => { disc[i] = d.h; });
   const rewards = single && R && !R.noRewards ? `<div class="reward-box ${R.won ? 'won' : ''}" style="margin-top:.8rem"><div class="rb-title">Rewards</div><div>${esc(t('end.silver'))}: <b class="silver-ink">+${R.silver}</b></div>${R.trial ? `<div>${esc(t('trial.title'))}: <b>${esc(t(R.trial === 'won' ? 'trial.won' : 'trial.failed'))}</b></div>` : ''}${R.unlockedJesus ? `<div>${esc(t('unlock.jesusDone'))}</div>` : ''}<div>${esc(t('end.quests'))}: ${R.quests.length ? R.quests.map(id => esc(t('q.' + id))).join(', ') : 'none this game'}</div><div>Achievements unlocked: ${R.achs && R.achs.length ? R.achs.map(id => esc(t('a.' + id))).join(', ') : 'none this game'}</div></div>` : rewardPanelHTML();
   const overview = `<div class="end-facts">${facts}</div>${rewards}
     <section><h5>Major accusations</h5>${recv.length ? `<ul style="padding-left:1.1rem;font-size:.9rem">${recv.map(x => `<li>${N(x.p.id)} was accused ${x.n} time${x.n === 1 ? '' : 's'}${x.p.role === 'judas' ? ' <span style="color:#E07A7A">(the betrayer)</span>' : x.p.out ? ' (cast out)' : ''}.</li>`).join('')}</ul>` : '<p class="hint">No accusations were made.</p>'}</section>
