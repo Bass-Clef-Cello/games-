@@ -2141,7 +2141,10 @@ class Game {
   /* private knowledge a human holds about another seat (shown only in that human's dossier) */
   know(pid, about, text) { const p = this.P(pid); if (p && p.human) (p.knows = p.knows || []).push({ about, text, round: this.round }); }
   note(pid, text) { const p = this.P(pid); if (p) p.stats.events.push({ round: this.round, text }); }
-  log(key, val) { const r = this.roundLog[this.round] = this.roundLog[this.round] || { round: this.round, accusations: [], defenses: [], notes: [] }; if (Array.isArray(r[key])) r[key].push(val); else r[key] = val; }
+  log(key, val) {
+    const r = this.roundLog[this.round] = this.roundLog[this.round] || { round: this.round, accusations: [], defenses: [], notes: [], discoveries: [], miracles: [] };
+    if (Array.isArray(r[key])) r[key].push(val); else r[key] = val;
+  }
 
   /* ---------- core public acts (shared by AI and humans) ---------- */
   doAccuse(pid, tid, reason, text) {
@@ -4766,7 +4769,9 @@ function loginReward() {
 function toast(text, kind) {
   if (S.notify === false) return;
   let box = $('#toasts'); if (!box) { box = document.createElement('div'); box.id = 'toasts'; box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
-  const el = document.createElement('div'); el.className = 'toast ' + (kind || ''); el.textContent = text;
+  const el = document.createElement('div'); el.className = 'toast ' + (kind || ''); el.textContent = (kind === 'ach' ? '✦ ' : '') + text;
+  el.setAttribute('role', 'status');
+  if (typeof Sound !== 'undefined' && Sound.ready) Sound.sfx(kind === 'ach' || kind === 'unlock' ? 'unlock' : kind === 'quest' || kind === 'silver' ? 'coin' : kind === 'warn' ? 'error' : 'chime');
   box.appendChild(el); setTimeout(() => el.classList.add('out'), 3800); setTimeout(() => el.remove(), 4400);
 }
 
@@ -6623,6 +6628,7 @@ function doRender(force) { renderSeats(); renderLeft(); renderRight(force); rend
 function setMobileTab(t) {
   document.querySelectorAll('#mtabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
   $('#feed').classList.toggle('mshow', t === 'feed');
+  if (t === 'feed') document.querySelectorAll('#mtabs .dot').forEach(d => d.remove());
   $('#rightPanel').classList.toggle('mshow', t === 'right');
   $('#leftPanel').classList.toggle('mshow', t === 'left');
 }

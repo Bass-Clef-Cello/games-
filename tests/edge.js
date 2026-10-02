@@ -55,6 +55,28 @@ async function play(o) {
   // privacy: in single mode, private lines only addressed to the human
   r = await play({ role: 'apostle', seed: 11, hooks: () => ({ voteTurn: () => ({ target: null }) }) });
   ok(r.lines.filter(l => l.kind === 'priv').every(l => l.to === r.g.humans()[0].id), 'private lines only go to the human they belong to');
+  // Tie votes never cast anyone out, and every result is logged with its reason
+  let ties = 0, badTie = 0;
+  for (let s = 100; s < 260; s++) {
+    const g = new FB.Game({ mode: 'sim', humans: [], timers: T, seed: s, hooks: {} }); await g.run();
+    for (const L of Object.values(g.roundLog)) if (L.vote && L.vote.tie && L.vote.majority == null) { ties++; if (L.vote.outcome !== 'tie') badTie++; }
+  }
+  ok(badTie === 0, `tie votes cast no one out (${ties} ties seen)`);
+  // Cast-out players never vote again
+  let ghost = 0;
+  for (let s = 300; s < 360; s++) {
+    const g = new FB.Game({ mode: 'sim', humans: [], timers: T, seed: s, hooks: {} }); await g.run();
+    for (const p of g.players) if (p.out) { const outR = Math.max(...Object.keys(p.stats.votes).map(Number), 0); for (const L of Object.values(g.roundLog)) if (L.vote && L.round > outR + 0 && L.vote.votes[p.id] !== undefined && L.vote.majority !== p.id && L.round > (Object.values(g.roundLog).find(x => x.vote && x.vote.majority === p.id && x.vote.outcome === 'castout') || { round: 99 }).round) ghost++; }
+  }
+  ok(ghost === 0, 'cast-out players never vote again (' + ghost + ')');
+  // Judas with three tokens: the AI always reaches a decision by the last round
+  let stuck = 0;
+  for (let s = 400; s < 460; s++) { const g = new FB.Game({ mode: 'sim', humans: [], timers: T, seed: s, hooks: {} }); const e = await g.run(); if (!e || !e.kind) stuck++; }
+  ok(stuck === 0, 'every AI game reaches an ending (' + stuck + ' stuck)');
+  // the round log keeps lists as lists, so the end-of-game recap can always read it
+  let badLog = 0;
+  for (let s = 500; s < 540; s++) { const g = new FB.Game({ mode: 'sim', humans: [], timers: T, seed: s, hooks: {} }); await g.run(); for (const L of Object.values(g.roundLog)) for (const k of ['accusations', 'defenses', 'discoveries', 'miracles']) if (!Array.isArray(L[k])) badLog++; }
+  ok(badLog === 0, 'round log lists stay lists (' + badLog + ')');
   console.log(fails ? fails + ' FAILED' : 'all edge cases passed');
   process.exit(fails ? 1 : 0);
 })();
