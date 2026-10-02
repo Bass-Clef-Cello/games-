@@ -1213,52 +1213,107 @@ const NAMES = ['Asher', 'Benaiah', 'Caleb', 'Dinah', 'Ezra', 'Hannah', 'Ittai', 
 const FALLBACK_REASONS = [
   'they have said much and meant little', 'their answers keep shifting', 'they watch the rest of us a little too closely',
   'something in how they speak does not sit right with me', 'they have been far too quiet', 'they agree with whoever spoke last',
+  'they never commit to a name', 'they change the subject whenever the Pharisees are mentioned', 'they are careful in a way the innocent rarely are',
+  'they speak only after the room has already decided', 'they ask questions but never answer one',
 ];
 const VERSES = [
   '“By their fruits ye shall know them.”', '“Watch and pray, that ye enter not into temptation.”',
   '“A house divided against itself cannot stand.” Let us not do the betrayer’s work for him.',
   '“There is nothing covered, that shall not be revealed.”', '“Be ye therefore wise as serpents, and harmless as doves.”',
   '“Judge not, that ye be not judged.” But we must judge tonight, all the same.', '“The truth shall make you free.”',
+  '“He that is faithful in that which is least is faithful also in much.”', '“Let your speech be yea, yea; nay, nay.” Plain answers, friends.',
+  '“The heart is deceitful above all things.” Mine included. Test me if you must.', '“In the multitude of counsellors there is safety.” So let us all speak.',
+  '“A soft answer turneth away wrath.” But a soft answer can also hide a hard heart.',
 ];
 const MUSINGS = [
   'The betrayer sits among friends. We should look hardest at the friendly ones.', 'Thirty pieces of silver. Such a small price for a soul.',
   'Every hour we argue is an hour he spends watching us.', 'Whoever he is, he is listening for the gentlest voice at this table.',
   'I keep thinking about who has not been accused yet. That can’t be luck.', 'Let us be careful. A false vote helps no one but him.',
+  'The quiet ones worry me less than the ones who are always helpful.', 'Remember who was named by the Pharisees. Then remember who they had annoyed.',
+  'He does not need to win an argument. He only needs us to lose one.', 'I am writing down every vote. You should too.',
 ];
 const L = {
   accuse: {
-    base: ['I will say it plainly: I doubt {t}. {R}', '{t}, I do not trust you. {R}', 'My eye keeps returning to {t}. {R}', 'If there is a betrayer at this table, I think it is {t}. {R}'],
-    aggressive: ['{t}. Enough hiding. {R} I name you.', 'Stop playing the innocent, {t}. {R}', 'I have heard enough from {t}. {R}'],
-    analytical: ['Consider {t}. {r}. The pattern is hard to ignore.', 'Look at the record. {R} That points to {t}.'],
-    quiet: ['…It is {t}. {R}', 'I have been watching {t}. {R}'],
-    scholar: ['“By their fruits ye shall know them.” {t}’s fruit troubles me: {r}.'],
-    suspicious: ['I suspect {t}, and I will keep suspecting them. {R}'],
+    base: ['I will say it plainly: I doubt {t}. {R}', '{t}, I do not trust you. {R}', 'My eye keeps returning to {t}. {R}', 'If there is a betrayer at this table, I think it is {t}. {R}',
+      'I name {t}. {R}', 'I cannot shake my doubts about {t}. {R}', '{t}. {R} I want the Council to look hard at that.', 'Let it be heard: I suspect {t}. {R}'],
+    aggressive: ['{t}. Enough hiding. {R} I name you.', 'Stop playing the innocent, {t}. {R}', 'I have heard enough from {t}. {R}', 'Look at me, {t}. {R} I say you are the one.', 'No more circling. {t}. {R}'],
+    analytical: ['Consider {t}. {r}. The pattern is hard to ignore.', 'Look at the record. {R} That points to {t}.', 'Weigh it plainly: {r}. That is {t}.', 'One fact at a time. {R} I put {t} first.'],
+    quiet: ['…It is {t}. {R}', 'I have been watching {t}. {R}', 'I do not speak often. So hear this: {t}. {R}'],
+    scholar: ['“By their fruits ye shall know them.” {t}’s fruit troubles me: {r}.', '“Nothing is covered that shall not be revealed.” {t}, {r}.', 'The Psalmist says the wicked speak peace while mischief is in their hearts. {t}: {r}.'],
+    suspicious: ['I suspect {t}, and I will keep suspecting them. {R}', 'I knew it early and I know it now: {t}. {R}', '{t} has been too careful from the start. {R}'],
+    charismatic: ['Friends, listen. {R} That is why I say {t}.', 'Stand with me on this: {t}. {R}', 'I will put my name beside this: {t}. {R}'],
+    strategic: ['If we must spend a vote tonight, spend it on {t}. {R}', '{t} is our best lead. {R}', 'Not certainty, but our best chance: {t}. {R}'],
+    unpredictable: ['Here is a thought no one wants: {t}. {R}', 'Everyone looks left, so I look right: {t}. {R}', '{t}. Call it a feeling. {R}'],
+    trusting: ['It pains me, but I must say {t}. {R}', 'I wanted to trust {t}. {R}'],
+    peacemaker: ['I take no joy in this, but {t}. {R}', 'Gently, but honestly: {t}. {R}'],
+    defensive: ['Before anyone looks at me, look at {t}. {R}', 'I will say who I watch: {t}. {R}'],
+    swayed: ['I think… {t}? {R}', 'More and more I lean toward {t}. {R}'],
   },
-  question: ['{t}, who do you doubt most, and why?', '{t}, you have said little. Where do you stand?', 'Tell us, {t}: who would you cast out tonight?', '{t}, what have you seen that the rest of us missed?'],
-  answer: ['If you press me, {s}. {R}', 'I am watching {s}. {R}', 'I would cast out {s}. {R}', '{s}, if I must choose. {R}'],
-  answerNone: ['I do not know yet. I am listening to everyone.', 'No one has earned my vote yet. Give me time.', 'Honestly? I am torn.'],
+  question: ['{t}, who do you doubt most, and why?', '{t}, you have said little. Where do you stand?', 'Tell us, {t}: who would you cast out tonight?', '{t}, what have you seen that the rest of us missed?',
+    '{t}, if you had to name him now, who?', '{t}, whose silence troubles you?', 'A question for {t}: whom do you trust least at this table?', '{t}, you were quick to agree earlier. With whom, and why?'],
+  answer: ['If you press me, {s}. {R}', 'I am watching {s}. {R}', 'I would cast out {s}. {R}', '{s}, if I must choose. {R}', 'Honestly, {s}. {R}', 'My doubt falls on {s}. {R}', '{s}. {R} I may be wrong.', 'Today? {s}. {R}'],
+  answerNone: ['I do not know yet. I am listening to everyone.', 'No one has earned my vote yet. Give me time.', 'Honestly? I am torn.', 'I will not name someone just to fill the silence.', 'I have doubts, not proof. Ask me after the vote.', 'Not yet. The record is still too thin.'],
   defend: {
-    base: ['Leave {t} be. I have seen nothing false in them.', 'I will speak for {t}. The case against them is thin.', '{t} has been honest with us, as far as I can tell.'],
-    peacemaker: ['Let us not devour one another. {t} deserves better than this.', 'Gently. {t} has given us no real cause.'],
-    jesusish: ['Be gentle with {t}. Suspicion is not proof.', 'I would rather trust {t} and be wrong than condemn them and be wrong.'],
+    base: ['Leave {t} be. I have seen nothing false in them.', 'I will speak for {t}. The case against them is thin.', '{t} has been honest with us, as far as I can tell.', 'I do not see it. {t} has given us straight answers.', 'Careful. {t} is being piled on, and that is exactly what he would want.'],
+    peacemaker: ['Let us not devour one another. {t} deserves better than this.', 'Gently. {t} has given us no real cause.', 'We are tired and frightened. That is no reason to turn on {t}.'],
+    jesusish: ['Be gentle with {t}. Suspicion is not proof.', 'I would rather trust {t} and be wrong than condemn them and be wrong.', 'Look again at {t}. Not every stumble is a betrayal.'],
+    analytical: ['The record does not support it. {t} has voted sensibly every time.', 'Nothing in {t}’s votes or words points to the Pharisees.'],
+    trusting: ['I believe {t}. I will keep believing them until I see otherwise.', '{t} has my trust, for what that is worth.'],
+    charismatic: ['Hear me: {t} is not our man. Spend your suspicion elsewhere.', 'I vouch for {t}. Hold me to it.'],
+    aggressive: ['Leave {t} alone. You are barking up the wrong tree.', 'This is a waste of breath. {t} is not the one.'],
+    scholar: ['“Let him that is without sin cast the first stone.” {t} has done nothing to earn this.'],
   },
-  selfDefend: ['I am no betrayer. You accuse me on nothing, {a}.', 'Look at my votes, {a}. They speak for me.', 'Why me? I have done nothing but hunt the traitor with you.', 'Say what you like, {a}. My conscience is clear.', 'If I were the betrayer, would I have said half of what I have said?'],
-  counter: ['And I would ask why {a} is so eager to point fingers.', 'Notice how quickly {a} turns the Council’s eyes away from themselves.'],
-  support: ['I agree with {a}. {t} has questions to answer.', '{a} is right about {t}.', 'Listen to {a}. I have felt the same about {t}.'],
-  thanks: ['Thank you, {a}.', 'I will not forget that, {a}.'],
-  lead: ['Let us be orderly. Each of you, name the one you doubt most.', 'We waste breath. Name names: who do you suspect?', 'Enough circling. I want every voice: who is he?'],
-  probe: ['Has anyone noticed who seems to be watched over? Grace does not fall at random.', 'Some here speak little and judge less. I wonder why.', 'Who among us has defended the most people? That kind of mercy is worth noting.'],
-  certain: ['I would stake my place at this table on {t}’s faithfulness.', 'Whatever else is true, {t} is not the betrayer. I am certain of it.'],
-  askVote: ['{t}, you voted for {x}. Why?', '{t}, explain your vote against {x}.'],
-  explainVote: ['I voted for {x} because {r}.', 'The Council was turning on {x}, and I agreed: {r}.'],
-  justify: ['I accused {x} because {r}.', 'Because {r}. That is why I named {x}.'],
-  justifyNone: ['I have accused no one yet. Is caution a crime now?', 'I have named no one. I would rather be right than loud.'],
-  doubted: ['I am told someone has accused me in secret. If you have something to say, say it to my face.', 'Someone whispers against me. Whoever it is, speak up.'],
-  compliment: ['{t}, you have spoken with patience. I am grateful for it.', '{t} listens more than they speak. That is a gift.', 'I have trusted {t}’s reasoning from the start.', '{t}, your calm has kept this table together.'],
+  selfDefend: ['I am no betrayer. You accuse me on nothing, {a}.', 'Look at my votes, {a}. They speak for me.', 'Why me? I have done nothing but hunt the traitor with you.', 'Say what you like, {a}. My conscience is clear.',
+    'If I were the betrayer, would I have said half of what I have said?', 'You are wrong about me, {a}, and I think you know it.', 'I have nothing to hide, {a}. Ask me anything.', 'Accuse me if you like, {a}. It only wastes a vote.'],
+  selfDefendAgain: ['That is twice now, {a}. Why are you so set on me?', 'Again, {a}? You keep reaching for me and never for anyone else.', '{a}, you named me before and the Council did not follow. Why try again?'],
+  selfDefendRecord: ['I defended {x} when no one else would. Is that what the betrayer does?', 'I voted for {x} last round, openly. The betrayer hides his votes in the crowd.', 'I accused {x} in plain sight. Judge that, {a}.'],
+  counter: ['And I would ask why {a} is so eager to point fingers.', 'Notice how quickly {a} turns the Council’s eyes away from themselves.', 'Ask yourselves why {a} needed a name so badly just now.', 'I think {a} is frightened of being looked at.'],
+  support: ['I agree with {a}. {t} has questions to answer.', '{a} is right about {t}.', 'Listen to {a}. I have felt the same about {t}.', 'I was going to say it myself: {t}. {a} is not alone.', 'Add my voice to {a}’s. {t}.'],
+  thanks: ['Thank you, {a}.', 'I will not forget that, {a}.', 'Thank you, {a}. Someone at this table still listens.', '{a} sees clearly. Thank you.', 'I owe you one, {a}.'],
+  lead: ['Let us be orderly. Each of you, name the one you doubt most.', 'We waste breath. Name names: who do you suspect?', 'Enough circling. I want every voice: who is he?', 'Let us go around the table. One name each, and a reason.', 'Before the vote comes, I want to hear a name from everyone who has been quiet.'],
+  probe: ['Has anyone noticed who seems to be watched over? Grace does not fall at random.', 'Some here speak little and judge less. I wonder why.', 'Who among us has defended the most people? That kind of mercy is worth noting.', 'Whose sabotage never lands? Ask yourselves that.'],
+  certain: ['I would stake my place at this table on {t}’s faithfulness.', 'Whatever else is true, {t} is not the betrayer. I am certain of it.', 'I cannot tell you how I know, but {t} is faithful.'],
+  askVote: ['{t}, you voted for {x}. Why?', '{t}, explain your vote against {x}.', '{t}, what made you choose {x} last Council?', 'I keep looking at your vote, {t}. Why {x}?'],
+  explainVote: ['I voted for {x} because {r}.', 'The Council was turning on {x}, and I agreed: {r}.', 'I chose {x}. {R} I would do it again.', 'Because {r}. If I was wrong about {x}, I was wrong honestly.'],
+  explainNoVote: ['I have cast no vote yet.', 'Ask me after the first Council. I have not voted yet.'],
+  justify: ['I accused {x} because {r}.', 'Because {r}. That is why I named {x}.', 'I named {x}. {R} I still think so.', '{x}? Because {r}.'],
+  justifyNone: ['I have accused no one yet. Is caution a crime now?', 'I have named no one. I would rather be right than loud.', 'Not yet. When I name someone, I want to be sure.'],
+  doubted: ['I am told someone has accused me in secret. If you have something to say, say it to my face.', 'Someone whispers against me. Whoever it is, speak up.', 'A whisper reached me in the night: someone accuses me. I would like to know who.'],
+  compliment: ['{t}, you have spoken with patience. I am grateful for it.', '{t} listens more than they speak. That is a gift.', 'I have trusted {t}’s reasoning from the start.', '{t}, your calm has kept this table together.',
+    '{t}, you asked the right questions when the rest of us were shouting.', 'I honour {t}. They have been fair to everyone.', '{t} has been kind to me when I needed it.'],
   claimPeterDark: ['I will say it openly: I am Peter. My gift has spoken. One among {x} and {y} walks in darkness.', 'I am Peter, and I used my gift on {x} and {y}. One of them walks in darkness.'],
   claimPeterClear: ['I am Peter. My gift says one of {x} and {y} is innocent, and it would have warned me had the betrayer been either one. Both are faithful.'],
-  counterClaim: ['That is a lie. I am Peter, not {a}.', '{a} is lying. I am the Rock, and I say so before all of you.'],
+  peterFindingDark: ['My gift fell on {x} and {y}: one of them walks in darkness.', 'I tested {x} and {y}. One of them walks in darkness.'],
+  peterFindingClear: ['My gift fell on {x} and {y}, and both are faithful.'],
+  counterClaim: ['That is a lie. I am Peter, not {a}.', '{a} is lying. I am the Rock, and I say so before all of you.', 'Then hear the truth: I am Peter. {a} is wearing my name.'],
   templeAsk: ['I ask the Moderator: “{q}”'],
+  /* contextual reactions */
+  changedStory: ['{t}, you defended {x} not long ago. Now you accuse them? What changed?', 'A moment ago {t} spoke for {x}. Now {t} wants them gone. Remember that.', '{t} has turned on {x}, whom they defended. That kind of turn worries me.'],
+  contradiction: ['I keep coming back to this: {t} defended {x}, then voted against them. Both cannot be honest.', 'Look at {t}’s record. They spoke for {x} and then voted {x} out. Which was the lie?'],
+  innocentCast: ['{x} was not the betrayer. Those who pushed hardest for that vote should explain themselves.', 'We cast out {x} and the traitor still sits here. Who led us there?', '{x} was faithful. I want to hear from everyone who voted for them.'],
+  pushedInnocent: ['{t}, you pressed hardest against {x}, and {x} was faithful. Why?', '{t} led the charge against {x}. That charge was false.'],
+  silencedReturn: ['Now that I may speak: I was silenced right after I questioned {x}. Remember that.', 'I am free to talk again. Notice who I had just doubted when the False Teaching fell on me: {x}.', 'Someone wanted me quiet. I had been pressing {x}.'],
+  silencedReturnPlain: ['I can speak again. Did I miss anything worth hearing?', 'The False Teaching has lifted. Someone wanted me quiet, and I would like to know why.'],
+  rumorTarget: ['Rumors about me? The Pharisees choose their targets for a reason. Who have I been pressing?', 'So the Pharisees whisper my name. That tells you I was getting close to someone.'],
+  rumorWatch: ['The rumor fell on {t}. Who had {t} been doubting? Start there.', 'Do not swallow the rumor about {t} whole. The Pharisees want us to.'],
+  quietNight: ['No rumor, no silence. A quiet night means he was busy elsewhere, perhaps with the Pharisees themselves.', 'Nothing happened in the night. That is what worries me.'],
+  peterBelieve: ['If {a} is truly Peter, that changes things. I will weigh it.', 'I believe {a}. Peter would not stake his name for nothing.'],
+  peterDoubt: ['Anyone can claim to be Peter. {a} gains a lot by saying so.', 'A claim is not a card, {a}. I will wait for more.'],
+  peterDuel: ['Two Peters at one table. One of them is lying, and the liar has a reason.', 'Now we have two who claim the keys. Watch which of them the Pharisees spare.'],
+  revealed: ['{t} is cleared. Now look at who accused them.', 'So {t} was faithful all along. Some of us owe them an apology.'],
+  miracle: ['A Miracle. Let us not waste it.', 'Grace, at last. Use the time well.', 'Someone at this table is watched over. I wonder who.'],
+  voteAftermath: ['The votes are public now. Read them carefully.', 'Remember how each of us voted. The betrayer rarely stands alone.', 'I saw some strange votes tonight.'],
+  lastWords: ['I am not the one. Cast me out and you only help him.', 'Look at my record before you vote. Every vote, every word.', 'If you send me away, the betrayer smiles tonight.', 'I have nothing more to say than the truth: I am faithful.', 'Vote with your heads, not your fear.'],
+  lastWordsPoint: ['Before you vote, ask why {a} wants me gone so badly.', 'I am not the betrayer. {a}, however, has been pushing very hard.', 'Look at {a}’s votes, then look at mine.'],
+  speakFor: ['Since {t} may not speak for themselves, I will: they are faithful.', 'Thirty Pieces of Silver ties {t}’s tongue, so hear me instead. I do not believe it is them.'],
+  event: {
+    loaves: ['One truth each. Listen for who chooses their words too carefully.', 'The Loaves. I will be listening for the one who will not say they are not the betrayer.'],
+    water: ['No accusations tonight. Then let us ask hard questions instead.', 'Walking on Water. Questions only, so make them sharp.'],
+    temple: ['The Temple. Ask the Moderator well; we only get one question each.', 'Ask about the last vote. The Moderator knows what we do not.'],
+    feet: ['Washing Feet. Watch who honours whom. Alliances show.', 'Compliments first. The betrayer will flatter the one he hunts.'],
+    gethsemane: ['Gethsemane. Whatever happens in the dark tonight, we will see its marks tomorrow.', 'All eyes closed. I do not like this round.'],
+    silver: ['No one may defend themselves tonight. Speak for your friends, then.', 'Thirty Pieces of Silver. If you trust someone, say so aloud for them.'],
+  },
 };
 const LOAVES_TEXT = {
   notBetrayer: 'My truth: I am not the betrayer.',
@@ -1297,6 +1352,7 @@ class Game {
     this.endDiscussionFlag = false; this.over = null; this.stats = { castOut: 0, votes: 0 };
     this.forceRole = opts.forceRole || null; this.aborted = false;
     this.maxRounds = Math.max(4, Math.min(6, opts.rounds || 6)); this.sharp = opts.sharp || 1; this.judasPeak = 0;
+    this.recentTpl = []; this.agenda = []; this.pharLedger = []; this.roundLog = {}; this.talkLeft = 0; this.lull = null; this.lastHumanAct = 0;
     this.setupPlayers(opts.humans || []);
   }
 
@@ -1317,7 +1373,7 @@ class Game {
       out: false, cleared: false, roleRevealed: false, marks: 0,
       silencedUntil: 0, silencedNext: false, silenceArmed: false,
       spokeRound: 0, spokeTotal: 0, inbox: [],
-      stats: { accusations: [], defenses: [], votes: {}, loaves: null },
+      stats: { accusations: [], defenses: [], votes: {}, loaves: null, events: [] },
       m: null,
     }));
     if (this.forceRole) {
@@ -1369,7 +1425,7 @@ class Game {
   beat(ms) { return this.wait(this.sim ? 0 : ms); }
   render() { this.call('render'); }
   mod(text, opts) { this.call('mod', text, opts || {}); }
-  chron(text) { this.chronicle.push({ round: this.round, text }); }
+  chron(text, secret) { this.chronicle.push({ round: this.round, text, secret: !!secret }); }
 
   say(pid, text, kind) {
     const p = this.P(pid);
@@ -1429,7 +1485,7 @@ class Game {
   }
   async raceTurn(ms, turnFn, defFn) {
     let done = false, val;
-    turnFn().then(v => { if (!done) { done = true; val = v; } });
+    Promise.resolve().then(turnFn).then(v => { if (!done) { done = true; val = v; } }, () => { if (!done) { done = true; val = null; } });
     await this.countdown(ms, { until: () => done });
     if (!done) { done = true; this.call('cancelTurn'); return defFn(); }
     return val == null ? defFn() : val;
@@ -1475,7 +1531,19 @@ class Game {
             m.susp[a] += 0.035 * T.logic; this.addEv(o, a, 0.2, `they turned on ${N(t)} right after ${N(t)} pressed them`);
           }
         }
+        if (e.data.turned && t !== o.id) { m.susp[a] += 0.05 * T.logic; this.addEv(o, a, 0.3, `they defended ${N(t)}, then turned and accused them`); }
         if (judas) m.jesus[a] -= 0.07;
+        break;
+      }
+      case 'castout': {
+        /* the game went on, so the one cast out was faithful: look again at who led the charge */
+        for (const q of this.players) {
+          if (q.id === o.id || q.id === t) continue;
+          const pushed = q.stats.accusations.filter(x => x.target === t && x.round >= this.round - 1).length + (q.stats.votes[this.round] === t ? 1 : 0);
+          if (pushed >= 2 && !judas) { m.susp[q.id] += 0.035 * pushed * T.logic; this.addEv(o, q.id, 0.2 + 0.05 * pushed, `they pushed hard against ${N(t)}, who turned out to be faithful`); }
+          if (q.stats.defenses.some(d => d.target === t)) m.susp[q.id] -= 0.02;
+        }
+        if (judas) m.jesus[t] *= 0.5;
         break;
       }
       case 'answer': {
@@ -1632,25 +1700,44 @@ class Game {
   style(p, pool) {
     if (!p.temp) return pool.base;
     const s = pool[p.temp.id];
-    return s && rand() < 0.6 ? s : pool.base;
+    const freshS = s && s.some(x => !this.recentTpl.includes(x));
+    return freshS && rand() < 0.6 ? s : pool.base;
   }
+  /* pick a dialogue template the table has not heard recently */
+  fresh(list) {
+    if (!list || !list.length) return '';
+    const ok = list.filter(x => !this.recentTpl.includes(x));
+    const c = pick(ok.length ? ok : list);
+    this.recentTpl.push(c); if (this.recentTpl.length > 48) this.recentTpl.shift();
+    return c;
+  }
+  /* a public, non-secret note on a player's record (Event interactions in the dossier) */
+  note(pid, text) { const p = this.P(pid); if (p) p.stats.events.push({ round: this.round, text }); }
+  log(key, val) { const r = this.roundLog[this.round] = this.roundLog[this.round] || { round: this.round, accusations: [], defenses: [], notes: [] }; if (Array.isArray(r[key])) r[key].push(val); else r[key] = val; }
 
   /* ---------- core public acts (shared by AI and humans) ---------- */
   doAccuse(pid, tid, reason, text) {
     const p = this.P(pid), t = this.P(tid);
+    const turned = p.stats.defenses.some(d => d.target === tid);
     p.stats.accusations.push({ round: this.round, target: tid, reason });
     t.marks++;
+    this.log('accusations', { by: pid, target: tid });
     this.say(pid, text, 'act');
-    this.emit('accuse', pid, tid, { reason });
+    this.emit('accuse', pid, tid, { reason, turned });
     this.reactAccuse(pid, tid);
+    if (turned && rand() < 0.75) {
+      const w = this.ais().filter(q => q.id !== pid && q.id !== tid && !this.isSilenced(q) && !q.out).sort((x, y) => y.temp.logic - x.temp.logic)[0];
+      if (w) this.later(2200 + rand() * 1500, () => this.aiLine(w, fill(this.fresh(L.changedStory), { t: this.N(pid), x: this.N(tid) })));
+    }
     this.music(); this.render();
   }
   doDefend(pid, tid, text) {
     this.P(pid).stats.defenses.push({ round: this.round, target: tid });
+    this.log('defenses', { by: pid, target: tid });
     this.say(pid, text, 'act');
     this.emit('defend', pid, tid);
     const t = this.P(tid);
-    if (!t.human && tid !== pid && rand() < 0.35) this.later(1500 + rand() * 1500, () => this.aiLine(t, fill(pick(L.thanks), { a: this.N(pid) })));
+    if (!t.human && tid !== pid && rand() < 0.35) this.later(1500 + rand() * 1500, () => this.aiLine(t, fill(this.fresh(L.thanks), { a: this.N(pid) })));
   }
   aiLine(p, text) { if (!this.talkOK() || this.isSilenced(p)) return; this.say(p.id, text); }
 
@@ -1661,7 +1748,7 @@ class Game {
       const d = this.ais().filter(q => q.id !== a && q.id !== t && !this.isSilenced(q))
         .sort((x, y) => x.m.susp[t] - y.m.susp[t])[0];
       if (d && d.m.susp[t] < this.avgSusp(d)) this.later(2600 + rand() * 1800, () => {
-        if (this.talkOK() && !this.isSilenced(d)) this.doDefend(d.id, t, fill(pick(this.style(d, L.defend)), { t: this.N(t) }));
+        if (this.talkOK() && !this.isSilenced(d)) this.doDefend(d.id, t, fill(this.fresh(this.style(d, L.defend)), { t: this.N(t) }));
       });
     }
     if (rand() < 0.3) {
@@ -1672,11 +1759,15 @@ class Game {
   }
   aiSelfDefend(T, a) {
     if (!this.talkOK() || this.isSilenced(T) || !this.canSelfDefend()) return;
-    let text = fill(pick(L.selfDefend), { a: this.N(a) });
+    const again = this.P(a).stats.accusations.filter(x => x.target === T.id).length > 1;
+    const rec = [...T.stats.defenses.filter(d => d.round >= this.round - 1).map(d => d.target), ...Object.values(T.stats.votes).slice(-1)].filter(x => x != null && x !== a && !this.P(x).out);
+    let text = again ? fill(this.fresh(L.selfDefendAgain), { a: this.N(a) })
+      : rec.length && rand() < 0.35 ? fill(this.fresh(L.selfDefendRecord), { a: this.N(a), x: this.N(pick(rec)) })
+      : fill(this.fresh(L.selfDefend), { a: this.N(a) });
     const counterP = T.role === 'jesus' ? 0.05 : T.temp.aggr * 0.5 + (T.role === 'judas' ? 0.12 : 0) + (T.temp.defensive ? 0.1 : 0);
     const counter = this.canAccuse() && !this.P(a).cleared && !this.P(a).out && rand() < counterP;
     if (counter) {
-      text += ' ' + fill(pick(L.counter), { a: this.N(a) });
+      text += ' ' + fill(this.fresh(L.counter), { a: this.N(a) });
       T.stats.accusations.push({ round: this.round, target: a, reason: 'they accused me without cause' });
       this.P(a).marks++;
       this.say(T.id, text, 'act');
@@ -1688,7 +1779,7 @@ class Game {
     if (!this.talkOK() || this.isSilenced(s) || !this.canAccuse() || this.P(t).out || this.P(t).cleared) return;
     s.stats.accusations.push({ round: this.round, target: t, reason: this.reasonFor(s, t) });
     this.P(t).marks++;
-    this.say(s.id, fill(pick(L.support), { a: this.N(a), t: this.N(t) }), 'act');
+    this.say(s.id, fill(this.fresh(L.support), { a: this.N(a), t: this.N(t) }), 'act');
     this.emit('support', s.id, a);
     this.emit('accuse', s.id, t, { support: true });
     this.render();
@@ -1697,21 +1788,21 @@ class Game {
     if (!this.talkOK() || this.isSilenced(t)) return;
     const top = this.topSuspect(t, this.alive().filter(q => q.id !== t.id && !q.cleared));
     const confident = top && top.conf > 0.1 + (t.role === 'jesus' ? 0.06 : 0);
-    if (!confident) { this.say(t.id, pick(L.answerNone)); return; }
-    this.say(t.id, fill(pick(L.answer), { s: this.N(top.id), r: this.reasonFor(t, top.id) }));
+    if (!confident) { this.say(t.id, this.fresh(L.answerNone)); return; }
+    this.say(t.id, fill(this.fresh(L.answer), { s: this.N(top.id), r: this.reasonFor(t, top.id) }));
     this.emit('answer', t.id, asker, { suspect: top.id });
   }
   aiJustify(t) {
     if (!this.talkOK() || this.isSilenced(t)) return;
     const last = t.stats.accusations[t.stats.accusations.length - 1];
-    if (!last) { this.say(t.id, pick(L.justifyNone)); return; }
-    this.say(t.id, fill(pick(L.justify), { x: this.N(last.target), r: last.reason || this.reasonFor(t, last.target) }));
+    if (!last) { this.say(t.id, this.fresh(L.justifyNone)); return; }
+    this.say(t.id, fill(this.fresh(L.justify), { x: this.N(last.target), r: last.reason || this.reasonFor(t, last.target) }));
   }
   aiExplainVote(t) {
     if (!this.talkOK() || this.isSilenced(t)) return;
     const lv = t.m.lastVote;
     if (!lv) { this.say(t.id, 'I have cast no vote yet.'); return; }
-    this.say(t.id, fill(pick(L.explainVote), { x: this.N(lv.target), r: lv.reason }));
+    this.say(t.id, fill(this.fresh(L.explainVote), { x: this.N(lv.target), r: lv.reason }));
   }
 
   /* ---------- AI spontaneous speech ---------- */
@@ -1725,9 +1816,48 @@ class Game {
     return w;
   }
   aiSpontaneous() {
-    const cands = this.ais().filter(p => !this.isSilenced(p));
+    const cands = this.ais().filter(p => !this.isSilenced(p) && !p.out);
     const sp = wpick(cands.map(p => ({ w: this.talkW(p), v: p })));
-    if (sp) this.aiAct(sp);
+    if (sp) { this.talkLeft--; this.aiAct(sp); }
+  }
+  /* a human spoke: the table will answer, and any lull is broken */
+  humanStirred() {
+    this.lastHumanAct = this.phaseElapsed;
+    if (this.phase === 'disc') { this.talkLeft = Math.max(this.talkLeft, 0) + 3; if (this.lull) { this.lull = null; this.call('lull', null); } }
+  }
+  /* talk the table has in it this round: lively personalities say more, the quiet less */
+  talkBudget() { return Math.round(this.ais().filter(p => !p.out).reduce((s, p) => s + p.temp.talk, 0) * (2.6 + this.round * 0.15)); }
+  /* lines that open a discussion: reactions to what happened since the last one */
+  openingLines() {
+    const r = this.round, live = q => q && !q.human && !q.out && !this.isSilenced(q);
+    const said = [];
+    const speak = (q, text, delay) => { if (!live(q) || said.includes(q.id)) return; said.push(q.id); this.later(delay, () => this.aiLine(q, text)); };
+    const ev = this.event && L.event[this.event.id];
+    if (ev) speak(pick(this.ais().filter(live)), this.fresh(ev), 900);
+    for (const item of this.agenda.splice(0)) {
+      if (item.kind === 'innocent') {
+        const x = item.target, pushers = this.players.filter(q => q.id !== x && !q.out).map(q => ({ q, n: q.stats.accusations.filter(a => a.target === x && a.round >= r - 2).length + (q.stats.votes[r - 1] === x ? 1 : 0) })).filter(o => o.n >= 2).sort((a, b) => b.n - a.n);
+        const w = this.ais().filter(live).sort((a, b) => b.temp.logic - a.temp.logic)[0];
+        if (w) speak(w, fill(this.fresh(L.innocentCast), { x: this.N(x) }), 2400);
+        const w2 = this.ais().filter(q => live(q) && (!pushers[0] || q.id !== pushers[0].q.id)).sort((a, b) => b.temp.aggr - a.temp.aggr)[0];
+        if (pushers[0] && w2) speak(w2, fill(this.fresh(L.pushedInnocent), { t: this.N(pushers[0].q.id), x: this.N(x) }), 4600);
+      }
+      if (item.kind === 'rumor') {
+        const t = this.P(item.target);
+        if (live(t)) speak(t, this.fresh(L.rumorTarget), 2000);
+        const w = this.ais().filter(q => live(q) && q.id !== item.target).sort((a, b) => b.temp.logic - a.temp.logic)[0];
+        if (w) speak(w, fill(this.fresh(L.rumorWatch), { t: t.name }), 4200);
+      }
+      if (item.kind === 'quiet') { const w = this.ais().filter(live).find(q => q.temp.logic > 0.75); if (w) speak(w, this.fresh(L.quietNight), 3000); }
+      if (item.kind === 'revealed') { const w = this.ais().filter(q => live(q) && q.id !== item.target)[0]; if (w) speak(w, fill(this.fresh(L.revealed), { t: this.N(item.target) }), 2600); }
+      if (item.kind === 'vote') {
+        /* someone defended a player and then voted against them: an attentive mind points it out */
+        const odd = Object.entries(item.votes).map(([v, tg]) => ({ v: +v, tg })).filter(o => o.tg != null && !this.P(o.v).out && this.P(o.v).stats.defenses.some(d => d.target === o.tg && d.round >= r - 2));
+        const w = this.ais().filter(q => live(q) && q.temp.logic >= 0.55 && !odd.some(o => o.v === q.id))[0];
+        if (odd.length && w) { const o = pick(odd); speak(w, fill(this.fresh(L.contradiction), { t: this.N(o.v), x: this.N(o.tg) }), 5200); }
+        else if (w && rand() < 0.4) speak(w, this.fresh(L.voteAftermath), 5200);
+      }
+    }
   }
   aiAct(p) {
     const m = p.m, T = p.temp, r = this.round, ev = this.event.id;
@@ -1740,19 +1870,19 @@ class Game {
     if (top && this.canAccuse()) opts.push({ w: T.aggr * Math.min(2.5, top.conf * 4.5) * (accusedNow >= 2 ? 0.25 : 1) * (p.role === 'jesus' ? 0.18 : 1), v: () => this.aiAccuse(p, top.id) });
     opts.push({ w: 0.5 + (ev === 'water' ? 0.9 : 0), v: () => this.aiQuestion(p, rand() < 0.6 && top ? top.id : pick(targets).id) });
     const underFire = targets.filter(q => q.marks > 0 && m.susp[q.id] < avg * 0.85);
-    if (underFire.length) opts.push({ w: (1 - T.aggr) * 0.9 * (p.role === 'jesus' ? 2.2 : 1), v: () => { const t = pick(underFire); this.doDefend(p.id, t.id, fill(pick(p.role === 'jesus' && rand() < 0.5 ? L.defend.jesusish : this.style(p, L.defend)), { t: this.N(t.id) })); } });
+    if (underFire.length) opts.push({ w: (1 - T.aggr) * 0.9 * (p.role === 'jesus' ? 2.2 : 1), v: () => { const t = pick(underFire); this.doDefend(p.id, t.id, fill(this.fresh(p.role === 'jesus' && rand() < 0.5 ? L.defend.jesusish : this.style(p, L.defend)), { t: this.N(t.id) })); } });
     const la = this.pub.slice().reverse().find(e => e.type === 'accuse' && e.round === r);
     if (la && la.actor !== p.id && la.target !== p.id && m.susp[la.target] > avg * 1.15 && this.canAccuse() && !this.P(la.target).out)
       opts.push({ w: 0.45 * (0.4 + T.suggest) * (p.role === 'jesus' ? 0.2 : 1), v: () => this.aiSupport(p, la.actor, la.target) });
     if (m.ledRound < r) opts.push({ w: p.role === 'peter' ? 0.45 : T.charisma * 0.16 * (p.role === 'jesus' ? 0.15 : 1), v: () => this.aiLead(p) });
     if (p.role === 'peter' && m.fms && !m.claimed && !p.out) opts.push({ w: 1.3, v: () => this.aiClaimPeter(p) });
     if (p.role === 'judas' && m.fakeClaim && !m.claimed && r >= 2 && !this.peterClaims.length && !this.byRole('peter').roleRevealed) opts.push({ w: 0.6, v: () => this.aiFakeClaim(p) });
-    if (p.role === 'jesus' && m.certainOf != null && !m.certainSaid && !this.P(m.certainOf).out) opts.push({ w: 0.6, v: () => { m.certainSaid = true; this.say(p.id, fill(pick(L.certain), { t: this.N(m.certainOf) })); this.emit('certain', p.id, m.certainOf); } });
-    opts.push({ w: p.role === 'judas' ? 0.1 : T.logic * 0.07, v: () => { this.say(p.id, pick(L.probe)); this.emit('question', p.id, null, { probe: true }); } });
-    opts.push({ w: T.verses ? 0.55 : 0.18, v: () => this.say(p.id, T.verses || rand() < 0.4 ? pick(VERSES) : pick(MUSINGS)) });
+    if (p.role === 'jesus' && m.certainOf != null && !m.certainSaid && !this.P(m.certainOf).out) opts.push({ w: 0.6, v: () => { m.certainSaid = true; this.say(p.id, fill(this.fresh(L.certain), { t: this.N(m.certainOf) })); this.emit('certain', p.id, m.certainOf); } });
+    opts.push({ w: p.role === 'judas' ? 0.1 : T.logic * 0.07, v: () => { this.say(p.id, this.fresh(L.probe)); this.emit('question', p.id, null, { probe: true }); } });
+    opts.push({ w: T.verses ? 0.55 : 0.18, v: () => this.say(p.id, T.verses || rand() < 0.4 ? this.fresh(VERSES) : this.fresh(MUSINGS)) });
     if (r > 1) opts.push({ w: 0.28, v: () => this.aiAskVote(p) });
     if (ev === 'temple' && m.templeAsked !== r) opts.push({ w: 0.9, v: () => this.aiTemple(p) });
-    if (m.doubted === r && m.doubtSaid !== r) opts.push({ w: 1.5, v: () => { m.doubtSaid = r; this.say(p.id, pick(L.doubted)); } });
+    if (m.doubted === r && m.doubtSaid !== r) opts.push({ w: 1.5, v: () => { m.doubtSaid = r; this.say(p.id, this.fresh(L.doubted)); } });
     const f = wpick(opts); if (f) f();
   }
   aiAccuse(p, tid) {
@@ -1761,14 +1891,14 @@ class Game {
     this.doAccuse(p.id, tid, reason, fill(pick(pool), { t: this.N(tid), r: reason }));
   }
   aiQuestion(p, tid) {
-    this.say(p.id, fill(pick(L.question), { t: this.N(tid) }));
+    this.say(p.id, fill(this.fresh(L.question), { t: this.N(tid) }));
     this.emit('question', p.id, tid);
     const t = this.P(tid);
     if (!t.human) this.later(1400 + rand() * 1600, () => this.aiAnswer(t, p.id));
   }
   aiLead(p) {
     p.m.ledRound = this.round;
-    this.say(p.id, pick(L.lead));
+    this.say(p.id, this.fresh(L.lead));
     this.emit('lead', p.id, null);
     const answerers = shuffle(this.ais().filter(q => q.id !== p.id && !this.isSilenced(q))).slice(0, 2 + Math.floor(rand() * 2));
     answerers.forEach((q, i) => this.later(1600 + i * 1900 + rand() * 900, () => this.aiAnswer(q, p.id)));
@@ -1778,7 +1908,7 @@ class Game {
     if (!cands.length) return;
     const odd = cands.filter(q => p.m.susp[q.stats.votes[this.round - 1]] < this.avgSusp(p) * 0.8);
     const t = odd.length && rand() < 0.7 ? pick(odd) : pick(cands);
-    this.say(p.id, fill(pick(L.askVote), { t: this.N(t.id), x: this.N(t.stats.votes[this.round - 1]) }));
+    this.say(p.id, fill(this.fresh(L.askVote), { t: this.N(t.id), x: this.N(t.stats.votes[this.round - 1]) }));
     if (!t.human) this.later(1500 + rand() * 1500, () => this.aiExplainVote(t));
   }
   aiClaimPeter(p) {
@@ -1788,6 +1918,8 @@ class Game {
     this.say(p.id, fill(pick(tpl), { x: this.N(f.a), y: this.N(f.b) }), 'act');
     this.emit('claimPeter', p.id, null, { x: f.a, y: f.b, dark: f.dark });
     this.chron(`${p.name} claimed to be Saint Peter.`);
+    this.note(p.id, `Claimed to be Saint Peter (named ${this.N(f.a)} and ${this.N(f.b)})`);
+    this.reactClaim(p.id);
   }
   aiFakeClaim(j) {
     j.m.claimed = true;
@@ -1795,9 +1927,11 @@ class Game {
     const [x, y] = [good[0], good[1]];
     if (!x || !y) return;
     this.peterClaims.push(j.id);
-    this.say(j.id, fill(pick(L.claimPeterDark), { x: this.N(x.id), y: this.N(y.id) }), 'act');
+    this.say(j.id, fill(this.fresh(L.claimPeterDark), { x: this.N(x.id), y: this.N(y.id) }), 'act');
     this.emit('claimPeter', j.id, null, { x: x.id, y: y.id, dark: true });
     this.chron(`${j.name} claimed to be Saint Peter.`);
+    this.note(j.id, `Claimed to be Saint Peter (named ${this.N(x.id)} and ${this.N(y.id)})`);
+    this.reactClaim(j.id);
     this.afterClaim(j.id);
   }
   afterClaim(claimant) {
@@ -1807,13 +1941,23 @@ class Game {
         if (!this.talkOK() || this.isSilenced(peter)) return;
         peter.m.claimed = true; this.peterClaims.push(peter.id);
         const f = peter.m.fms;
-        let text = fill(pick(L.counterClaim), { a: this.N(claimant) });
-        if (f) text += ' ' + fill(pick(f.dark ? L.claimPeterDark : L.claimPeterClear), { x: this.N(f.a), y: this.N(f.b) }).replace(/^I will say it openly: I am Peter\. |^I am Peter(, and|\.) ?/, '');
+        let text = fill(this.fresh(L.counterClaim), { a: this.N(claimant) });
+        if (f) text += ' ' + fill(this.fresh(f.dark ? L.peterFindingDark : L.peterFindingClear), { x: this.N(f.a), y: this.N(f.b) });
         this.say(peter.id, text, 'act');
         this.emit('claimPeter', peter.id, null, f ? { x: f.a, y: f.b, dark: f.dark } : {});
         this.chron(`${peter.name} counter-claimed to be Saint Peter.`);
+        this.note(peter.id, 'Counter-claimed to be Saint Peter');
+        this.reactClaim(peter.id);
       });
     }
+  }
+  /* someone at the table weighs a Peter claim aloud */
+  reactClaim(cid) {
+    const n = new Set(this.peterClaims).size;
+    const w = shuffle(this.ais().filter(q => q.id !== cid && !q.out && !this.isSilenced(q) && q.role !== 'peter'))[0];
+    if (!w) return;
+    const pool = n > 1 ? L.peterDuel : this.cred(w, cid) > 0.55 ? L.peterBelieve : L.peterDoubt;
+    this.later(1600 + rand() * 1400, () => this.aiLine(w, fill(this.fresh(pool), { a: this.N(cid) })));
   }
   aiTemple(p) {
     p.m.templeAsked = this.round;
@@ -1826,6 +1970,7 @@ class Game {
     const text = q.q.replace('{t}', target != null ? this.N(target) : '');
     this.say(pid, fill(L.templeAsk[0], { q: text }));
     const ans = this.templeAnswer(qid);
+    this.note(pid, `Asked the Temple: “${text}” Answer: ${ans}`);
     this.mod(`${ans}.`, { short: true, speak: true });
     this.emit('temple', pid, target, { qid, answer: ans });
   }
@@ -1852,6 +1997,7 @@ class Game {
     if (this.isSilenced(p)) return 'You are silenced by False Teaching for now.';
     if (p.cooldownUntil && this.now() < p.cooldownUntil) return 'Let the others answer first.';
     p.cooldownUntil = this.now() + (this.sim ? 0 : 1200);
+    this.humanStirred();
     this.say(pid, text, 'act');
     const low = ' ' + text.toLowerCase().replace(/[’']/g, "'") + ' ';
     const named = this.players.filter(q => q.id !== pid && new RegExp('(^|[^a-z0-9])' + q.name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^a-z0-9]|$)').test(low));
@@ -1868,7 +2014,7 @@ class Game {
         t.marks++; this.emit('accuse', pid, t.id, { reason: 'chat' }); this.reactAccuse(pid, t.id);
       } else if ((good || (bad && neg)) && !question) {
         p.stats.defenses.push({ round: this.round, target: t.id }); this.emit('defend', pid, t.id);
-        if (!t.human && rand() < 0.4) this.later(1500 + rand() * 1200, () => this.aiLine(t, fill(pick(L.thanks), { a: this.N(pid) })));
+        if (!t.human && rand() < 0.4) this.later(1500 + rand() * 1200, () => this.aiLine(t, fill(this.fresh(L.thanks), { a: this.N(pid) })));
       } else if (question) { this.emit('question', pid, t.id); if (!t.human) this.later(1300 + rand() * 1200, () => this.aiAnswer(t, pid)); }
       else if (!t.human && rand() < 0.5) this.later(1500 + rand() * 1500, () => this.aiAnswer(t, pid));
     } else if (question) {
@@ -1916,6 +2062,7 @@ class Game {
     if (why) return why;
     const p = this.P(pid), t = tid != null ? this.P(tid) : null, n = tid != null ? this.N(tid) : '';
     p.cooldownUntil = this.now() + (this.sim ? 0 : 1500);
+    this.humanStirred();
     switch (type) {
       case 'question':
         this.say(pid, `${n}, who do you doubt most, and why?`, 'act'); this.emit('question', pid, tid);
@@ -1962,7 +2109,7 @@ class Game {
       case 'innocence':
         this.say(pid, pick(['I am not the betrayer. Judge me by what I have done, not by what has been said about me.', 'My hands are clean. Look at my votes if you doubt me.']), 'act'); break;
       case 'verse':
-        this.say(pid, pick(VERSES)); break;
+        this.say(pid, this.fresh(VERSES)); break;
       case 'claim': {
         p.claimedPeter = true; this.peterClaims.push(pid);
         const { x, y, dark } = extra;
@@ -1970,6 +2117,8 @@ class Game {
         this.say(pid, text, 'act');
         this.emit('claimPeter', pid, null, x != null ? { x, y, dark } : {});
         this.chron(`${p.name} claimed to be Saint Peter.`);
+        this.note(pid, x != null ? `Claimed to be Saint Peter (named ${this.N(x)} and ${this.N(y)})` : 'Claimed to be Saint Peter');
+        this.reactClaim(pid);
         this.afterClaim(pid);
         break;
       }
@@ -2044,8 +2193,9 @@ class Game {
         const c = this.alive().filter(q => q.id !== p.id);
         tid = p.human ? pick(c).id : c.sort((x, y) => (p.m.susp[x.id] - p.m.ally[x.id] * 0.5) - (p.m.susp[y.id] - p.m.ally[y.id] * 0.5))[Math.floor(rand() * 3)].id;
       }
-      this.say(p.id, fill(pick(L.compliment), { t: this.N(tid) }));
+      this.say(p.id, fill(this.fresh(L.compliment), { t: this.N(tid) }));
       this.emit('compliment', p.id, tid);
+      this.note(p.id, `Honoured ${this.N(tid)} at the Washing of Feet`);
       await this.beat(650);
     }
   }
@@ -2074,6 +2224,7 @@ class Game {
         ch = opts.find(o => o.kind === want) || opts.find(o => o.kind === 'accused');
       }
       p.stats.loaves = ch.kind;
+      this.note(p.id, `At the Loaves: “${ch.text.replace(/^My truth: /, '')}”`);
       this.say(p.id, ch.text);
       this.emit('loaves', p.id, null, { kind: ch.kind });
       await this.beat(600);
@@ -2101,9 +2252,12 @@ class Game {
       this.clueAt = null; this.miracleAt = null;
     }
     this.nextAI = 1500;
+    this.talkLeft = extra ? 6 : this.talkBudget(); this.lull = null; this.lastHumanAct = 0;
+    if (!extra) this.openingLines();
     this.render();
     await this.countdown(this.phaseRemaining, { tick: dt => this.discTick(dt), until: () => this.endDiscussionFlag });
-    for (const p of this.players) p.silencedUntil = 0;
+    for (const p of this.players) { if (p.silencedUntil && !p.out) p.silenceSpoke = this.round; p.silencedUntil = 0; }
+    if (this.lull) { this.lull = null; this.call('lull', null); }
     this.render();
   }
   async discTick(dt) {
@@ -2112,11 +2266,29 @@ class Game {
     if (due.length) { this.rq = this.rq.filter(r => r.due > el); due.forEach(r => r.fn()); }
     if (this.clueAt != null && el >= this.clueAt) { this.clueAt = null; this.giveClue(); }
     if (this.miracleAt != null && el >= this.miracleAt) { this.miracleAt = null; await this.moderatorMiracle(); }
+    /* a silenced player finds their voice again and says who they had been pressing */
+    for (const p of this.players) {
+      if (p.human || p.out || !p.silencedUntil || el < p.silencedUntil || p.silenceSpoke === this.round) continue;
+      p.silenceSpoke = this.round;
+      const pressed = p.stats.accusations.filter(a => a.round >= this.round - 1).map(a => a.target).filter(x => !this.P(x).out);
+      this.later(600 + rand() * 900, () => this.aiLine(p, pressed.length ? fill(this.fresh(L.silencedReturn), { x: this.N(pressed[pressed.length - 1]) }) : this.fresh(L.silencedReturnPlain)));
+    }
     this.nextAI -= dt;
     if (this.nextAI <= 0) {
-      const gap = (2600 + rand() * 3400) * (this.mode === 'local' ? 1.7 : 1);
+      const tiring = 1 + 0.6 * Math.min(1, el / Math.max(1, this.T.disc));
+      const gap = (2600 + rand() * 3400) * tiring * (this.mode === 'local' ? 1.7 : 1);
       this.nextAI = this.rq.length ? 1200 : gap;
-      if (!this.rq.length) this.aiSpontaneous();
+      if (!this.rq.length && this.talkLeft > 0) this.aiSpontaneous();
+    }
+    /* when the table has said its piece, do not make anyone sit through dead time */
+    if (this.talkLeft <= 0 && !this.rq.length && (this.miracleAt != null || this.clueAt != null)) { if (this.clueAt != null) this.clueAt = el; if (this.miracleAt != null) this.miracleAt = el; }
+    else if (this.talkLeft <= 0 && !this.rq.length) {
+      if (!this.lull) {
+        this.lull = { at: el };
+        if (this.mode === 'local') { this.mod('The AI members of the Council have said their piece. Continue talking, or end the discussion when you are ready.', { speak: false }); this.call('lull', { auto: false }); }
+        else if (this.mode === 'single') { this.lull.endsAt = Math.max(el, this.lastHumanAct) + 20000; this.mod('The Council falls quiet. Speak now, or the discussion will close.', { speak: false }); this.call('lull', { auto: true, endsAt: this.lull.endsAt }); }
+      }
+      if (this.mode === 'sim' || (this.lull.endsAt != null && el >= Math.max(this.lull.endsAt, this.lastHumanAct + 20000))) this.endDiscussionFlag = true;
     }
     this.render();
   }
@@ -2145,6 +2317,9 @@ class Game {
     if (id === 'healing') { this.players.forEach(p => { p.silencedUntil = 0; p.silenceArmed = false; }); }
     if (id === 'fed' && this.phase === 'disc') this.phaseRemaining += this.oneMinute;
     if (id === 'storm') { this.players.forEach(p => p.marks = 0); this.rq = []; this.emit('storm', null, null); }
+    this.log('miracles', mir.name);
+    const w = pick(this.ais().filter(q => !q.out && !this.isSilenced(q)));
+    if (w && this.phase === 'disc') this.later(1500, () => this.aiLine(w, this.fresh(L.miracle)));
     this.music(); this.render();
   }
 
@@ -2209,6 +2384,7 @@ class Game {
     const yes = qid === 'judas' ? t.role === 'judas' : qid === 'peter' ? t.role === 'peter' : t.role === 'apostle';
     const ans = yes ? 'Yes' : 'No';
     const j = this.P(jid);
+    this.chron(`The Shepherd asked ${t.name} in secret: “${q.q}” (${ans})`, true);
     if (!j.human) {
       if (qid === 'judas') { j.m.known[tid] = yes ? 'judas' : 'innocent'; if (!yes) { j.m.susp[tid] = 0; j.m.certainOf = tid; } }
     } else this.tell(jid, `The Shepherd Knows His Flock: you asked ${t.name}, “${q.q}” They answered truthfully: ${ans}.`, 'jesus');
@@ -2221,6 +2397,7 @@ class Game {
     const dark = this.P(a).role === 'judas' || this.P(b).role === 'judas';
     const msg = dark ? 'One among these walks in darkness.' : 'One of these is innocent.';
     const p = this.P(pid);
+    this.chron(`Saint Peter used Feed My Sheep on ${this.N(a)} and ${this.N(b)}: “${msg}”`, true);
     if (!p.human) {
       p.m.fms = { a, b, dark };
       if (dark) { [a, b].forEach(z => { p.m.susp[z] += 0.4; this.addEv(p, z, 0.8, `my gift says one of ${this.N(a)} and ${this.N(b)} walks in darkness`); }); }
@@ -2296,6 +2473,9 @@ class Game {
     t.cleared = true; t.roleRevealed = true;
     this.mod(`${t.name} is revealed as ${t.role === 'peter' ? 'Saint Peter' : (t.apostle ? t.apostle.name : 'an Apostle')}. They are faithful, and no vote may ever cast them out.`);
     this.emit('revealed', null, tid, { role: t.role });
+    this.agenda.push({ kind: 'revealed', target: tid });
+    this.note(tid, `Revealed by Divine Revelation as ${t.role === 'peter' ? 'Saint Peter' : 'an Apostle'}`);
+    this.log('discoveries', `Divine Revelation showed ${t.name} to be faithful`);
     this.render();
   }
 
@@ -2313,7 +2493,15 @@ class Game {
       s = this.aiSabotage(judas);
       if (!this.sim) await this.countdown(Math.min(this.T.phar, 3500));
     }
-    this.resolveSabotage(judas, s);
+    const pub = this.resolveSabotage(judas, s || { kind: 'meeting' });
+    /* every night leaves a public trace, and careful players can read it */
+    const entry = { round: this.round, kind: pub.kind, target: pub.target != null ? pub.target : null };
+    this.pharLedger.push(entry);
+    if (pub.kind === 'silence') this.mod('A shadow falls across the table. When the Council next convenes, one voice will be bound.', { speak: true });
+    if (pub.kind === 'quiet') { this.mod('The night leaves no visible mark. Yet the Pharisees’ door opened, and closed again.', { speak: true }); this.agenda.push({ kind: 'quiet' }); }
+    if (pub.kind === 'rumor') this.agenda.push({ kind: 'rumor', target: pub.target });
+    this.log('pharisees', entry);
+    this.call('pharResult', entry);
     this.call('dark', false);
     this.render();
   }
@@ -2342,18 +2530,19 @@ class Game {
     const blocked = id => id === prot;
     const noteBlock = id => {
       this.blockCount++;
-      this.chron('Divine Protection turned a sabotage aside.');
+      this.chron('Divine Protection turned a sabotage aside.', true);
       if (!j.human) j.m.jesus[id] += 0.45;
     };
     switch (s.kind) {
       case 'meeting':
         this.judasTokens++;
+        this.chron('Judas met the Pharisees in secret and gained a Discernment Token.', true);
         this.tell(j.id, `Hidden Meeting: you now hold ${this.judasTokens} Discernment Token${this.judasTokens > 1 ? 's' : ''}.${this.judasTokens >= 3 ? ' The Final Accusation is open to you at the end of any discussion.' : ''}`, 'judas');
         break;
       case 'teaching': {
         const t = T[0]; if (t == null) break;
         if (blocked(t)) { noteBlock(t); this.tell(j.id, `False Teaching did not take hold on ${this.N(t)}.`, 'judas'); }
-        else { this.P(t).silencedNext = true; if (!j.human) j.m.jesus[t] *= 0.85; this.tell(j.id, `False Teaching will bind ${this.N(t)} next round.`, 'judas'); }
+        else { this.P(t).silencedNext = true; if (!j.human) j.m.jesus[t] *= 0.85; this.tell(j.id, `False Teaching will bind ${this.N(t)} next round.`, 'judas'); return { kind: 'silence', target: t }; }
         break;
       }
       case 'doubt':
@@ -2373,10 +2562,13 @@ class Game {
           this.mod(`The Pharisees have heard troubling rumors regarding ${this.N(t)}.`);
           this.chron(`The Pharisees heard troubling rumors regarding ${this.N(t)}.`);
           this.emit('rumor', null, t);
+          this.note(t, 'Named in the Pharisees’ rumors');
+          return { kind: 'rumor', target: t };
         }
         break;
       }
     }
+    return { kind: 'quiet' };
   }
 
   /* =============== PHASE IV — COUNCIL VOTE =============== */
@@ -2387,7 +2579,16 @@ class Game {
       await this.doMiracle(id, true);
       if (id === 'fed') { await this.discussion(this.oneMinute); this.setPhase('vote', this.T.vote); }
     }
-    this.mod('The Council will now vote. Choose in secret.');
+    /* NOMINATIONS: the seats that drew the most suspicion this round */
+    const noms = this.nominees();
+    this.councilNoms = noms;
+    await this.call('nominations', noms);
+    if (noms.length) this.mod(`The Council names its suspects: ${noms.map(n => `${this.N(n.id)} (${n.marks} accusation${n.marks === 1 ? '' : 's'})`).join(', ')}.`);
+    else this.mod('No one stands accused this round. Every seat is open to the vote.');
+    /* LAST CHANCE: each suspect may speak once before the vote */
+    await this.lastWords(noms);
+    this.mod('The Council will now vote. Choose in secret.', { speak: false });
+    this.call('voting');
     const voters = this.alive();
     const votes = {};
     let rockPlan = null;
@@ -2405,26 +2606,37 @@ class Game {
     } else if (hs.length) {
       const h = hs[0];
       const res = await this.raceTurn(this.T.vote, () => this.call('voteTurn', h.id, this.voteSpec(h)), () => ({ target: null }));
-      votes[h.id] = res.target != null ? res.target : null;
+      votes[h.id] = res && res.target != null ? res.target : null;
       this.votedSet.add(h.id); this.render();
     } else if (!this.sim) await this.countdown(2000);
-    // tally
+    /* SECRET VOTE LOCK */
+    await this.call('voteSealed', { count: Object.keys(votes).length });
+    /* tally */
     const tally = {};
     let cast = 0;
     for (const [v, t] of Object.entries(votes)) { if (t == null) continue; cast++; tally[t] = (tally[t] || 0) + 1; this.P(+v).stats.votes[this.round] = t; }
     const sorted = Object.entries(tally).map(([id, n]) => ({ id: +id, n })).sort((a, b) => b.n - a.n);
     const top = sorted[0];
-    const majority = top && top.n > cast / 2 ? top.id : null;
-    this.lastVoteTally = { votes: Object.fromEntries(Object.entries(votes).map(([k, v]) => [k, v])), top: top ? top.id : null };
+    const needed = Math.floor(cast / 2) + 1;
+    const majority = top && top.n >= needed ? top.id : null;
+    const tie = sorted.length > 1 && sorted[0].n === sorted[1].n;
+    const result = { round: this.round, votes, sorted, cast, needed, majority, tie, tieIds: tie ? sorted.filter(x => x.n === top.n).map(x => x.id) : [], top: top ? top.id : null, noms: noms.map(n => n.id) };
+    this.lastVoteTally = { votes: Object.assign({}, votes), top: top ? top.id : null };
     this.stats.votes++;
     this.call('music', 'vote_reveal');
-    await this.call('voteReveal', { votes, sorted, cast, majority });
+    /* REVEAL */
+    await this.call('voteReveal', result);
     this.emit('vote', null, null, { votes });
+    this.agenda.push({ kind: 'vote', votes });
+    /* RESULT */
     if (majority == null) {
-      this.mod(sorted.length ? 'No one holds a majority. No one is cast out tonight.' : 'No votes were cast.');
+      result.outcome = !cast ? 'novotes' : tie ? 'tie' : 'nomajority';
+      this.log('vote', result);
+      if (!cast) this.mod('No votes were cast. No one is cast out tonight.');
+      else if (tie) this.mod(`A tie: ${result.tieIds.map(id => this.N(id)).join(' and ')} each hold ${top.n} vote${top.n === 1 ? '' : 's'}. No one is cast out tonight.`);
+      else this.mod(`${this.N(top.id)} leads with ${top.n} of ${cast} votes, but ${needed} were needed for a majority. No one is cast out tonight.`);
       return;
     }
-    // The Rock
     const peter = this.byRole('peter');
     let rock = false;
     if (!this.used.rock && !peter.out) {
@@ -2435,16 +2647,44 @@ class Game {
     }
     if (rock) {
       this.used.rock = true;
+      result.outcome = 'rock'; this.log('vote', result);
       this.call('music', 'the_rock');
       await this.call('rock', majority);
       this.mod(`The Rock remains firm. Saint Peter has cancelled this vote. ${this.N(majority)} keeps their seat.`);
       this.chron(`Saint Peter invoked The Rock to keep ${this.N(majority)} on the Council.`);
+      this.log('discoveries', 'Saint Peter used The Rock');
       return;
     }
+    result.outcome = 'castout'; this.log('vote', result);
     await this.castOut(majority);
   }
+  nominees() {
+    return this.alive().filter(p => !p.cleared && p.marks > 0).sort((a, b) => b.marks - a.marks).slice(0, 3)
+      .map(p => ({ id: p.id, marks: p.marks, accusers: [...new Set(this.players.filter(q => q.stats.accusations.some(a => a.target === p.id && a.round === this.round)).map(q => q.id))] }));
+  }
+  async lastWords(noms) {
+    for (const n of noms) {
+      const p = this.P(n.id);
+      if (p.out || this.aborted) continue;
+      const lead = n.accusers.filter(a => !this.P(a).out).sort((x, y) => this.P(y).stats.accusations.filter(z => z.target === p.id).length - this.P(x).stats.accusations.filter(z => z.target === p.id).length)[0];
+      if (!this.canSelfDefend()) {
+        const ally = this.ais().filter(q => q.id !== p.id && !q.out && q.m.susp[p.id] < this.avgSusp(q) * 0.9).sort((x, y) => x.m.susp[p.id] - y.m.susp[p.id])[0];
+        if (ally) { this.say(ally.id, fill(this.fresh(L.speakFor), { t: p.name })); this.P(ally.id).stats.defenses.push({ round: this.round, target: p.id }); this.emit('defend', ally.id, p.id); }
+        await this.beat(1300);
+        continue;
+      }
+      if (p.human) {
+        if (this.sim) continue;
+        const text = await this.raceTurn(20000, () => this.call('lastWordsTurn', p.id, { accuser: lead != null ? lead : null }), () => null);
+        if (text) { this.say(p.id, text, 'act'); this.note(p.id, 'Spoke in their own defence before the vote'); }
+      } else {
+        this.say(p.id, lead != null && rand() < 0.5 ? fill(this.fresh(L.lastWordsPoint), { a: this.N(lead) }) : this.fresh(L.lastWords));
+      }
+      await this.beat(1500);
+    }
+  }
   voteSpec(h) {
-    const s = { cands: this.alive().filter(q => q.id !== h.id && !q.cleared).map(q => q.id), inbox: h.inbox.splice(0), round: this.round };
+    const s = { cands: this.alive().filter(q => q.id !== h.id && !q.cleared).map(q => q.id), inbox: h.inbox.splice(0), round: this.round, noms: this.councilNoms || [] };
     if (h.role === 'peter' && !this.used.rock && !h.out && this.mode === 'local') s.rockPlan = true;
     return s;
   }
@@ -2478,6 +2718,9 @@ class Game {
     this.chron(`The Council cast out ${t.name}.`);
     await this.call('castOut', tid);
     if (t.role === 'judas') throw new GameEnd('castout', { target: tid });
+    this.emit('castout', null, tid);
+    this.agenda.push({ kind: 'innocent', target: tid });
+    this.log('discoveries', `${t.name} was cast out, and the game went on: they were not the betrayer`);
     this.mod(`${t.name} is removed from the Council. They may no longer speak, vote, or use any gift, and their role stays hidden.`);
     this.render();
   }
