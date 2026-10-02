@@ -1317,6 +1317,59 @@ body.reduced #phaseBanner .pb{ animation:pbFade 2.2s linear both; }
 .ps-text::before{ content:''; position:absolute; inset:8px; border:1px solid rgba(122,31,31,.25); pointer-events:none; }
 .ps-text header h3::before{ content:'✠ '; color:#C9963A; }
 .ps-read{ font-family:var(--f-head); font-size:.62rem; letter-spacing:.14em; color:#5a7a3a; }
+/* ===================== POLISH PASS — THE HOUSE OF DAVID ===================== */
+#screen-hod-game{ background:linear-gradient(180deg,#1a120a,#0e0a06); }
+#screen-hod-game .panel{ background:linear-gradient(180deg, rgba(34,24,14,.97), rgba(20,14,8,.97)); }
+#screen-hod-game .box{ background:linear-gradient(180deg, rgba(46,33,19,.9), rgba(28,20,12,.9)); border-color:#4a3620; }
+#screen-hod-game .box h4{ color:#E6B566; }
+#screen-hod-game .topbar{ background:linear-gradient(180deg,#2a1c0e,#170f08); border-bottom-color:#5a4428; }
+#screen-hod-game .feed{ background:linear-gradient(180deg,#140d07,#0d0905); }
+#screen-hod-game .line .who{ color:#E6B566; }
+.hmap-art{ position:absolute; inset:0; width:100%; height:100%; }
+.hmap-paths{ z-index:1; } .hloc, .htorch{ z-index:2; }
+.hloc{ display:flex; flex-direction:column; align-items:center; gap:.1rem; background:linear-gradient(180deg,#f0e3c2,#d6c194); box-shadow:0 6px 14px rgba(40,25,10,.45), inset 0 1px 0 #fff6dd; transition:transform .15s, box-shadow .15s; }
+.hloc:hover{ transform:translate(-50%,-52%); box-shadow:0 10px 20px rgba(40,25,10,.55); }
+.hl-ic{ width:22px; height:22px; display:block; }
+.hloc.here{ background:linear-gradient(180deg,#fff2d0,#e8cf98); }
+.hloc.here::after{ content:'You are here'; position:absolute; top:-1.2rem; left:50%; transform:translateX(-50%); white-space:nowrap; font-family:var(--f-head); font-size:.58rem; letter-spacing:.14em; text-transform:uppercase; color:#fff3d6; background:#7A1F1F; padding:.05rem .4rem; border-radius:6px; }
+.hmap-hint{ position:absolute; left:50%; bottom:.6rem; transform:translateX(-50%); z-index:3; font-style:italic; color:#2a1d0e; background:rgba(240,227,194,.85); padding:.25rem .7rem; border-radius:12px; font-size:.85rem; pointer-events:none; }
+.hmap-hint:empty{ display:none; }
+#screen-hod-game.h-night .hod-map::after{ content:''; position:absolute; inset:0; z-index:3; pointer-events:none; background:radial-gradient(ellipse at 80% 15%, rgba(200,210,255,.12), transparent 35%), linear-gradient(180deg, rgba(10,14,40,.55), rgba(5,6,20,.7)); transition:opacity 1.5s; }
+#screen-hod-game.h-tempt .hod-map::after{ background:radial-gradient(ellipse at 50% 50%, rgba(122,31,31,.25), rgba(20,4,4,.75)); }
+.hsteps{ display:inline-flex; gap:2px; vertical-align:middle; }
+.hsteps i{ font-style:normal; font-family:var(--f-head); font-size:.62rem; letter-spacing:.08em; padding:.15rem .45rem; color:#8a7458; border:1px solid #3a2a18; background:#1a120a; }
+.hsteps i.done{ color:#b89a6a; } .hsteps i.on{ color:#1a1006; background:linear-gradient(180deg,#E6B566,#b8862e); border-color:#E6B566; }
+.hstep-x{ margin-left:.4rem; font-family:var(--f-head); font-size:.7rem; color:#E6B566; }
+.hstat b{ font-family:var(--f-display); font-size:1.4rem; color:#E6B566; }
+.hstat-bar{ display:grid; grid-template-columns:repeat(13,1fr); gap:2px; margin-top:.3rem; }
+.hstat-bar i{ height:8px; background:#b8862e; border-radius:2px; } .hstat-bar i.d{ background:#4a1515; }
+.hres{ margin-top:.6rem; display:grid; gap:.2rem; font-size:.82rem; }
+.hres > span:first-child{ font-family:var(--f-head); color:#E6B566; font-size:.72rem; letter-spacing:.1em; }
+.hres small{ color:var(--silver); font-size:.72rem; }
+.pips{ display:flex; gap:4px; }
+.pips i{ width:16px; height:16px; border-radius:50%; border:1px solid #b8862e; background:rgba(0,0,0,.3); }
+.pips i.on{ background:radial-gradient(circle at 35% 35%, #fff2c0, #E6B566 55%, #8a5a1e); box-shadow:0 0 8px rgba(230,181,102,.6); }
+.pips i.spend{ outline:2px solid #E07A7A; outline-offset:1px; }
+.tc-res{ display:flex; align-items:center; justify-content:center; gap:.6rem; margin-top:.8rem; font-family:var(--f-head); font-size:.72rem; letter-spacing:.1em; color:#E6B566; }
+.tc-c b{ color:#F4F1E6; }
+.hgroup{ margin-bottom:.5rem; }
+.hgroup h5{ font-family:var(--f-head); font-size:.62rem; letter-spacing:.16em; text-transform:uppercase; color:#b89a6a; display:flex; justify-content:space-between; margin:.2rem 0; }
+.hclue small{ display:block; font-family:var(--f-head); font-size:.58rem; color:#8a7458; letter-spacing:.06em; }
+.hclue.k-whisper, .hclue.k-vision{ border-left-color:#8a6ab8; } .hclue.k-disturbed, .hclue.k-calm, .hclue.k-warning{ border-left-color:#E6B566; } .hclue.k-object{ border-left-color:#5b8a5a; }
+.hcast-bar{ display:inline-block; width:70px; vertical-align:middle; }
+.hmem{ position:relative; transition:border-color .15s; min-height:42px; }
+.hmem .mynote{ position:absolute; right:.4rem; top:50%; transform:translateY(-50%); }
+.hrecap-head{ display:flex; gap:.8rem; align-items:center; margin-bottom:.8rem; padding:.6rem; border:1px solid #7A1F1F; background:rgba(122,31,31,.12); }
+.hrecap-head .pm{ width:60px; height:60px; border-radius:50%; overflow:hidden; border:2px solid #7A1F1F; flex:none; } .hrecap-head .pm svg{ width:100%; height:100%; }
+.hrecap-head small{ display:block; font-family:var(--f-head); font-size:.62rem; letter-spacing:.2em; text-transform:uppercase; color:#c08a7a; }
+.hrecap-head b{ display:block; font-family:var(--f-display); font-size:1.3rem; color:#E07A7A; } .hrecap-head span{ color:var(--silver); font-size:.85rem; }
+.hrecap{ padding-left:1.2rem; font-size:.88rem; display:grid; gap:.2rem; margin-top:.6rem; } .hrecap .rd{ color:#E9A0A0; } .hrecap .rc{ color:#E6B566; }
+.tcard::before{ content:''; display:block; width:64px; height:64px; margin:0 auto .3rem; background:radial-gradient(circle at 50% 60%, rgba(224,122,122,.5), transparent 60%); mask:radial-gradient(circle, #000 60%, transparent 61%); }
+@media (max-width:900px){ .hsteps i{ padding:.1rem .25rem; font-size:.5rem; } .hloc.here::after{ font-size:.48rem; } .hl-ic{ width:16px; height:16px; } }
+.modal.hod-modal{ background:radial-gradient(ellipse at 50% 0%, rgba(230,181,102,.08), transparent 60%), linear-gradient(180deg,#261b0f,#140e08); border-color:#a8743a; }
+.modal.hod-modal::before{ border-color:rgba(230,181,102,.15); }
+.modal.hod-modal h3{ color:#E6B566; }
+.modal.hod-modal.tempt{ background:#0a0505; border-color:#7A1F1F; }
 </style>
 </head>
 <body>
@@ -5870,11 +5923,11 @@ function hodHistoryView() {
 }
 
 /* ---------- game screen ---------- */
-const HPOS = { chambers: [50, 22], courtyard: [50, 50], market: [24, 52], watchtower: [12, 20], temple: [80, 22], well: [86, 64], road: [92, 88], archives: [30, 26], guest: [70, 52], gardens: [28, 80] };
+const HPOS = { chambers: [50, 20], courtyard: [50, 50], market: [25, 52], watchtower: [12, 18], temple: [80, 20], well: [84, 64], road: [90, 88], archives: [30, 26], guest: [70, 50], gardens: [26, 80] };
 function hodBuildMap() {
   let paths = ''; const c = HPOS.courtyard;
   for (const l of HOD.LOCS) if (l !== 'courtyard') { const p = HPOS[l]; paths += `<line x1="${c[0]}%" y1="${c[1]}%" x2="${p[0]}%" y2="${p[1]}%" />`; }
-  $('#hodMap').innerHTML = `<svg class="hmap-paths" aria-hidden="true">${paths}</svg>` + HOD.LOCS.map(l => `<button class="hloc l-${l}" data-loc="${l}" style="left:${HPOS[l][0]}%;top:${HPOS[l][1]}%"><b>${esc(HOD.LOC_INFO[l].name)}</b><span class="hl-who"></span></button>`).join('') + '<i class="htorch" style="left:6%;top:40%"></i><i class="htorch" style="left:94%;top:30%"></i><i class="htorch" style="left:50%;top:70%"></i>';
+  $('#hodMap').innerHTML = hodMapArt() + `<svg class="hmap-paths" aria-hidden="true">${paths}</svg>` + HOD.LOCS.map(l => `<button class="hloc l-${l}" data-loc="${l}" style="left:${HPOS[l][0]}%;top:${HPOS[l][1]}%" title="${esc(HOD.LOC_INFO[l].text)}" aria-label="${esc(HOD.LOC_INFO[l].name)}: ${esc(HOD.LOC_INFO[l].text)}"><span class="hl-ic">${propSVG(HLOC_ICON[l], '#5a3a18')}</span><b>${esc(HOD.LOC_INFO[l].name)}</b><span class="hl-who"></span></button>`).join('') + '<i class="htorch" style="left:6%;top:40%"></i><i class="htorch" style="left:94%;top:30%"></i><i class="htorch" style="left:50%;top:70%"></i><div class="hmap-hint" id="hmapHint"></div>';
 }
 $('#hodMap').addEventListener('click', e => { const b = e.target.closest('[data-loc]'); if (!b || !hLocWait) return; const f = hLocWait; hLocWait = null; $('#hodMap').classList.remove('choosing'); f(b.dataset.loc); });
 function hodStart() {
@@ -5895,37 +5948,53 @@ const HPHASE = { morning: 'Morning', investigation: 'Investigation', social: 'So
 function hodRender() {
   if (!hg) return;
   $('#hodRound').textContent = `Round ${Math.max(1, hg.round)}`;
-  $('#hodPhase').textContent = HPHASE[hg.phase] || '';
-  $('#hodAlive').textContent = `${hg.alive().length} of 13 alive · Satan wins at 4`;
-  $('#hodBoard').innerHTML = hg.board.length ? hg.board.slice().reverse().map(c => `<div class="hclue k-${c.kind}">${esc(c.text)}${c.fromDead ? ' <em>(from the dead)</em>' : ''}</div>`).join('') : '<p class="sub">No evidence gathered yet.</p>';
-  $('#hodCast').textContent = hg.castOutUsed ? 'Cast Out has been used.' : hg.castOutReady() ? 'Enough evidence: a Judgment Gathering may be called.' : `Cast Out needs at least 6 clues (now ${hg.board.length}).`;
-  $('#hodRoster').innerHTML = hg.players.map(p => `<button class="hmem${p.alive ? '' : ' dead'}${hSel === p.id ? ' sel' : ''}${p.human ? ' me' : ''}" data-m="${p.id}"><span class="pm">${hFace(p.id)}</span><span><b>${esc(p.name)}${p.human ? ' (you)' : ''}</b><small>${esc(p.m.role)}${p.alive ? '' : ' · dead'}</small></span></button>`).join('');
+  const ph = hg.phase === 'word' ? 'social' : hg.phase === 'judgment' ? 'social' : hg.phase, pi = HSTEPS.indexOf(ph);
+  $('#hodPhase').innerHTML = `<span class="hsteps" aria-label="Phase: ${esc(HPHASE[hg.phase] || '')}">${HSTEPS.map((s, i) => `<i class="${i === pi ? 'on' : i < pi ? 'done' : ''}" title="${esc(HPHASE[s])}">${esc(HPHASE[s].replace(' Phase', ''))}</i>`).join('')}</span>${hg.phase === 'word' || hg.phase === 'judgment' ? `<b class="hstep-x">${esc(HPHASE[hg.phase])}</b>` : ''}`;
+  const dead = hg.players.filter(p => !p.alive);
+  $('#hodAlive').innerHTML = `<div class="hstat"><b>${hg.alive().length}</b> of 13 alive</div><div class="hstat-bar" aria-hidden="true">${hg.players.map(p => `<i class="${p.alive ? '' : 'd'}"></i>`).join('')}</div><p class="sub" style="font-size:.8rem;margin:.3rem 0 0">Satan wins when only 4 remain.${dead.length ? ` Lost: ${dead.map(p => esc(p.name)).join(', ')}.` : ''}</p>
+    <div class="hres"><span>Your Resolve</span><span class="pips" aria-label="${hme.resolve} of ${HOD.RESOLVE_MAX}">${Array.from({ length: HOD.RESOLVE_MAX }, (_, i) => `<i class="${i < hme.resolve ? 'on' : ''}"></i>`).join('')}</span><small>Resisting a temptation costs 1 (2 for deadly ones). The Temple restores it.</small></div>`;
+  const groups = {};
+  hg.board.forEach(c => { const g = (HCLUE_GROUP[c.kind] || ['Other', 'star'])[0]; (groups[g] = groups[g] || []).push(c); });
+  $('#hodBoard').innerHTML = hg.board.length ? Object.entries(groups).map(([g, list]) => `<div class="hgroup"><h5>${esc(g)} <b>${list.length}</b></h5>${list.slice().reverse().map(c => `<div class="hclue k-${c.kind}"><small>R${c.round}${c.sharedBy != null && hg.P(c.sharedBy) ? ' · ' + esc(hg.P(c.sharedBy).name) : ''}</small>${esc(c.text)}${c.fromDead ? ' <em>(from the dead)</em>' : ''}</div>`).join('')}</div>`).join('') : '<p class="sub">No evidence gathered yet. Share what you learn, and it will be pinned here for the whole House.</p>';
+  $('#hodCast').innerHTML = hg.castOutUsed ? 'Cast Out has been used.' : hg.castOutReady() ? '<b style="color:#E6B566">Enough evidence: a Judgment Gathering may be called.</b>' : `Cast Out needs at least 6 clues and round 2. <span class="hcast-bar">${bar(hg.board.length, 6)}</span> ${hg.board.length} / 6`;
+  const mine = hodNotes;
+  $('#hodRoster').innerHTML = hg.players.map(p => `<button class="hmem${p.alive ? '' : ' dead'}${hSel === p.id ? ' sel' : ''}${p.human ? ' me' : ''}" data-m="${p.id}" aria-label="${esc(p.name)}, ${esc(p.m.role)}${p.alive ? '' : ', dead'}${mine[p.id] ? ', your note: ' + mine[p.id] : ''}"><span class="pm">${hFace(p.id)}</span><span><b>${esc(p.name)}${p.human ? ' (you)' : ''}</b><small>${esc(p.m.role)}${p.alive ? '' : ' · ✝ dead'}</small></span>${mine[p.id] && !p.human ? `<span class="mynote n-${mine[p.id]}">${NOTE_GLYPH[mine[p.id]]}</span>` : ''}</button>`).join('');
   const r = hg.round, myLoc = hme.locs[r];
   document.querySelectorAll('.hloc').forEach(b => { b.classList.toggle('here', b.dataset.loc === myLoc); b.querySelector('.hl-who').textContent = ''; });
   const seen = hme.notes.filter(c => c.kind === 'seen' && c.round === r && c.data.loc === myLoc).pop();
-  if (seen && myLoc) { const b = document.querySelector(`.hloc[data-loc="${myLoc}"] .hl-who`); if (b) b.textContent = seen.data.ids.map(id => hg.P(id).name).join(', '); }
+  if (seen && myLoc) { const b = document.querySelector(`.hloc[data-loc="${myLoc}"] .hl-who`); if (b) { const o = seen.data.ids.filter(id => id !== hme.id).map(id => hg.P(id).name); b.textContent = o.length ? 'with ' + o.join(', ') : 'alone'; } }
+  const hint = $('#hmapHint'); if (hint) hint.textContent = $('#hodMap').classList.contains('choosing') ? 'Choose where you will go this morning. Hover a place to see what you can learn there.' : '';
   hodRenderActions();
 }
 $('#hodRoster').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; hSel = +b.dataset.m; hodRender(); });
 function hodRenderActions() {
   const social = hg.phase === 'social' || hg.phase === 'word', p = hSel != null ? hg.P(hSel) : null;
   let h = '';
-  if (p && p !== hme) h += `<div class="sel-head"><div class="pm">${hFace(p.id)}</div><div><div class="sel-name">${esc(p.name)}</div><div class="sel-sub">${esc(p.m.role)} · ${p.alive ? 'alive' : 'dead'}</div></div></div><p class="sub" style="font-size:.85rem;margin:.4rem 0">${esc(p.m.rel)}. ${esc(p.m.personality)}.</p>`;
+  if (p && p !== hme) {
+    h += `<div class="sel-head"><div class="pm">${hFace(p.id)}</div><div><div class="sel-name">${esc(p.name)}</div><div class="sel-sub">${esc(p.m.role)} · ${p.alive ? 'alive' : '✝ dead'}</div></div></div><p class="sub" style="font-size:.85rem;margin:.4rem 0">${esc(p.m.rel)}. ${esc(p.m.personality)}.</p>`;
+    const claims = Object.entries(p.claims).map(([rr, l]) => `R${rr}: ${esc(HOD.LOC_INFO[l].name)}`).join(' · ');
+    const onBoard = hg.board.filter(c => (c.data && (c.data.who === p.id || c.data.target === p.id || c.data.near === p.id || (c.data.pair || []).includes(p.id) || (c.data.ids || []).includes(p.id)))).length;
+    h += `<div class="dsec" style="border:none;padding:0;margin-bottom:.5rem"><h5>Said they were</h5><p style="font-size:.82rem">${claims || '<span class="none">No testimony yet.</span>'}</p><h5 style="margin-top:.3rem">On the evidence board <b>${onBoard}</b></h5></div>`;
+    h += `<div class="notes-row" style="margin-bottom:.5rem">${['trust', 'unsure', 'suspect'].map(k => `<button class="n-${k}" data-hnote="${k}" aria-pressed="${hodNotes[p.id] === k}">${NOTE_GLYPH[k]} ${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>`;
+  }
   if (social && hme.alive) {
     h += `<div class="acts">`;
     if (p && p !== hme && p.alive) h += `<button class="btn" data-ha="ask">Ask where they were</button><button class="btn blood" data-ha="accuse">Accuse</button><button class="btn" data-ha="defend">Defend</button>`;
     h += `<button class="btn" data-ha="testify">State where I was</button><button class="btn" data-ha="share">Share a clue</button>`;
     const ab = hme.m.ability;
     if (ab === 'david') { if (!hg.discernUsed) h += `<button class="btn holy" data-ha="discern">Discernment</button>`; if (!hg.wordUsed && hg.phase === 'social') h += `<button class="btn holy" data-ha="word">Word of David</button>`; }
-    else if (!hme.abilityUsed && !['blessing', 'watchman', 'observer', 'sentinel'].includes(ab)) h += `<button class="btn holy" data-ha="ability">${esc(HOD.ABILITY[ab].name)}</button>`;
+    else if (!hme.abilityUsed && !['blessing', 'watchman', 'observer', 'sentinel'].includes(ab)) h += `<button class="btn holy" data-ha="ability" title="${esc(HOD.ABILITY[ab].text)}">${esc(HOD.ABILITY[ab].name)}</button>`;
     if (hg.castOutReady() && hg.david.alive) h += `<button class="btn primary" data-ha="judgment">Call a Judgment Gathering</button>`;
     h += `</div><button class="btn wide" style="margin-top:.5rem" data-ha="endsocial">End the discussion</button>`;
+    if (!p) h += `<p class="act-hint">Select a member of the House to question, accuse or defend them.</p>`;
   } else if (!hme.alive) h += `<p class="sub">You have died. Your evidence now belongs to the House. You may watch the rest of the mystery unfold.</p><button class="btn" data-ha="watchend">Leave the game</button>`;
-  else h += `<p class="sub">${esc(hg.phase === 'investigation' ? 'Choose a place on the map.' : 'Wait for the House.')}</p>`;
+  else h += `<p class="sub">${esc(hg.phase === 'investigation' ? 'Choose a place on the map.' : hg.phase === 'temptation' ? 'Night falls. Temptation walks the House.' : 'Wait for the House.')}</p>`;
   $('#hodActions').innerHTML = h;
 }
 $('#hodActions').addEventListener('click', async e => {
-  const b = e.target.closest('[data-ha]'); if (!b || !hg) return;
+  const nb = e.target.closest('[data-hnote]');
+  if (nb && hg && hSel != null) { hodNotes[hSel] = hodNotes[hSel] === nb.dataset.hnote ? undefined : nb.dataset.hnote; hodRender(); return; }
+  const b = e.target.closest('[data-ha]'); if (!b || !hg || b.disabled) return;
   const k = b.dataset.ha, p = hSel != null ? hg.P(hSel) : null, r = hg.round;
   if (k === 'ask' && p) { hg.say(hme.id, `${p.name}, where were you this morning?`); setTimeout(() => { if (!hg) return; const c = p.claims[r] || hg.testimony(p); hg.say(p.id, `At ${HOD.LOC_INFO[c].name}.`); hg.checkContradictions(p); hodRender(); }, 900); }
   if (k === 'accuse' && p) hg.say(hme.id, `I do not trust ${p.name}. Look at where they have been.`);
@@ -5978,14 +6047,17 @@ function whisperFX() { if (S.reduced) return; const w = document.createElement('
 function hodRecapHTML(o) {
   const N = id => id == null ? 'someone' : hg.P(id).name;
   const rows = o.recap.map(x => {
-    if (x.type === 'temptation') return `<li><b>Night ${x.round}.</b> ${esc(N(x.target))} received “${esc(x.title)}”${x.victim != null ? ` (concerning ${esc(N(x.victim))})` : ''}: ${esc(x.outcome === 'protected' ? 'David’s protection interfered' : x.outcome === 'resisted' ? 'resisted it' : x.outcome === 'failed' ? 'tried to resist, and failed' : 'gave in')}.</li>`;
+    if (x.type === 'temptation') return `<li><b>Night ${x.round}.</b> ${esc(N(x.target))} received “${esc(x.title)}”${x.victim != null ? ` (concerning ${esc(N(x.victim))})` : ''}: ${esc(x.outcome === 'protected' ? 'David’s protection interfered' : x.outcome === 'resisted' ? 'resisted it' : x.outcome === 'failed' ? 'tried to resist without enough Resolve, and failed' : 'gave in')}.</li>`;
     if (x.type === 'death') return `<li class="rd"><b>Night ${x.round}.</b> ${esc(N(x.victim))} died, ${esc(x.how)}${x.by != null ? `, by the hand of ${esc(N(x.by))}, who was being manipulated` : ''}.</li>`;
     if (x.type === 'castout') return `<li class="rc"><b>Round ${x.round}.</b> David tried to cast Satan out of ${esc(N(x.target))}: ${x.right ? 'he was right' : 'he was wrong'}.</li>`;
     if (x.type === 'accusation') return `<li><b>Round ${x.round}.</b> ${esc(N(x.by))} accused ${esc(N(x.target))}, as the whisper had urged.</li>`;
     return '';
   }).join('');
   const v = hg.P(o.vessel), res = hg.players.filter(p => p.resisted).map(p => p.name), fail = hg.players.filter(p => p.failed || p.accepted).map(p => p.name);
-  return `<div class="recap"><p><b>Satan worked through:</b> ${esc(v.name)}, ${esc(v.m.role)}.</p><p><b>Resisted at least once:</b> ${esc(res.join(', ') || 'no one')}</p><p><b>Gave in or failed at least once:</b> ${esc(fail.join(', ') || 'no one')}</p><ol>${rows}</ol></div>`;
+  const temps = o.recap.filter(x => x.type === 'temptation').length, deaths = o.recap.filter(x => x.type === 'death').length;
+  return `<div class="recap"><div class="hrecap-head"><span class="pm">${hFace(v.id)}</span><div><small>Satan worked through</small><b>${esc(v.name)}</b><span>${esc(v.m.role)}</span></div></div>
+    <div class="end-facts"><div><small>Rounds</small><b>${o.rounds}</b></div><div><small>Temptations</small><b>${temps}</b></div><div><small>Deaths</small><b>${deaths}</b></div><div><small>Evidence gathered</small><b>${hg.board.length}</b></div></div>
+    <p><b>Resisted at least once:</b> ${esc(res.join(', ') || 'no one')}</p><p><b>Gave in or failed at least once:</b> ${esc(fail.join(', ') || 'no one')}</p><ol class="hrecap">${rows}</ol></div>`;
 }
 
 /* ---------- engine hooks ---------- */
@@ -6019,7 +6091,14 @@ const HH = {
     clearInterval(hSocialTimer); hSocialTimer = setInterval(tick, 250);
   }),
   offerJudgment: () => askConfirm('Enough evidence has been gathered. Will David call a Judgment Gathering now?', 'Gather the House', 'holy'),
-  judgmentVoices: () => new Promise(r => setTimeout(r, 1500)),
+  judgmentVoices: async votes => {
+    cineSkipAll = false;
+    const rows = Object.entries(votes).sort((a, b) => b[1] - a[1]);
+    const max = Math.max(1, ...rows.map(r => r[1]));
+    cineOpen(`<div class="cine-text tally"><div class="pb-n" style="font-family:var(--f-head);letter-spacing:.5em;font-size:.75rem;color:#E6B566">JUDGMENT GATHERING</div><div class="ct-mid" style="margin:.4rem 0 1rem">The House speaks before David</div>${rows.length ? rows.map(([id, n]) => `<div class="tally-row"><span class="pm">${hFace(+id)}</span><span style="text-align:left">${esc(hg.P(+id).name)}</span><span class="bar"><i style="width:${n / max * 100}%;background:linear-gradient(90deg,#7a5a1e,#E6B566)"></i></span><span>${n}</span></div>`).join('') : '<p class="ct-small">No one is sure.</p>'}<p class="ct-small">The House advises. David alone decides, and Cast Out can be used only once.</p></div>`, 'radial-gradient(ellipse at 50% 40%, #2a1c0c, #000 75%)');
+    Sound.sfx('table');
+    await cineWait(4200); cineClose();
+  },
   castOutPick: votes => hodPickMember('Cast Out: who carries Satan’s influence?', p => p.alive && p.cid !== 'david', `<p class="sub">The House has spoken: ${Object.entries(votes).sort((a, b) => b[1] - a[1]).map(([id, n]) => `${esc(hg.P(+id).name)} (${n})`).join(', ') || 'no one is sure'}. If you are wrong, Cast Out is spent.</p>`),
   castOut: async (target, right) => {
     cineSkipAll = false;
@@ -7416,6 +7495,26 @@ function confirmBuy(id, redraw) {
 
 const ACH_ICON = { aFirst: 'cross', aApostle: 'keys', aKing: 'crown', aPsalmist: 'harp', aTwelve: 'net', aOldNew: 'book', aCollector: 'jar', aScholar: 'scroll', aLibrary: 'book', aHistorian: 'quill', aHouse: 'lamp', aWalk: 'sandals' };
 
+const HLOC_ICON = { chambers: 'crown', courtyard: 'cross', market: 'coin', watchtower: 'wall', temple: 'flame', well: 'jar', road: 'sandals', archives: 'scroll', guest: 'tent', gardens: 'palm' };
+
+function hodMapArt() {
+  let palms = '', houses = '';
+  [[8, 70], [16, 92], [36, 90], [62, 92], [94, 40], [6, 44], [40, 70]].forEach(([x, y], i) => { palms += `<g transform="translate(${x * 10} ${y * 6.4})" opacity=".55"><path d="M0 0 V-34" stroke="#5a4428" stroke-width="3"/><path d="M0 -34 q-14 -6 -24 4 M0 -34 q14 -6 24 4 M0 -34 q-6 -14 -18 -16 M0 -34 q6 -14 18 -16" stroke="#4a5a32" stroke-width="4" fill="none" stroke-linecap="round"/></g>`; });
+  for (let i = 0; i < 18; i++) { const x = 40 + (i * 53) % 920, y = 40 + ((i * 97) % 560); houses += `<rect x="${x}" y="${y}" width="${26 + (i % 3) * 8}" height="${18 + (i % 2) * 8}" fill="rgba(110,80,45,.18)" stroke="rgba(90,60,30,.22)"/>`; }
+  return `<svg class="hmap-art" viewBox="0 0 1000 640" preserveAspectRatio="none" aria-hidden="true"><defs><radialGradient id="hmG" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#d8c296"/><stop offset=".6" stop-color="#b2945f"/><stop offset="1" stop-color="#6b5432"/></radialGradient><pattern id="hmP" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="5" cy="7" r="1" fill="rgba(90,60,30,.18)"/><circle cx="27" cy="22" r="1.2" fill="rgba(90,60,30,.14)"/><circle cx="15" cy="34" r=".8" fill="rgba(255,240,200,.2)"/></pattern></defs>
+    <rect width="1000" height="640" fill="url(#hmG)"/><rect width="1000" height="640" fill="url(#hmP)"/>
+    <path d="M60 40 H940 V560 H700 L680 600 H320 L300 560 H60 Z" fill="none" stroke="rgba(80,55,28,.45)" stroke-width="10" stroke-linejoin="round"/>
+    <path d="M60 40 H940 V560 H700 L680 600 H320 L300 560 H60 Z" fill="none" stroke="rgba(240,220,170,.25)" stroke-width="2" transform="translate(0 -4)"/>
+    ${houses}<path d="M840 420 Q880 520 940 640" stroke="rgba(150,110,60,.5)" stroke-width="26" fill="none"/><path d="M840 420 Q880 520 940 640" stroke="rgba(210,180,130,.35)" stroke-width="6" stroke-dasharray="10 12" fill="none"/>
+    <rect x="380" y="250" width="240" height="140" fill="rgba(235,215,170,.25)" stroke="rgba(90,60,30,.3)"/>${palms}</svg>`;
+}
+
+const HSTEPS = ['morning', 'investigation', 'social', 'temptation', 'night', 'discovery'];
+
+const HCLUE_GROUP = { seen: ['Sightings', 'eye'], contradiction: ['Contradictions', 'warn'], tempted: ['Troubled nights', 'flame'], manipulated: ['The dead and the last seen', 'skull'], death: ['The dead and the last seen', 'skull'], whisper: ['Signs and visions', 'star'], vision: ['Signs and visions', 'star'], private: ['Signs and visions', 'star'], object: ['Found objects', 'jar'], disturbed: ['Discernment', 'dove'], calm: ['Discernment', 'dove'], warning: ['Discernment', 'dove'] };
+
+const hodNotes = {};
+
 /* =====================================================================
    ENGINE HOOKS
    ===================================================================== */
@@ -7683,7 +7782,7 @@ const hl = $('#hubLang'); if (hl) hl.onclick = openLangPicker;
 document.addEventListener('pointerdown', () => { Sound.ensure(); if (!Music.current) Music.play('menu'); else { const c = Music.current; Sound.play(c); } }, { once: true });
 /* soft UI feedback: every button click has a quiet tick */
 document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled && Sound.ready) Sound.sfx('click'); }, true);
-window.FBUI = { P: () => P, t, setLang, openPage, cardHTML, eventCardHTML, backCardHTML, fitAll, CARD_HTML, MUSIC_CUES, startGame: cfg => startGame(cfg) };
+window.FBUI = { P: () => P, t, setLang, openPage, openHouse: () => openHouse(), hodStart: () => hodStart(), cardHTML, eventCardHTML, backCardHTML, fitAll, CARD_HTML, MUSIC_CUES, startGame: cfg => startGame(cfg) };
 })();
 </script>
 </body>
