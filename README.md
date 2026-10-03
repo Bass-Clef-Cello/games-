@@ -40,6 +40,7 @@ node tests/play.js apostle|peter|judas|jesus [mobile] [seconds]   # plays a whol
 node tests/local.js        # pass-the-device game: secret information must never leak
 node tests/pages.js        # every hub page and dialog, desktop and phone; old saves must survive
 node tests/i18n.js         # every language, in the hub and in a game
+node tests/first-run.js    # a brand-new player clicks from the title screen into a game
 node tests/hod-play.js     # plays The House of David
 node tests/hod-vessel.js   # human vessel and David: night plans, illegal choices, open chat
 node tests/hod-vessel-ui.js <code>  # enters a House of David code on the keypad and plays it through
