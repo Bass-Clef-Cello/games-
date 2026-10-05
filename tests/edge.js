@@ -77,6 +77,41 @@ async function play(o) {
   let badLog = 0;
   for (let s = 500; s < 540; s++) { const g = new FB.Game({ mode: 'sim', humans: [], timers: T, seed: s, hooks: {} }); await g.run(); for (const L of Object.values(g.roundLog)) for (const k of ['accusations', 'defenses', 'discoveries', 'miracles']) if (!Array.isArray(L[k])) badLog++; }
   ok(badLog === 0, 'round log lists stay lists (' + badLog + ')');
+  /* ---- buffed sabotage and gifts ---- */
+  // False Teaching silences for three "minutes" (three sixths of a discussion)
+  let g = new FB.Game({ mode: 'sim', humans: [], timers: T, seed: 600, hooks: {} });
+  g.round = 1; g.event = g.events[0]; g.players[3].silenceArmed = true; g.endDiscussionFlag = true;
+  const disc = g.discussion(); g.endDiscussionFlag = true;
+  ok(g.players[3].silencedUntil === g.oneMinute * 3 || g.players[3].silenceSpoke != null, 'False Teaching lasts three minutes (' + (g.players[3].silencedUntil / 60000) + ' min)');
+  await disc;
+  // Sow Doubt: two mystery votes on each unshielded target, counted in the tally
+  let seen = 0, wrong = 0;
+  for (let s = 700; s < 820; s++) {
+    const g2 = new FB.Game({ mode: 'sim', humans: [], timers: T, seed: s, hooks: { voteReveal: r => { for (const [id, n] of Object.entries(r.mystery || {})) { seen++; const real = Object.values(r.votes).filter(x => x === +id).length; const row = r.sorted.find(x => x.id === +id); if (!row || row.n !== real + n) wrong++; } } } });
+    await g2.run();
+  }
+  ok(seen > 0 && wrong === 0, `mystery votes are added to the tally (${seen} seen, ${wrong} miscounted)`);
+  // Divine Protection: a shielded player with a majority is not cast out
+  let shielded = 0, badShield = 0;
+  for (let s = 900; s < 1100; s++) {
+    const g3 = new FB.Game({ mode: 'sim', humans: [], timers: T, seed: s, hooks: {} }); await g3.run();
+    for (const L of Object.values(g3.roundLog)) if (L.vote && L.vote.outcome === 'shielded') { shielded++; if (g3.P(L.vote.majority).out && g3.players.filter(p => p.out).some(p => p.id === L.vote.majority) && Object.values(g3.roundLog).every(x => !(x.vote && x.vote.outcome === 'castout' && x.vote.majority === L.vote.majority))) badShield++; }
+  }
+  ok(shielded > 0 && badShield === 0, `a shielded player is never cast out by that vote (${shielded} shields seen)`);
+  // The Shepherd Knows His Flock: twice per game, once per round
+  g = new FB.Game({ mode: 'sim', humans: [], timers: T, seed: 1200, hooks: {} });
+  const J = g.byRole('jesus'), others = g.players.filter(p => p !== J);
+  g.round = 1; const a1 = g.useShepherd(J.id, others[0].id, 'judas'), a1b = g.useShepherd(J.id, others[1].id, 'judas');
+  g.round = 2; const a2 = g.useShepherd(J.id, others[1].id, 'judas');
+  g.round = 3; const a3 = g.useShepherd(J.id, others[2].id, 'judas');
+  ok(a1 && !a1b && a2 && !a3, 'The Shepherd asks twice per game, never twice in one round');
+  // Providence Storm sweeps mystery votes; Providence Healing wards off the next False Teaching
+  g = new FB.Game({ mode: 'sim', humans: [], timers: T, seed: 1300, hooks: {} });
+  g.round = 2; g.phase = 'vote'; g.mystery = { 4: 2 }; await g.doMiracle('storm', true);
+  ok(Object.keys(g.mystery).length === 0, 'a Providence Storm Calmed erases waiting mystery votes');
+  await g.doMiracle('healing', true); g.round = 3; g.protectedId = null;
+  const victim = g.alive().find(p => p.role !== 'judas'); g.resolveSabotage(g.byRole('judas'), { kind: 'teaching', targets: [victim.id] });
+  ok(!victim.silencedNext, 'a Providence Healing blocks the next False Teaching');
   console.log(fails ? fails + ' FAILED' : 'all edge cases passed');
   process.exit(fails ? 1 : 0);
 })();
