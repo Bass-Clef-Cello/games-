@@ -3,6 +3,7 @@
 // and never in the shared conversation or on the shared table.
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const path = require('path');
+const passSplash = require('./splash');
 const URL = 'file://' + path.join(__dirname, '..', 'faith-and-betrayal.html');
 (async () => {
   const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
@@ -10,7 +11,7 @@ const URL = 'file://' + path.join(__dirname, '..', 'faith-and-betrayal.html');
   const errors = [], leaks = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.addInitScript(() => localStorage.setItem('fb_settings', JSON.stringify({ seenTut: true, skipIntro: true, speak: false })));
-  await page.goto(URL); await page.waitForTimeout(500);
+  await page.goto(URL); await passSplash(page); await page.waitForTimeout(500);
   await page.evaluate(() => { document.querySelectorAll('#overlayRoot .overlay').forEach(o => o.remove()); window.FBUI.startGame({ mode: 'local', humans: ['Ana', 'Ben', 'Cyd'], chat: 'quick', board: 'judea', rounds: 4, sharp: 1, aiAvatars: 'classic', timers: { disc: 20000, mission: 10000, phar: 8000, vote: 15000 } }); });
   let passedTo = null, privateTurns = 0;
   const t0 = Date.now();

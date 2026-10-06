@@ -2,6 +2,7 @@
 // on each page and in a running game, with high contrast, labels and reduced motion on.
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const path = require('path');
+const passSplash = require('./splash');
 const URL = 'file://' + path.join(__dirname, '..', 'faith-and-betrayal.html');
 (async () => {
   const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
@@ -9,7 +10,7 @@ const URL = 'file://' + path.join(__dirname, '..', 'faith-and-betrayal.html');
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.addInitScript(() => localStorage.setItem('fb_settings', JSON.stringify({ seenTut: true, skipIntro: true, speak: false, hc: true, labels: true, reduced: true, scale: 1.3 })));
-  await page.goto(URL); await page.waitForTimeout(500);
+  await page.goto(URL); await passSplash(page); await page.waitForTimeout(500);
   const missing = await page.evaluate(async () => {
     document.querySelectorAll('#overlayRoot .overlay').forEach(o => o.remove());
     const raw = [];

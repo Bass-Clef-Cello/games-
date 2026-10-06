@@ -11,8 +11,11 @@ const DIR = process.env.SHOTS || path.join(__dirname, 'shots');
     const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, hasTouch: !!vp.hasTouch, isMobile: !!vp.isMobile });
     const page = await ctx.newPage(); const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    await page.goto(URL); await page.waitForTimeout(900);
+    await page.goto(URL);
     const tap = async sel => { await page.locator(sel).first().click({ timeout: 8000 }); await page.waitForTimeout(350); };
+    await page.waitForSelector('#splash.ready', { timeout: 10000 });          // the logo: title, circle, then Jesus
+    await page.screenshot({ path: path.join(DIR, `first-${name}-0-logo.png`) });
+    await tap('#splashGo'); await page.waitForTimeout(1200);                // Enter the Council
     if (await page.locator('#lgOk').count()) await tap('#lgOk');           // first-day Silver reward
     await page.screenshot({ path: path.join(DIR, `first-${name}-1-title.png`) });
     await tap('.play-hero');                                                // Take your seat at the Council

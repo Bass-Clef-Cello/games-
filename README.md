@@ -14,6 +14,8 @@ There are no dice anywhere in the game. Outcomes come from what players say, not
   - Each seat has a dossier showing its public record, flagged contradictions, what you privately know about that player, and your own Trust / Unsure / Suspect note.
   - The Pharisees' Ledger keeps a public trace of every night.
 - **The House of David.** This is a separate mystery mode with 13 members of the household, a hidden vessel, locations, evidence, Temptation Cards and Judgment Gatherings. Resisting temptation costs **Resolve**, a resource you can see before you choose; there is no hidden chance roll. Prayer at the Temple restores Resolve. If you are the vessel, you get a second card, *Satan's Vessel*, and each night you choose who is tempted, with which card, and against whom. Open chat lets you type to the household; members you name answer, and accusations go on the record.
+- **Logo and opening.** The game opens with a logo cinematic: the title appears, then the circle behind it, then the silhouette of Jesus. The same reveal opens every Council game. The hub shows the Last Supper banner, and the circle logo is the tab icon.
+- **Private name colours.** In single-player, Jesus sees His own name in neon white and Saint Peter's in neon cyan, Peter sees the same two, and Judas sees only his own name in bright red. No one else sees them.
 - **The hub**
   - Play: the main game, a custom game, and The House of David
   - Collection: characters, cards, collections and the Shop (in-game Silver only, never real money)
@@ -42,6 +44,7 @@ node tests/pages.js        # every hub page and dialog, desktop and phone; old s
 node tests/i18n.js         # every language, in the hub and in a game
 node tests/first-run.js    # a brand-new player clicks from the title screen into a game
 node tests/hod-play.js     # plays The House of David
+node tests/name-colors.js  # each role sees only the name colours it should
 node tests/hod-vessel.js   # human vessel and David: night plans, illegal choices, open chat
 node tests/hod-vessel-ui.js <code>  # enters a House of David code on the keypad and plays it through
 ```

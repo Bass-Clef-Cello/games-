@@ -1,6 +1,7 @@
 // Plays The House of David in Chromium, answering every prompt, with screenshots.
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const path = require('path');
+const passSplash = require('./splash');
 const URL = 'file://' + path.join(__dirname, '..', 'faith-and-betrayal.html');
 const DIR = process.env.SHOTS || path.join(__dirname, 'shots');
 const mobile = process.argv[2] === 'mobile';
@@ -10,7 +11,7 @@ const mobile = process.argv[2] === 'mobile';
   const errors = [];
   page.on('pageerror', e => errors.push(e.message + '\n' + e.stack));
   await page.addInitScript(() => localStorage.setItem('fb_settings', JSON.stringify({ seenTut: true, speak: false, reduced: true })));
-  await page.goto(URL); await page.waitForTimeout(500);
+  await page.goto(URL); await passSplash(page); await page.waitForTimeout(500);
   await page.evaluate(() => { document.querySelectorAll('#overlayRoot .overlay').forEach(o => o.remove()); window.FBUI.hodStart(); });
   const t0 = Date.now(); let n = 0; const seen = new Set();
   while (Date.now() - t0 < 160000) {

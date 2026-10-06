@@ -2,6 +2,7 @@
 // night-planning screen and the open chat, and reports what was seen. Screenshots go to $SHOTS.
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const path = require('path');
+const passSplash = require('./splash');
 const URL = 'file://' + path.join(__dirname, '..', 'faith-and-betrayal.html');
 const DIR = process.env.SHOTS || path.join(__dirname, 'shots');
 const CODE = process.argv[2] || '731945286';
@@ -11,7 +12,7 @@ const CODE = process.argv[2] || '731945286';
   const errors = [], seen = { vesselCard: false, plan: 0, chatAnswered: false, david: false };
   page.on('pageerror', e => errors.push(e.message + '\n' + e.stack));
   await page.addInitScript(() => localStorage.setItem('fb_settings', JSON.stringify({ seenTut: true, speak: false, reduced: true, hodChat: 'open' })));
-  await page.goto(URL); await page.waitForTimeout(500);
+  await page.goto(URL); await passSplash(page); await page.waitForTimeout(500);
   await page.evaluate(() => { document.querySelectorAll('#overlayRoot .overlay').forEach(o => o.remove()); });
   // open the House of David menu, then its play menu, then the keypad
   await page.evaluate(() => window.FBUI.openHouse());

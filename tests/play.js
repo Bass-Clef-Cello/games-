@@ -3,6 +3,7 @@
 // Screenshots go to $SHOTS (default tests/shots, which is git-ignored).
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const path = require('path');
+const passSplash = require('./splash');
 const fs = require('fs');
 const URL = 'file://' + path.join(__dirname, '..', 'faith-and-betrayal.html');
 const role = process.argv[2] || 'apostle', mobile = process.argv[3] === 'mobile', maxS = +process.argv[4] || 240;
@@ -16,7 +17,7 @@ const shot = (page, n) => page.screenshot({ path: path.join(DIR, `${role}${mobil
   page.on('pageerror', e => errors.push('pageerror: ' + e.message + '\n' + e.stack));
   page.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
   await page.addInitScript(() => { localStorage.setItem('fb_settings', JSON.stringify({ seenTut: true, skipIntro: true, speak: false })); });
-  await page.goto(URL);
+  await page.goto(URL); await passSplash(page);
   await page.waitForTimeout(600);
   await page.evaluate(() => document.querySelectorAll('#overlayRoot .overlay').forEach(o => o.remove()));
   await page.evaluate(r => window.FBUI.startGame({ mode: 'single', humans: ['Tester'], chat: 'open', board: 'judea', rounds: 6, sharp: 1, aiAvatars: 'classic', forceRole: r === 'random' ? null : r, timers: { disc: 45000, mission: 20000, phar: 15000, vote: 25000 } }), role);
