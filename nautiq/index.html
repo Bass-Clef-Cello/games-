@@ -1644,7 +1644,7 @@ function airTick(){
   }
 }
 /* ---------- sonar judge: answers that are not on the chart are checked by Claude ---------- */
-const AI_MAX_PER_PROMPT=4;
+const AI_MAX_PER_PROMPT=4;const AI_TIMEOUT=9000;let aiStalls=0;
 let aiSample=null,aiBusy=false,aiUsed=0;
 try{window.claude?.use?.('sample').then(s=>{if(s){aiSample=s;renderAiAvail();}}).catch(()=>{});}catch(e){}
 /* on the public website (Netlify), the sonar judge runs through the site's own /api/judge function instead */
@@ -1703,7 +1703,11 @@ Reply with JSON only: {"verdict":"fits"|"loose"|"wrong","tier":1-5,"name":"...",
 async function aiCheck(p,v){
   aiBusy=true;aiUsed++;clearInterval(tick);const t0=performance.now();
   const el=$('ans');el.readOnly=true;$('b-go')&&($('b-go').disabled=true);$('hint').textContent=tr('aiChecking');$('asking').classList.add('checking');
-  let e=null;try{e=await aiJudge(p,v);}catch(err){e=null;if(err&&err.code==='not_granted')aiSample=null;}
+  /* never let a slow or stuck sonar freeze the answer box: give up after AI_TIMEOUT ms,
+     and after two stalls in a row, switch the sonar off for this visit */
+  let e=null,timedOut=false;
+  try{e=await Promise.race([aiJudge(p,v),new Promise((_,rej)=>setTimeout(()=>rej({code:'timeout'}),AI_TIMEOUT))]);aiStalls=0;}
+  catch(err){e=null;if(err&&err.code==='not_granted')aiSample=null;if(err&&err.code==='timeout'){timedOut=true;if(++aiStalls>=2)aiSample=null;}}
   aiBusy=false;el.readOnly=false;$('b-go')&&($('b-go').disabled=false);$('asking').classList.remove('checking');
   if(S.screen!=='play'||S.revealed||byId(S.ids[S.idx])!==p)return null;
   tStart+=performance.now()-t0;
