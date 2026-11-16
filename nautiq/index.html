@@ -320,7 +320,7 @@ html.rm *,html.rm *::before,html.rm *::after{animation-duration:.001ms!important
 .drop.gold{background:radial-gradient(circle at 35% 30%,#fff3c4,#e9b949 55%,#9b6a12);box-shadow:0 0 10px rgba(255,210,110,.7)}
 @keyframes fall{to{transform:translate(var(--dx),110vh) rotate(var(--rot))}}
 @media (max-width:680px){.hs td.sub-col,.hs th.sub-col{display:none}}
-#megatoast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:46;text-align:center;padding:14px 22px;border-radius:16px;
+#megatoast{position:fixed;pointer-events:none;left:50%;bottom:28px;transform:translateX(-50%);z-index:46;text-align:center;padding:14px 22px;border-radius:16px;
   background:linear-gradient(160deg,rgba(60,42,8,.95),rgba(18,12,2,.96));border:1.5px solid #e9c46a;box-shadow:0 0 40px rgba(255,205,100,.4);display:flex;flex-direction:column;gap:2px;animation:pop .5s cubic-bezier(.3,1.7,.5,1)}
 #megatoast .eyebrow{color:#e9c46a}
 #megatoast b{font-size:20px;color:#fff1cf}
@@ -407,7 +407,7 @@ html.rm *,html.rm *::before,html.rm *::after{animation-duration:.001ms!important
 .trail.t-gold{background:radial-gradient(circle at 35% 30%,#fff3c4,#e9b949 60%,#9b6a12);box-shadow:0 0 8px rgba(255,210,110,.8)}
 @keyframes trailgo{to{transform:translate(var(--tx),var(--ty)) scale(.3);opacity:0}}
 /* toast */
-#qtoast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:47;text-align:center;padding:14px 22px;border-radius:16px;max-width:min(92vw,520px);
+#qtoast{position:fixed;pointer-events:none;left:50%;bottom:28px;transform:translateX(-50%);z-index:47;text-align:center;padding:14px 22px;border-radius:16px;max-width:min(92vw,520px);
   background:linear-gradient(160deg,rgba(10,52,64,.96),rgba(4,16,26,.97));border:1.5px solid #7fefff;box-shadow:0 0 40px rgba(127,239,255,.35);display:flex;flex-direction:column;gap:3px;animation:pop .5s cubic-bezier(.3,1.7,.5,1)}
 #qtoast[hidden]{display:none}
 #qtoast .eyebrow{color:#7fefff}
