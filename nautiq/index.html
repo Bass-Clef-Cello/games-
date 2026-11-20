@@ -2922,12 +2922,17 @@ const snow={depth:0,rush:0,parts:[]};
         x.beginPath();x.ellipse(X-L.dir*42,ly+32,26,17,0,0,6.28);x.stroke();}
       x.restore();}}
   let last=performance.now();
+  /* nothing swims in the sky: clip the sea life and marine snow to below the waterline whenever the surface is on screen */
+  const wi=$('worldin');
+  function waterTop(){if(!wi||document.body.classList.contains('home'))return 0;const t=wi.getBoundingClientRect().top;return t>0?Math.min(h,t+8):0;}
   function draw(now){x.clearRect(0,0,w,h);const dark=darkAt(snow.depth),HD=document.body.classList.contains('hadal');
+    const wt=waterTop();x.save();if(wt>0){x.beginPath();x.rect(0,wt,w,h-wt);x.clip();}
     drawFauna(x,fauna,now,w,h,dark);drawLife(now,dark);
     for(const p of snow.parts){const glow=p.g&&dark>.3;
       x.beginPath();x.arc(p.x*w,p.y*h,glow?p.r*1.6:p.r,0,6.28);
       x.fillStyle=glow?(HD?'rgba(215,160,255,':'rgba(140,255,236,')+(.2+.65*dark)+')':'rgba(235,248,255,'+((.16+.16*(1-dark))*(1-dark*.75))+')';
-      if(glow){x.shadowColor='rgba(140,255,236,.9)';x.shadowBlur=10;}else x.shadowBlur=0;x.fill();}}
+      if(glow){x.shadowColor='rgba(140,255,236,.9)';x.shadowBlur=10;}else x.shadowBlur=0;x.fill();}
+    x.restore();}
   function step(now){const dt=Math.min(.05,(now-last)/1000);last=now;
     if(!FAUNA_RATE&&fauna.length){for(let i=fauna.length-1;i>=0;i--)if(!fauna[i].mega&&!fauna[i].lev)fauna.splice(i,1);}
     if(REDUCED){if(!seeded&&FAUNA_RATE){seeded=true;spawnFauna(fauna,snow.depth,true);}draw(now);requestAnimationFrame(step);return;}const boost=1+snow.rush*26;snow.rush=Math.max(0,snow.rush-dt*.9);
