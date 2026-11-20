@@ -1406,7 +1406,7 @@ const points=()=>S.results.reduce((s,r)=>s+ptsOf(r),0)+(S.bonus||0);
 const MAX_PTS=1320000000,MAX_DEPTH=13200,DSCALE=2;
 /* points -> krill metres. Zone depths are unchanged, but the points each zone needs are not even:
    most dives settle in twilight and midnight, abyssal takes a strong dive, hadal takes an excellent one */
-const DCURVE=[[0,0],[25000000,200],[250000000,600],[560000000,1000],[730000000,2500],[900000000,4000],[1030000000,5000],[1150000000,6000],[1280000000,9500],[1320000000,13200]];
+const DCURVE=[[0,0],[25000000,200],[100000000,600],[200000000,1000],[350000000,2500],[500000000,4000],[700000000,5000],[900000000,6000],[1150000000,9500],[1320000000,13200]];
 const depthOf=p=>{p=Math.min(Math.max(0,p),MAX_PTS);for(let i=1;i<DCURVE.length;i++){const [p1,d1]=DCURVE[i];if(p<=p1){const [p0,d0]=DCURVE[i-1];return Math.round(d0+(d1-d0)*(p-p0)/(p1-p0));}}return MAX_DEPTH;};
 const fmtM=d=>fmt(Math.round(d*DSCALE));
 /* display scale: same scoring, shown in millions (10 -> 10,000,000) */
