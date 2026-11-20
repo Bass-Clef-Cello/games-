@@ -1704,7 +1704,7 @@ function wireSettings(){
   $('st-reset').addEventListener('click',()=>{const b=$('st-reset'),m=$('st-resetmsg');
     if(!resetArm){resetArm=setTimeout(()=>{resetArm=0;b.textContent=tr('reset');},4000);b.textContent=tr('resetConfirm');return;}
     clearTimeout(resetArm);resetArm=0;b.textContent=tr('reset');
-    scores.reset();badges.reset();quests.reset();found={};try{localStorage.removeItem('nautiq-codes');}catch(e){}
+    scores.reset();badges.reset();quests.reset();found={};try{localStorage.removeItem('nautiq-codes');localStorage.removeItem('nautiq-key');}catch(e){}keyPass=false;
     lobbyDepth=0;try{localStorage.setItem('nautiq-lobby','0');}catch(e){}
     renderScores();renderBadges();renderSettings();applyLobby(true);m.textContent=tr('resetDone');setTimeout(()=>{m.textContent='';},3000);});}
 function setLobby(d){lobbyDepth=Math.min(d,lobbyMaxAllowed());try{localStorage.setItem('nautiq-lobby',String(d));}catch(e){}renderSettings();applyLobby(true);lobbyExtras();}
@@ -2317,7 +2317,9 @@ $('b-codes').onclick=openKeypad;
 /* ---------- 777777: the secret vault (16 characters) unlocks the answer key, which stays available mid-game ---------- */
 const VAULT='K9X4M7Q2V8R5T1Z6';let vBuf='',vPausedAt=0,keyOpen=false;
 /* the answer key is hidden: it opens only right after the vault code is entered, every time */
-let keyPass=false;try{localStorage.removeItem('nautiq-key');}catch(e){}
+let keyPass=false;
+const keyEarned=()=>{try{return localStorage.getItem('nautiq-key')==='2';}catch(e){return false;}};
+try{if(localStorage.getItem('nautiq-key')==='1')localStorage.removeItem('nautiq-key');}catch(e){}
 const keyUnlocked=()=>keyPass;
 function renderKeyBtn(){$('b-key').hidden=true;}
 function vaultPause(){if(S.screen==='play'&&!S.revealed&&!vPausedAt&&!kpPausedAt){vPausedAt=performance.now();clearInterval(tick);}}
@@ -2336,7 +2338,7 @@ function vPress(k){const m=$('vmsg');
   k=String(k).toUpperCase();if(!/^[0-9A-Z]$/.test(k))return;if(vBuf.length>=16)vBuf='';vBuf+=k;sfx.submit();renderVault();if(vBuf.length===16)setTimeout(tryVault,200);}
 function tryVault(){const m=$('vmsg');
   if(vBuf!==VAULT){sfx.reveal(0);m.className='bad';m.textContent=tr('vBad');renderVault('bad');vBuf='';setTimeout(()=>renderVault(),450);return;}
-  keyPass=true;sfx.badge();m.className='good';m.textContent=tr('vGood2');renderVault('good');
+  keyPass=true;try{localStorage.setItem('nautiq-key','2');}catch(e){}sfx.badge();m.className='good';m.textContent=tr('vGood2');renderVault('good');
   setTimeout(()=>{closeVault();openAnswerKey();},1200);}
 $('vkeys').addEventListener('click',e=>{const b=e.target.closest('button');if(b)vPress(b.dataset.k);});
 $('vin').addEventListener('input',e=>{const v=e.target.value.toUpperCase().replace(/[^0-9A-Z]/g,'');e.target.value='';for(const ch of v)vPress(ch);});
@@ -3035,7 +3037,7 @@ function endDive(){if(S.screen!=='play')return;closeSettings();clearInterval(tic
   S.ended=true;S.idx=nQ()-1;if(S.mode==='daily')saveDailyNow({ended:true});
   renderResults();}
 CODES['505714']={name:'Leviathan Call',chip:'Leviathan Call',run(){if(S.screen==='play'){snow.leviathan();return 'now';}FX.lev=1;}};
-CODES['777777']={name:'Secret Vault',chip:null,desc:'Opens the secret vault.',run(){setTimeout(()=>{closeKeypad();openVault();},700);return 'vault';}};
+CODES['777777']={name:'Secret Vault',chip:null,desc:'Opens the secret vault.',run(){setTimeout(()=>{closeKeypad();if(keyEarned()){keyPass=true;openAnswerKey();}else openVault();},700);return 'vault';}};
 FX.lev=0;
 
 function start(data){
