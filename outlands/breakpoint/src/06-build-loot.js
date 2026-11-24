@@ -1,0 +1,257 @@
+// ============================================================================
+// 06 — Player construction (grid snapping, validation, support graph and
+// structural collapse) and the loot / inventory / pickup systems.
+// ============================================================================
+const GS = CONFIG.build.grid;
+const BUILD = {
+  byKey: new Map(), nodes: new Map(), ghost: null, ghostMats: null, list: [],
+  spec(type, gx, gy, gz, dir) {
+    const s = { type, gx, gy, gz, dir };
+    if (type === 'wall') {
+      s.key = `w${dir}:${gx},${gy},${gz}`;
+      if (dir === 0) { s.nodes = [[gx, gy, gz], [gx, gy, gz + 1], [gx, gy + 1, gz], [gx, gy + 1, gz + 1]]; s.box = [gx * GS - 0.2, gy * GS, gz * GS, gx * GS + 0.2, gy * GS + GS, gz * GS + GS]; }
+      else { s.nodes = [[gx, gy, gz], [gx + 1, gy, gz], [gx, gy + 1, gz], [gx + 1, gy + 1, gz]]; s.box = [gx * GS, gy * GS, gz * GS - 0.2, gx * GS + GS, gy * GS + GS, gz * GS + 0.2]; }
+      s.bottom = s.nodes.slice(0, 2);
+    } else if (type === 'floor' || type === 'roof') {
+      s.key = (type === 'floor' ? 'f' : 'c') + `:${gx},${gy},${gz}`;
+      s.nodes = [[gx, gy, gz], [gx + 1, gy, gz], [gx, gy, gz + 1], [gx + 1, gy, gz + 1]]; s.bottom = s.nodes;
+      s.box = [gx * GS, gy * GS - 0.3, gz * GS, gx * GS + GS, gy * GS + (type === 'roof' ? 0.2 : 0), gz * GS + GS];
+    } else { // ramp
+      s.key = `r:${gx},${gy},${gz}`;
+      const lo = gy, hi = gy + 1;
+      if (dir === 0) s.nodes = [[gx, lo, gz], [gx, lo, gz + 1], [gx + 1, hi, gz], [gx + 1, hi, gz + 1]];
+      else if (dir === 1) s.nodes = [[gx + 1, lo, gz], [gx + 1, lo, gz + 1], [gx, hi, gz], [gx, hi, gz + 1]];
+      else if (dir === 2) s.nodes = [[gx, lo, gz], [gx + 1, lo, gz], [gx, hi, gz + 1], [gx + 1, hi, gz + 1]];
+      else s.nodes = [[gx, lo, gz + 1], [gx + 1, lo, gz + 1], [gx, hi, gz], [gx + 1, hi, gz]];
+      s.bottom = s.nodes.slice(0, 2); s.box = [gx * GS, gy * GS, gz * GS, gx * GS + GS, gy * GS + GS, gz * GS + GS];
+    }
+    return s;
+  },
+  nodeKey: (n) => n[0] + ',' + n[1] + ',' + n[2],
+  groundedNode(n) {
+    const x = n[0] * GS, y = n[1] * GS, z = n[2] * GS;
+    if (H(x, z) >= y - 0.6) return true;
+    const list = queryColliders(x - 0.3, z - 0.3, x + 0.3, z + 0.3, _qc);
+    for (const c of list) if (!(c.ref && c.ref.building) && c.kind === 'box' && x >= c.x0 - 0.3 && x <= c.x1 + 0.3 && z >= c.z0 - 0.3 && z <= c.z1 + 0.3 && y >= c.y1 - 0.8 && y <= c.y1 + 0.6) return true;
+    return false;
+  },
+  grounded(s) { return s.bottom.some(n => this.groundedNode(n)); },
+  neighbours(p) { // pieces sharing at least two nodes (a full edge)
+    const count = new Map();
+    for (const n of p.nodes) { const set = this.nodes.get(this.nodeKey(n)); if (set) for (const q of set) if (q !== p) count.set(q, (count.get(q) || 0) + 1); }
+    const out = []; for (const [q, c] of count) if (c >= 2) out.push(q); return out;
+  },
+  supported(s) {
+    if (this.grounded(s)) return true;
+    for (const n of s.nodes) { const set = this.nodes.get(this.nodeKey(n)); if (set) for (const q of set) { let shared = 0; for (const m of s.nodes) if (q.nodes.some(k => k[0] === m[0] && k[1] === m[1] && k[2] === m[2])) shared++; if (shared >= 2) return true; } }
+    return false;
+  },
+  mesh(type, mat, dir) {
+    let g;
+    if (type === 'wall') g = geo('bw' + dir, () => dir === 0 ? new THREE.BoxGeometry(0.3, GS, GS) : new THREE.BoxGeometry(GS, GS, 0.3));
+    else if (type === 'floor') g = geo('bf', () => new THREE.BoxGeometry(GS, 0.3, GS));
+    else if (type === 'roof') g = geo('bc', () => { const q = new THREE.ConeGeometry(GS * 0.72, 1.8, 4); q.rotateY(Math.PI / 4); return q; });
+    else g = geo('br' + dir, () => { const L = GS * Math.SQRT2; const q = dir < 2 ? new THREE.BoxGeometry(L, 0.3, GS) : new THREE.BoxGeometry(GS, 0.3, L); if (dir === 0) q.rotateZ(Math.PI / 4); if (dir === 1) q.rotateZ(-Math.PI / 4); if (dir === 2) q.rotateX(-Math.PI / 4); if (dir === 3) q.rotateX(Math.PI / 4); return q; });
+    return g;
+  },
+  placeSpec(s, owner, mat, o = {}) {
+    if (this.byKey.has(s.key)) return null;
+    const hex = o.hex ?? (mat === 'ice' ? 0xbfefff : MAT_COLORS[mat]);
+    const m = new THREE.Mesh(this.mesh(s.type, mat, s.dir), getMat(hex, { rough: mat === 'metal' ? 0.5 : mat === 'ice' ? 0.2 : 0.85, metal: mat === 'metal' ? 0.4 : 0 }));
+    const [x0, y0, z0, x1, y1, z1] = s.box; m.position.set((x0 + x1) / 2, s.type === 'roof' ? s.gy * GS + 0.9 : (y0 + y1) / 2, (z0 + z1) / 2); m.castShadow = m.receiveShadow = true;
+    WORLD.dynRoot.add(m);
+    const max = o.hp || CONFIG.build.hp[mat] || 300, bt = o.instant ? 0 : CONFIG.build.buildTime[mat] || 0.5;
+    const p = Object.assign({ id: PIECE_ID++, building: true, alive: true, mat, hex, owner, mesh: m, maxHp: max, hp: o.instant ? max : max * 0.15, growT: bt, growMax: bt, life: o.life || 0, noSupport: !!o.noSupport }, s);
+    p.collider = s.type === 'ramp' ? addCollider({ kind: 'ramp', x0, y0, z0, x1, y1, z1, dir: s.dir, ref: p, mat }) : boxCollider(x0, y0, z0, x1, y1, z1, p, { mat });
+    if (bt > 0) m.scale.setScalar(0.3);
+    this.byKey.set(s.key, p); WORLD.pieces.set(p.id, p); this.list.push(p);
+    for (const n of s.nodes) { const k = this.nodeKey(n); let set = this.nodes.get(k); if (!set) this.nodes.set(k, set = new Set()); set.add(p); }
+    AUDIO.build(m.position); if (owner) owner.stats.built++;
+    return p;
+  },
+  targetFor(a, type, rot = 0) {
+    const yaw = a.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw), p = a.pos, pitch = a.pitch || 0;
+    let gy = Math.floor((p.y + 0.3) / GS);
+    const ax = Math.abs(fx) > Math.abs(fz);
+    const cx = Math.floor(p.x / GS), cz = Math.floor(p.z / GS);
+    // standing on one of our ramps facing up it? continue the climb
+    const on = a.groundRef && a.groundRef.building && a.groundRef.type === 'ramp' ? a.groundRef : null;
+    if (type === 'wall') {
+      const mk = (y) => ax ? this.spec('wall', cx + (fx > 0 ? 1 : 0), y, cz, 0) : this.spec('wall', cx, y, cz + (fz > 0 ? 1 : 0), 1);
+      if (pitch > 0.7) { const up = mk(gy + 1); if (this.supported(up) || this.byKey.has(mk(gy).key)) return up; }
+      return mk(gy);
+    }
+    const dir = ax ? (fx > 0 ? 0 : 1) : (fz > 0 ? 2 : 3);
+    let tx = cx + (ax ? Math.sign(fx) : 0), tz = cz + (ax ? 0 : Math.sign(fz));
+    if (type === 'roof') return this.spec('roof', cx, gy + 1, cz, 0);
+    if (type === 'floor') { if (pitch > 0.7) { const up = this.spec('floor', cx, gy + 1, cz, 0); if (this.supported(up)) return up; } if (pitch < -0.7) return this.spec('floor', cx, gy, cz, 0); return this.spec('floor', tx, gy, tz, 0); }
+    // ramp
+    let rdir = (dir + rot) % 4;
+    if (on && on.dir === dir) { const near = this.spec('ramp', on.gx + (dir === 0 ? 1 : dir === 1 ? -1 : 0), on.gy + 1, on.gz + (dir === 2 ? 1 : dir === 3 ? -1 : 0), on.dir); return near; }
+    const lx = p.x - cx * GS, lz = p.z - cz * GS; // inside own cell near the back edge? build in own cell
+    const back = ax ? (fx > 0 ? lx < 1.4 : lx > GS - 1.4) : (fz > 0 ? lz < 1.4 : lz > GS - 1.4);
+    if (back) { tx = cx; tz = cz; }
+    return this.spec('ramp', tx, gy, tz, rdir);
+  },
+  canPlace(a, s, mat) {
+    if (this.byKey.has(s.key)) return 'occupied';
+    if (a.mats[mat] < CONFIG.build.cost) return 'mats';
+    if (!this.supported(s)) return 'support';
+    return 'ok';
+  },
+  tryPlace(a, type, mat, rot = 0) {
+    if (!MATCH.mode.build) return null;
+    const s = this.targetFor(a, type, rot); if (this.canPlace(a, s, mat) !== 'ok') return null;
+    a.mats[mat] -= CONFIG.build.cost; return this.placeSpec(s, a, mat);
+  },
+  onDestroyed(p) {
+    this.byKey.delete(p.key); const i = this.list.indexOf(p); if (i >= 0) this.list.splice(i, 1);
+    for (const n of p.nodes) { const set = this.nodes.get(this.nodeKey(n)); if (set) set.delete(p); }
+    this.pendingCheck = true;
+  },
+  structuralPass() { // pieces not connected to the ground collapse
+    if (!this.pendingCheck) return; this.pendingCheck = false;
+    const seen = new Set(), q = [];
+    for (const p of this.list) if (p.noSupport || this.grounded(p)) { seen.add(p); q.push(p); }
+    while (q.length) { const p = q.shift(); for (const n of this.neighbours(p)) if (!seen.has(n)) { seen.add(n); q.push(n); } }
+    const fall = this.list.filter(p => !seen.has(p));
+    fall.forEach((p, i) => { p.collapsing = true; setTimeout(() => { if (p.alive) destroyPiece(p, null); }, 60 + i * 45); });
+  },
+  update(dt) {
+    for (const p of this.list) {
+      if (p.growT > 0) { p.growT -= dt; const f = 1 - Math.max(0, p.growT) / p.growMax; p.mesh.scale.setScalar(0.3 + f * 0.7); if (p.hp > 0) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.85 * dt / p.growMax); }
+      if (p.life > 0) { p.life -= dt; if (p.life <= 0) destroyPiece(p, null); }
+    }
+    this.structuralPass();
+  },
+  showGhost(a, type, mat, rot) {
+    if (!this.ghost) { this.ghost = new THREE.Mesh(this.mesh('floor', 'wood', 0), new THREE.MeshBasicMaterial({ color: 0x2ee6c5, transparent: true, opacity: 0.38, depthWrite: false })); scene.add(this.ghost); }
+    const s = this.targetFor(a, type, rot), ok = this.canPlace(a, s, mat);
+    this.ghost.geometry = this.mesh(type, mat, s.dir); const [x0, y0, z0, x1, y1, z1] = s.box;
+    this.ghost.position.set((x0 + x1) / 2, type === 'roof' ? s.gy * GS + 0.9 : (y0 + y1) / 2, (z0 + z1) / 2);
+    this.ghost.material.color.set(ok === 'ok' ? 0x2ee6c5 : 0xff4d5e); this.ghost.visible = SET.data.game.buildPreview; return ok;
+  },
+  hideGhost() { if (this.ghost) this.ghost.visible = false; },
+  clear() { for (const p of [...this.list]) destroyPiece(p, null, true); this.byKey.clear(); this.nodes.clear(); this.list.length = 0; },
+};
+
+// ---------------------------------------------------------------------------
+// Loot
+// ---------------------------------------------------------------------------
+function rollRarity(boost = 0) {
+  let r = weighted(CONFIG.lootRarity);
+  for (let i = 0; i < boost; i++) { const r2 = weighted(CONFIG.lootRarity); if (RARITY[r2].order > RARITY[r].order) r = r2; }
+  return r;
+}
+function rollWeapon(boost = 0) {
+  const pool = lootWeapons(MATCH ? MATCH.event : null);
+  const w = pick(pool); let r = rollRarity(boost);
+  if (w.cat === 'special' && RARITY[r].order < 2) r = 'rare';
+  if (w.event && RARITY[r].order < 3) r = 'epic';
+  return { kind: 'weapon', wid: w.id, rarity: r, mag: w.mag };
+}
+function rollHeal() { return { kind: 'heal', hid: weighted([['medsmall', 30], ['shieldcell', 30], ['medfull', 12], ['shieldbat', 18], ['stim', 6]]), count: 1 }; }
+function ammoFor(wid) { const w = WEAPONS[wid]; return w.ammo; }
+const AMMO_PACK = { light: 30, medium: 30, heavy: 8, shells: 10, rockets: 3, bolts: 6, cells: 20 };
+const PICKUPS = []; const CHESTS = []; let PICK_ID = 1;
+function spawnPickup(kind, data, pos, toss) {
+  const p = { id: PICK_ID++, kind, data, pos: pos.clone(), vel: toss ? new THREE.Vector3(rand(-3, 3), 5, rand(-3, 3)) : null, mesh: null, alive: true, born: MATCH ? MATCH.time : 0 };
+  if (!toss) p.pos.y = Math.max(p.pos.y, H(p.pos.x, p.pos.z) + 0.35);
+  PICKUPS.push(p); return p;
+}
+function spawnFloorLoot(pos) {
+  const r = Math.random();
+  if (r < 0.55) { const w = rollWeapon(); spawnPickup('weapon', w, pos); const am = ammoFor(w.wid); if (am) spawnPickup('ammo', { type: am, n: AMMO_PACK[am] }, pos.clone().add(new THREE.Vector3(0.8, 0, 0.4))); }
+  else if (r < 0.75) spawnPickup('heal', rollHeal(), pos);
+  else if (r < 0.9) { const t = pick(['light', 'medium', 'heavy', 'shells', 'light', 'medium']); spawnPickup('ammo', { type: t, n: AMMO_PACK[t] }, pos); }
+  else spawnPickup('mats', { mat: pick(['wood', 'stone', 'metal']), n: 30 }, pos);
+}
+function openChest(ch, a) {
+  if (ch.opened) return; ch.opened = true; a.stats.chests++;
+  const base = ch.pos.clone(); base.y += 0.6;
+  const w = rollWeapon(1); spawnPickup('weapon', w, base, true); const am = ammoFor(w.wid); if (am) spawnPickup('ammo', { type: am, n: AMMO_PACK[am] * 1.5 }, base, true);
+  spawnPickup('heal', rollHeal(), base, true); spawnPickup('mats', { mat: 'wood', n: 30 }, base, true);
+  if (Math.random() < 0.4) spawnPickup('heal', rollHeal(), base, true);
+  AUDIO.tone('sfx', { f: 520, fEnd: 1040, dur: 0.4, vol: 0.3, type: 'triangle', pos: ch.pos });
+  FX.burst(base.x, base.y, base.z, 20, { col: 0xffd24a, speed: 3, life: 0.8, size: 0.25, vy: 3 });
+  if (ch.mesh) { ch.mesh.userData.lid.rotation.x = -1.6; ch.mesh.userData.glow.visible = false; }
+}
+function dropAll(a) {
+  const base = a.pos.clone(); base.y += 1;
+  for (const it of a.slots) if (it) spawnPickup(it.kind, Object.assign({}, it), base, true);
+  for (const t in a.ammo) if (a.ammo[t] > 0) spawnPickup('ammo', { type: t, n: Math.min(a.ammo[t], 120) }, base, true);
+  for (const m in a.mats) if (a.mats[m] > 0) spawnPickup('mats', { mat: m, n: Math.min(a.mats[m], 200) }, base, true);
+  a.slots = [null, null, null, null, null];
+  if (a.element) dropArtifact(a);
+}
+// inventory
+function giveItem(a, item) { // returns true if fully taken
+  if (item.kind === 'ammo') { a.ammo[item.type] = Math.min(999, (a.ammo[item.type] || 0) + Math.round(item.n)); return true; }
+  if (item.kind === 'mats') { const room = 999 - a.mats[item.mat]; const n = Math.min(room, item.n); a.mats[item.mat] += n; a.stats.mats += n; item.n -= n; return item.n <= 0; }
+  if (item.kind === 'heal') {
+    const h = HEALS[item.hid];
+    for (const s of a.slots) if (s && s.kind === 'heal' && s.hid === item.hid && s.count < h.stack) { const n = Math.min(h.stack - s.count, item.count); s.count += n; item.count -= n; if (item.count <= 0) return true; }
+    const i = a.slots.indexOf(null); if (i >= 0) { a.slots[i] = Object.assign({}, item); return true; } return false;
+  }
+  if (item.kind === 'weapon') { const i = a.slots.indexOf(null); if (i >= 0) { a.slots[i] = Object.assign({}, item); return true; } return false; }
+  return false;
+}
+function tryPickup(a, p, swap) {
+  if (!p.alive) return false;
+  if (p.kind === 'artifact') return pickupArtifact(a, p);
+  const item = p.kind === 'ammo' ? { kind: 'ammo', type: p.data.type, n: p.data.n } : p.kind === 'mats' ? { kind: 'mats', mat: p.data.mat, n: p.data.n } : Object.assign({}, p.data);
+  if (giveItem(a, item)) { removePickup(p); if (a === PLAYER) { AUDIO.pickup(); } return true; }
+  if (item.kind === 'mats') { p.data.n = item.n; return false; }
+  if (swap && (item.kind === 'weapon' || item.kind === 'heal')) { // swap with held slot
+    const idx = a.mode === 'slot' ? a.sel : a.slots.findIndex(s => s);
+    if (idx >= 0) { const old = a.slots[idx]; a.slots[idx] = item; if (old) spawnPickup(old.kind, old, a.pos.clone().add(new THREE.Vector3(0, 0.5, 0)), true); removePickup(p); if (a === PLAYER) AUDIO.pickup(); a.mode = 'slot'; a.sel = idx; return true; }
+  }
+  return false;
+}
+function removePickup(p) { p.alive = false; if (p.mesh) { scene.remove(p.mesh); p.mesh = null; } const i = PICKUPS.indexOf(p); if (i >= 0) PICKUPS.splice(i, 1); }
+function pickupLabel(p) {
+  if (p.kind === 'weapon') { const w = WEAPONS[p.data.wid]; return `<span style="color:${RARITY[p.data.rarity].color}">${RARITY[p.data.rarity].name} ${esc(w.name)}</span>`; }
+  if (p.kind === 'heal') { const h = HEALS[p.data.hid]; return `${h.icon} ${h.name}${p.data.count > 1 ? ' ×' + p.data.count : ''}`; }
+  if (p.kind === 'ammo') return `${AMMO[p.data.type]} ammo ×${Math.round(p.data.n)}`;
+  if (p.kind === 'mats') return `${p.data.mat[0].toUpperCase() + p.data.mat.slice(1)} ×${p.data.n}`;
+  if (p.kind === 'artifact') { const e = ELEMENTS[p.data.el]; return `<span style="color:#ffe04a">MYTHICAL · ${esc(e.artifact)}</span>`; }
+  return '';
+}
+// visuals (built lazily near the camera)
+const BEAM_GEO = new THREE.CylinderGeometry(0.06, 0.06, 6, 6, 1, true);
+function pickupMesh(p) {
+  const g = new THREE.Group();
+  if (p.kind === 'weapon') {
+    const m = buildWeaponModel(WEAPONS[p.data.wid], p.data.rarity); m.rotation.y = Math.PI / 2; m.scale.setScalar(1.3); g.add(m);
+    const beam = new THREE.Mesh(BEAM_GEO, new THREE.MeshBasicMaterial({ color: RARITY[p.data.rarity].hex, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false })); beam.position.y = 3; g.add(beam);
+  } else if (p.kind === 'heal') { const h = HEALS[p.data.hid]; const col = p.data.hid.startsWith('shield') ? 0x3d8bff : p.data.hid === 'stim' ? 0xb85cff : 0xe8e8e8; g.add(part(geo('healBox', () => new THREE.BoxGeometry(0.4, 0.3, 0.3)), col, { emissive: col, ei: 0.25 })); const c = part(geo('healCross', () => new THREE.BoxGeometry(0.42, 0.08, 0.08)), p.data.hid.startsWith('shield') ? 0xffffff : 0xd83a3a); g.add(c); }
+  else if (p.kind === 'ammo') { const col = { light: 0x9ab4c8, medium: 0x7fd65a, heavy: 0x5a6aff, shells: 0xd83a3a, rockets: 0xff8a3a, bolts: 0xc8a070, cells: 0x3af0ff }[p.data.type]; g.add(part(geo('ammoBox', () => new THREE.BoxGeometry(0.42, 0.24, 0.26)), 0x3a4a3a)); const s = part(geo('ammoStripe', () => new THREE.BoxGeometry(0.43, 0.06, 0.27)), col, { emissive: col, ei: 0.4 }); g.add(s); }
+  else if (p.kind === 'mats') { g.add(part(geo('matCube', () => new THREE.BoxGeometry(0.4, 0.4, 0.4)), MAT_COLORS[p.data.mat], { emissive: MAT_COLORS[p.data.mat], ei: 0.15 })); }
+  else if (p.kind === 'artifact') return artifactMesh(p);
+  g.position.copy(p.pos); scene.add(g); return g;
+}
+function chestMesh(ch) {
+  const g = new THREE.Group();
+  const base = part(geo('chestB', () => { const q = new THREE.BoxGeometry(1.2, 0.6, 0.75); q.translate(0, 0.3, 0); return q; }), ch.gift ? 0xc23a3a : 0x8a5a2a); g.add(base);
+  if (ch.gift) { const rb = part(geo('giftRib', () => { const q = new THREE.BoxGeometry(0.16, 0.62, 0.77); q.translate(0, 0.3, 0); return q; }), 0xffd24a); g.add(rb); }
+  const lid = new THREE.Group(); lid.position.set(0, 0.6, -0.37); g.add(lid);
+  const lm = part(geo('chestL', () => { const q = new THREE.BoxGeometry(1.22, 0.24, 0.77); q.translate(0, 0.12, 0.37); return q; }), ch.gift ? 0xffd24a : 0xd8a83a, { metal: 0.4, rough: 0.4 }); lid.add(lm);
+  const glow = new THREE.Mesh(geo('chestGlow', () => new THREE.SphereGeometry(0.9, 10, 8)), new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.15, blending: THREE.AdditiveBlending, depthWrite: false })); glow.position.y = 0.5; g.add(glow);
+  g.userData = { lid, glow }; if (ch.opened) { lid.rotation.x = -1.6; glow.visible = false; }
+  g.position.copy(ch.pos); g.rotation.y = ch.rot || 0; scene.add(g); return g;
+}
+let _lootTick = 0;
+function updateLootVisuals(dt, t) {
+  _lootTick -= dt; const cam = camera.position;
+  if (_lootTick <= 0) {
+    _lootTick = 0.25;
+    for (const p of PICKUPS) { const near = dist2(p.pos.x, p.pos.z, cam.x, cam.z) < 170 * 170; if (near && !p.mesh) p.mesh = pickupMesh(p); else if (!near && p.mesh) { scene.remove(p.mesh); p.mesh = null; } }
+    for (const c of CHESTS) { const near = dist2(c.pos.x, c.pos.z, cam.x, cam.z) < 170 * 170; if (near && !c.mesh) c.mesh = chestMesh(c); else if (!near && c.mesh) { scene.remove(c.mesh); c.mesh = null; } }
+  }
+  for (const p of PICKUPS) {
+    if (p.vel) { p.vel.y -= 18 * dt; p.pos.addScaledVector(p.vel, dt); const gy = groundAt(p.pos.x, p.pos.z, p.pos.y + 0.5) + 0.35; if (p.pos.y <= gy) { p.pos.y = gy; p.vel = null; } }
+    if (p.mesh && p.kind !== 'artifact') { p.mesh.position.set(p.pos.x, p.pos.y + Math.sin(t * 2 + p.id) * 0.08, p.pos.z); p.mesh.rotation.y = t * 0.8 + p.id; }
+  }
+  for (const c of CHESTS) if (c.mesh && !c.opened) c.mesh.userData.glow.material.opacity = 0.1 + Math.sin(t * 4) * 0.06;
+}
+function clearLoot() { for (const p of [...PICKUPS]) removePickup(p); for (const c of CHESTS) if (c.mesh) scene.remove(c.mesh); CHESTS.length = 0; }
