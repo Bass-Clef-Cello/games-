@@ -7,9 +7,11 @@ A 3D multiplayer battle-royale and open-world game built with Three.js and JavaS
 | File | Contents |
 |---|---|
 | [`MASTER_DESIGN.md`](MASTER_DESIGN.md) | The complete master development spec: the world, movement, weapons, building and destruction, the Vanguard aircraft, 60-player matchmaking and bots, elemental powers, seasonal events and bosses, cosmetics, Credits, the Outbreak and Elemental passes, The Vault, donations, accounts, payments, servers, settings, controllers, and acceptance criteria. |
+| [`outbreak.html`](outbreak.html) | **The game itself.** A single self-contained file (about 7,700 lines, 880 KB). Open it in a modern browser; it loads Three.js 0.170 from jsDelivr, so it needs an internet connection. Progress is saved in the browser's local storage. Online accounts turn on only when `window.OUTBREAK_CONFIG` supplies Supabase keys; none are included. |
 | [`art/character-lineup.webp`](art/character-lineup.webp) | Reference render of the current character roster. |
+| [`art/lobby-screenshot.png`](art/lobby-screenshot.png) | The lobby as it loads today. |
 
-The game's source code is not in this repository yet. The spec describes an existing project, so that code needs to be added here before development can continue.
+The in-game title is currently **OUTBREAK**; the spec names the game **OUTLANDS: BREAKPOINT**.
 
 ## Character roster (reference render)
 

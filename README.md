@@ -45,4 +45,4 @@ node tests/hod-play.js     # plays The House of David
 
 ## Also in this repo
 
-- [`outlands/`](outlands/README.md): design spec and character art for **OUTLANDS: BREAKPOINT**.
+- [`outlands/`](outlands/README.md): the **OUTLANDS: BREAKPOINT** game (`outbreak.html`), its design spec and character art.
