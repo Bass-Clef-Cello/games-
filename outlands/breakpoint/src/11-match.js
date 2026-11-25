@@ -37,9 +37,9 @@ function randomBotCosmetics() {
   const backs = Object.values(COSMETICS).filter(c => c.type === 'back'), gl = Object.values(COSMETICS).filter(c => c.type === 'glider');
   return { skin: pick(skins).id, back: Math.random() < 0.6 ? pick(backs).id : null, glider: pick(gl).id, wrap: null };
 }
-function startMatch(modeId) {
+function startMatch(modeId, opt = {}) {
   endMatchCleanup();
-  const mode = MODES[modeId], ev = mode.training ? eventFor() : eventFor();
+  const mode = opt.build === false && MODES[modeId].build ? Object.assign({}, MODES[modeId], { build: false, sub: MODES[modeId].sub + ' · Zero Build' }) : MODES[modeId], ev = mode.training ? eventFor() : eventFor();
   MATCH = { modeId, mode, event: ev, time: 0, phase: mode.training ? 'live' : 'plane', training: !!mode.training, zone: null, plane: null, bonusXP: 0, quest: null, revealArtifactsUntil: 0, feedLog: [], startedAt: Date.now(), awakened: false, elimOrder: [], killLog: [] };
   Object.assign(MATCH, { teamAliveCount, aliveCount: matchAliveCount, onEliminated, dummyDown });
   resetWorld(); clearLoot(); applyEventLook(ev);

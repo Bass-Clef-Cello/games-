@@ -51,6 +51,7 @@ function buildCharacter(outfit, opt = {}) {
       if (o.topType === 'hoops') for (let i = 0; i < 3; i++) acc(geo('hoop', () => G.box(0.51, 0.07, 0.29)), o.accent, 0, 0.1 + i * 0.17, 0);
       else acc(geo('jstripe', () => G.box(0.08, 0.55, 0.29)), o.accent, 0.12, 0.3, 0);
       acc(geo('vneck', () => G.box(0.14, 0.06, 0.02)), o.accent, 0, 0.55, 0.145); break;
+    case 'stripes': for (const x of [-0.16, -0.05, 0.06, 0.17]) acc(geo('vstripe', () => G.box(0.05, 0.5, 0.3)), o.accent, x, 0.3, 0); acc(geo('vneck', () => G.box(0.14, 0.06, 0.02)), 0x111111, 0, 0.55, 0.145); break;
     case 'tank': acc(geo('trim', () => G.box(0.51, 0.04, 0.29)), o.accent, 0, 0.02, 0); acc(geo('trimN', () => G.box(0.2, 0.04, 0.02)), o.accent, 0, 0.54, 0.145); break;
     case 'hoodie': acc(geo('pocket', () => G.box(0.3, 0.14, 0.02)), o.accent, 0, 0.14, 0.145); acc(geo('hood', () => G.box(0.36, 0.22, 0.12)), o.top, 0, 0.56, -0.17); acc(geo('bolt', () => G.box(0.04, 0.18, 0.01)), o.accent, 0, 0.36, 0.145).rotation.z = 0.5; break;
     case 'tee': acc(geo('graphic', () => G.box(0.22, 0.2, 0.01)), o.accent, 0, 0.34, 0.145); break;
@@ -64,7 +65,7 @@ function buildCharacter(outfit, opt = {}) {
       break;
     case 'mascot': acc(geo('belly', () => G.box(0.4, 0.4, 0.06)), o.accent, 0, 0.26, 0.17); break;
   }
-  if (o.chain) { const c = acc(geo('chain', () => new THREE.TorusGeometry(0.11, 0.015, 4, 12)), o.chain, 0, 0.48, 0.15, { metal: 0.8, rough: 0.25 }); c.rotation.x = 0.2; }
+  if (o.chain) { const c = acc(geo('chain', () => new THREE.TorusGeometry(0.075, 0.018, 5, 14)), o.chain, 0, 0.5, 0.16, { metal: 0.8, rough: 0.25 }); c.rotation.x = 0.2; }
   if (o.mark) acc(geo('emblem', () => G.box(0.1, 0.1, 0.01)), o.mark, 0, 0.4, 0.145, { emissive: o.mark, ei: 0.8 });
   // neck + head
   const neck = new THREE.Group(); neck.position.y = 0.6; torso.add(neck); R.neck = neck;
@@ -80,7 +81,7 @@ function buildCharacter(outfit, opt = {}) {
   if (o.mark) { const m = part(geo('arrow', () => { const g = G.cyl(0, 0.05, 0.1, 3); g.rotateX(Math.PI); return g; }), o.mark, { emissive: o.mark, ei: 1 }); m.position.set(0, 0.29, 0.14); m.rotation.x = -0.5; head.add(m); }
   // arms
   const sleeveCol = sleeveless ? o.skin : o.top;
-  const shortSleeve = ['tee', 'jersey', 'hoops'].includes(o.topType);
+  const shortSleeve = ['tee', 'jersey', 'hoops', 'stripes'].includes(o.topType);
   R.arms = [-1, 1].map(s => {
     const sh = new THREE.Group(); sh.position.set(s * 0.32, 0.52, 0); torso.add(sh);
     const up = part(geo('uarm', () => limbG(0.088, 0.068, 0.3, 0.012, 0.62)), sleeveCol, topMat); sh.add(up);

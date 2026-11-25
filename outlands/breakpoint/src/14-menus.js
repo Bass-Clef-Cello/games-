@@ -3,37 +3,30 @@
 // career, settings. All Credits here are earned in-game.
 // ============================================================================
 const LOBBY = { scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 200), rig: null, mates: [], active: false, spin: 0, preview: null };
-(() => {
-  const s = LOBBY.scene; s.fog = new THREE.Fog(0xbfe0f6, 40, 140);
-  // sky dome with a soft vertical gradient
-  const sg = new THREE.SphereGeometry(160, 24, 12), sc = new Float32Array(sg.attributes.position.count * 3), top = new THREE.Color(0x3f8fe6), hor = new THREE.Color(0xd8eeff), cc = new THREE.Color();
-  for (let i = 0; i < sg.attributes.position.count; i++) { const y = sg.attributes.position.getY(i) / 160; cc.copy(hor).lerp(top, clamp(y * 1.6, 0, 1) ** 0.8); sc.set([cc.r, cc.g, cc.b], i * 3); }
-  sg.setAttribute('color', new THREE.BufferAttribute(sc, 3)); s.add(new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false })));
-  s.add(new THREE.HemisphereLight(0xd8ecff, 0x6a8a48, 1.4)); const d = new THREE.DirectionalLight(0xfff0d2, 2.6); d.position.set(4, 7, 6); d.castShadow = true; d.shadow.mapSize.set(1024, 1024); Object.assign(d.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); s.add(d);
-  const rim = new THREE.DirectionalLight(0x9fd8ff, 1.2); rim.position.set(-5, 3, -5); s.add(rim);
-  // ocean far below
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshPhongMaterial({ color: 0x2a9ad8, shininess: 80, specular: 0x9fd0ff })); sea.rotation.x = -Math.PI / 2; sea.position.y = -14; s.add(sea);
-  // floating island: grassy top, earthy cliff sides tapering to a rocky point
-  ARNG = mulberry32(5);
-  const isl = (r, x, z, y) => {
-    const b = new GeoBuilder();
-    b.add(new THREE.CylinderGeometry(r, r * 0.96, 0.35, 28).translate(0, -0.18, 0), 0x6cbf4a, { grad: [-0.35, 0, 0.85, 1.08] });
-    b.add(new THREE.CylinderGeometry(r * 0.97, r * 0.55, 1.6, 16).translate(0, -1.15, 0), 0x9a7448, { jit: 0.06, grad: [-1.9, -0.35, 0.65, 1] });
-    b.add(new THREE.ConeGeometry(r * 0.55, 2.4, 12).rotateX(Math.PI).translate(0, -3.1, 0), 0x8a857e, { jit: 0.08, flat: true });
-    const m = new THREE.Mesh(b.build(), new THREE.MeshLambertMaterial({ vertexColors: true })); m.position.set(x, y, z); m.receiveShadow = true; m.castShadow = true; s.add(m); return m;
+(() => { // night stage: starry sky, dark blue floor, glowing pedestals
+  const s = LOBBY.scene; s.background = new THREE.Color(0x071430); s.fog = new THREE.Fog(0x071430, 14, 46);
+  const st = new THREE.BufferGeometry(), sp = []; for (let i = 0; i < 700; i++) { const a = Math.random() * 6.28, e = Math.random() * 1.2 + 0.05, r = 90; sp.push(Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r - 20); }
+  st.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); LOBBY.stars = new THREE.Points(st, new THREE.PointsMaterial({ color: 0xbfd8ff, size: 1.6, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.8 })); s.add(LOBBY.stars);
+  s.add(new THREE.HemisphereLight(0x9cc4ff, 0x0a1a40, 1.1));
+  const key = new THREE.DirectionalLight(0xfff0e0, 2.4); key.position.set(3, 7, 6); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); s.add(key);
+  const rim = new THREE.DirectionalLight(0x4f9bff, 2.0); rim.position.set(-4, 3, -5); s.add(rim);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 48), new THREE.MeshLambertMaterial({ color: 0x163a8a })); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.5; floor.receiveShadow = true; s.add(floor);
+  const glowMat = new THREE.MeshBasicMaterial({ color: 0x5ab4ff }), padMat = new THREE.MeshLambertMaterial({ color: 0x2a6ae0 }), topMat = new THREE.MeshLambertMaterial({ color: 0x3a82ff });
+  LOBBY.pads = [];
+  const pad = (r, x, z) => {
+    const g = new THREE.Group(); const base = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.12, 0.5, 48), padMat); base.position.y = -0.25; base.receiveShadow = true; g.add(base);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.98, r * 0.98, 0.04, 48), topMat); top.position.y = 0.01; top.receiveShadow = true; g.add(top);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(r * 0.82, 0.05, 8, 64), glowMat); ring.rotation.x = Math.PI / 2; ring.position.y = 0.04; g.add(ring);
+    const edge = new THREE.Mesh(new THREE.TorusGeometry(r * 1.0, 0.035, 8, 64), glowMat); edge.rotation.x = Math.PI / 2; edge.position.y = 0.02; g.add(edge);
+    const halo = new THREE.Mesh(new THREE.RingGeometry(r * 1.0, r * 1.5, 48), new THREE.MeshBasicMaterial({ color: 0x3a8aff, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false })); halo.rotation.x = -Math.PI / 2; halo.position.y = -0.48; g.add(halo);
+    g.position.set(x, 0, z); s.add(g); LOBBY.pads.push(g); return g;
   };
-  LOBBY.islands = [isl(2.6, 0, 0, 0), isl(1.25, -2.9, -1.6, 0.05), isl(1.25, 2.9, -1.6, 0.05)];
-  const G2 = treeGeos(); const tree = new THREE.Mesh(G2.oak[0], foliageMat({ sway: 0.015 })); tree.position.set(-1.6, -0.05, -1.7); tree.scale.setScalar(0.55); tree.castShadow = true; s.add(tree);
-  for (const [x, z, sc2] of [[1.9, -0.9, 0.35], [2.1, 0.6, 0.22], [-2.1, 0.8, 0.26]]) { const r = new THREE.Mesh(G2.rock[0], new THREE.MeshLambertMaterial({ vertexColors: true })); r.position.set(x, 0, z); r.scale.setScalar(sc2); r.castShadow = true; s.add(r); }
-  const tuft = COVER.tuft(10, 0.36, 0.035, 0.42), flower = COVER.flower(0xff6b8a), fmat = foliageMat({ double: true, sway: 0.22 });
-  for (const [g, n, col] of [[tuft, 70, 0x7ccb52], [flower, 14, 0xffffff]]) { const im = new THREE.InstancedMesh(g, fmat, n); for (let i = 0; i < n; i++) { const a = ARNG() * 6.28, r = 0.9 + ARNG() * 1.6; _gm.compose(_kp.set(Math.cos(a) * r, 0, Math.sin(a) * r), _gq.setFromAxisAngle(_ky, ARNG() * 6), _ks.setScalar(0.8 + ARNG() * 0.6)); im.setMatrixAt(i, _gm); im.setColorAt(i, _gc.set(col).multiplyScalar(0.85 + ARNG() * 0.3)); } s.add(im); }
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.035, 8, 64), new THREE.MeshBasicMaterial({ color: 0xffd24a })); ring.rotation.x = Math.PI / 2; ring.position.y = 0.02; s.add(ring); LOBBY.ring = ring;
-  // drifting clouds around the stage
-  LOBBY.clouds = []; const cg = new GeoBuilder(); for (let i = 0; i < 6; i++) { const g = new THREE.IcosahedronGeometry(0.6 + ARNG() * 0.4, 1); g.translate((i - 2.5) * 0.6, ARNG() * 0.2, ARNG() * 0.3); cg.add(g, 0xffffff, { grad: [-0.4, 0.8, 0.82, 1.05] }); }
-  const cgeo = cg.build(), cmat = new THREE.MeshBasicMaterial({ vertexColors: true });
-  for (let i = 0; i < 9; i++) { const c = new THREE.Mesh(cgeo, cmat); c.position.set(-40 + i * 10 + ARNG() * 4, -2 + ARNG() * 14, -30 - ARNG() * 30); c.scale.setScalar(2 + ARNG() * 3); s.add(c); LOBBY.clouds.push(c); }
-  LOBBY.decor = new THREE.Group(); s.add(LOBBY.decor);
-  LOBBY.cam.position.set(0, 1.4, 7.4); LOBBY.cam.lookAt(0, 1.0, 0);
+  pad(1.7, 0, 0); pad(1.15, -2.9, -1.6); pad(1.15, 2.9, -1.6);
+  // soft spotlight cones from above
+  const coneMat = new THREE.MeshBasicMaterial({ color: 0x6cb8ff, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  for (const [x, z, r] of [[0, 0, 1.9], [-2.9, -1.6, 1.2], [2.9, -1.6, 1.2]]) { const c = new THREE.Mesh(new THREE.ConeGeometry(r, 9, 32, 1, true), coneMat); c.position.set(x, 4.5, z); s.add(c); }
+  LOBBY.decor = new THREE.Group(); s.add(LOBBY.decor); LOBBY.clouds = [];
+  LOBBY.cam.position.set(0, 1.45, 7.4); LOBBY.cam.lookAt(0, 1.0, 0);
 })();
 function lobbySeason() { // seasonal dressing on the lobby islands
   const ev = eventFor(), D = LOBBY.decor; if (ev === LOBBY.ev) return; LOBBY.ev = ev; D.clear();
@@ -48,47 +41,69 @@ function lobbyCharacter(skinId, backId) {
 }
 function lobbyMates(n) {
   for (const m of LOBBY.mates) LOBBY.scene.remove(m.root); LOBBY.mates = [];
-  for (let i = 0; i < n; i++) { const c = randomBotCosmetics(); const r = buildCharacter(outfitFor(c.skin)); r.root.position.set(i ? 2.9 : -2.9, 0.05, -1.6); r.root.scale.setScalar(0.92); r.root.rotation.y = i ? -0.3 : 0.3; LOBBY.scene.add(r.root); LOBBY.mates.push(r); }
+  for (let i = 0; i < n; i++) { const c = randomBotCosmetics(); const r = buildCharacter(outfitFor(c.skin)); r.root.position.set(i ? 2.9 : -2.9, 0.03, -1.6); r.root.scale.setScalar(0.92); r.root.rotation.y = i ? -0.3 : 0.3; LOBBY.scene.add(r.root); LOBBY.mates.push(r); }
 }
 function renderLobby(dt) {
   if (LOBBY.rig) { animateRig(LOBBY.rig, { speed: 0, state: LOBBY.rig.anim.emote ? 'emote' : 'idle' }, dt); LOBBY.rig.root.rotation.y += LOBBY.spin * dt; if (LOBBY.rig.anim.emote && LOBBY.rig.anim.t - LOBBY.rig.anim.emoteT0 > 4) LOBBY.rig.anim.emote = null; }
   for (const m of LOBBY.mates) animateRig(m, { speed: 0, state: 'idle' }, dt);
   LOBBY.cam.aspect = innerWidth / innerHeight; LOBBY.cam.updateProjectionMatrix();
-  const wide = innerWidth > 820, t = ART.uTime.value; LOBBY.cam.position.set((wide ? -0.4 : 0) + Math.sin(t * 0.15) * 0.25, 1.35 + Math.sin(t * 0.21) * 0.08, 7.4); LOBBY.cam.lookAt(wide ? -0.4 : 0, 1.0, 0);
-  for (const c of LOBBY.clouds) { c.position.x += dt * 0.6; if (c.position.x > 50) c.position.x = -50; }
-  LOBBY.islands.forEach((m, i) => { m.position.y = (i ? 0.05 : 0) + Math.sin(t * 0.8 + i) * 0.04; }); if (LOBBY.ring) LOBBY.ring.material.color.setHSL(0.12, 1, 0.55 + Math.sin(t * 2) * 0.08);
+  const wide = innerWidth > 820, t = ART.uTime.value; const ox = wide ? clamp(2.1 * (1366 / innerWidth), 1.2, 2.6) : 0; LOBBY.cam.position.set(ox + Math.sin(t * 0.15) * 0.12, 1.45 + Math.sin(t * 0.21) * 0.05, 8.2); LOBBY.cam.lookAt(ox, 1.05, 0);
+  LOBBY.stars.material.opacity = 0.65 + Math.sin(t * 1.3) * 0.15; LOBBY.pads.forEach((g, i) => { g.children[2].material.color.setHSL(0.58, 1, 0.62 + Math.sin(t * 2 + i) * 0.06); });
+  lobbyOverlays();
   renderer.render(LOBBY.scene, LOBBY.cam);
 }
 let TAB = 'play', MODE_SEL = 'solo';
 const MON = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const TABS = [['play', 'Play'], ['locker', 'Locker'], ['passes', 'Passes'], ['challenges', 'Challenges'], ['shop', 'Shop'], ['vault', 'Vault'], ['career', 'Career'], ['settings', 'Settings']];
+const TABS = [['play', 'Play'], ['locker', 'Locker'], ['passes', 'Pass'], ['challenges', 'Challenges'], ['career', 'Career'], ['vault', 'Vault'], ['shop', 'Shop']];
 function showMenu() {
   $('#hud').classList.add('hidden'); $('#menu').classList.remove('hidden'); closeOverlay(); LOBBY.active = true;
-  lobbySeason(); lobbyCharacter(SAVE.data.equipped.skin, SAVE.data.equipped.back); lobbyMates(MODES[MODE_SEL].team > 1 ? 2 : 0);
-  $('#nav').innerHTML = TABS.map(([id, n]) => `<button class="tab ${TAB === id ? 'on' : ''}" data-tab="${id}">${n}</button>`).join('');
+  lobbySeason(); lobbyCharacter(SAVE.data.equipped.skin, SAVE.data.equipped.back); lobbyMates(Math.min(2, MODES[MODE_SEL].team - 1));
+  document.querySelectorAll('.invite').forEach(x => x.onclick = () => { AUDIO.init(); AUDIO.ui(); MODE_SEL = MODES[MODE_SEL].team > 1 ? 'squads' : x.dataset.inv; lobbyMates(Math.min(2, MODES[MODE_SEL].team - 1)); TAB = 'play'; renderTab(); });
+  $('#nav').innerHTML = TABS.map(([id, n]) => `<button class="tab ${TAB === id ? 'on' : ''} ${id === 'shop' ? 'gold' : ''}" data-tab="${id}">${n}</button>`).join(''); $('#setBtn').onclick = () => { AUDIO.init(); AUDIO.ui(); TAB = 'settings'; showMenu(); }; $('#setBtn').classList.toggle('on', TAB === 'settings'); $('#lobbyUI').classList.toggle('hidden', TAB !== 'play');
   $$('#nav .tab').forEach(b => b.onclick = () => { AUDIO.init(); AUDIO.ui(); TAB = b.dataset.tab; LOBBY.preview = null; showMenu(); });
   updateChips(); renderTab();
 }
-function updateChips() { $('#lvlChip').innerHTML = `Level ${SAVE.level()} <span class="prog" style="width:70px;display:inline-block"><i style="width:${SAVE.levelProgress() * 100}%"></i></span>`; $('#crChip').textContent = `◈ ${SAVE.data.credits.toLocaleString()} Credits`; }
+function updateChips() { $('#lvlChip').innerHTML = `Level ${SAVE.level()} <span class="lvbar"><i style="width:${Math.max(4, SAVE.levelProgress() * 100)}%"></i></span>`; $('#crChip').innerHTML = `<span class="coin"></span>${SAVE.data.credits.toLocaleString()}`; }
 function renderTab() {
   const b = $('#tabBody');
   ({ play: tabPlay, locker: tabLocker, passes: tabPasses, challenges: tabChallenges, shop: tabShop, vault: tabVault, career: tabCareer, settings: () => { b.innerHTML = '<div class="full"><div class="pane" id="setHost"></div></div>'; renderSettings(SET_TAB, $('#setHost')); } })[TAB](b);
 }
 function bannerHTML(id) { const it = COSMETICS[id] || COSMETICS.ban_default; return `<div style="width:54px;height:54px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:28px;background:linear-gradient(135deg,${it.c1},${it.c2})">${it.icon}</div>`; }
+let BUILD_ON = true, PLAY_OPEN = { players: true, modes: false };
+const PLAY_MODES = ['solo', 'duos', 'squads', 'chaos'];
+function playModeId() { return !BUILD_ON && MODE_SEL === 'solo' ? 'zerobuild' : MODE_SEL; }
 function tabPlay(b) {
-  const ev = eventFor(), E = ev ? CONFIG.events[ev] : null, m = MODES[MODE_SEL];
-  b.innerHTML = `<div class="left">
-    <div class="pane"><div class="row">${bannerHTML(SAVE.data.equipped.banner)}<div><div class="head" style="font-size:26px">${esc(SAVE.data.name)}</div><div class="muted">Level ${SAVE.level()} · ${SAVE.data.career.wins} wins · ${SAVE.data.career.elims} eliminations</div></div></div></div>
-    ${E ? `<div class="pane"><div class="head" style="font-size:24px;color:var(--amber)">Live event · ${esc(E.name)}</div><p class="muted" style="margin-top:4px">${ev === 'halloween' ? 'Nightfall Royale: haunted Timberfall, Hollowpoint and Meridian. Defeat the Pumpkin Warden at Haunted Manor for the Spectral Core.' : ev === 'christmas' ? 'Frostfront: snow over Meridian, Verdant Valley, Frostline Station and Northstar Village. Defeat the Frostbound Sentinel for the Aurora Core.' : 'Flags across the Frontier and fireworks over every match.'} Event cosmetics are in the Shop.</p></div>` : `<div class="pane"><div class="head" style="font-size:22px">Season events</div><p class="muted" style="margin-top:4px">${Object.values(CONFIG.events).map(e => `${e.name}: ${MON[e.start[0]]} ${e.start[1]} → ${MON[e.end[0]]} ${e.end[1]} (UTC)`).join('<br>')}</p></div>`}
-    <div class="pane"><div class="head" style="font-size:22px">Daily challenges</div>${SAVE.data.challenges.daily.map(c => `<div style="margin-top:8px"><div class="spread"><span>${c.done ? '✔ ' : ''}${esc(c.text)}</span><span class="muted">◈ ${c.reward}</span></div><div class="prog" style="margin-top:4px"><i style="width:${c.prog / c.goal * 100}%"></i></div></div>`).join('')}</div>
-  </div>
-  <div class="side">
-    <div class="pane"><div class="muted" style="font-weight:600;margin-bottom:8px">SELECT MODE</div><div class="mode">${Object.entries(MODES).map(([id, M]) => `<button class="${MODE_SEL === id ? 'on' : ''}" data-mode="${id}"><b>${M.name}</b><small>${M.sub}</small></button>`).join('')}</div></div>
-    <div class="pane"><div class="notice">${m.training ? 'Practice weapons, building, vehicles and all six elemental powers against target dummies.' : `<b>Offline match:</b> you + ${CONFIG.maxParticipants - 1} bots, every one labelled <span class="botTag">BOT</span>. Bot skill: 30% Really Bad · 30% Bad · 22% OK · 15% Good · 3% Really Good. Online play with real people needs a multiplayer server, which this build does not include.`}</div></div>
-    <button class="btn primary playbtn" id="playBtn">PLAY</button>
+  const m = MODES[MODE_SEL], team = m.team, mates = team > 1 ? team - 1 : 0;
+  const party = [`<div class="pl-row me"><span class="dot on"></span><b>${esc(SAVE.data.name)}</b><span class="muted">you · Level ${SAVE.level()}</span></div>`]
+    .concat(Array.from({ length: mates }, (_, i) => `<div class="pl-row"><span class="dot bot"></span><b>Bot teammate ${i + 1}</b><span class="botTag">BOT</span></div>`));
+  const ch = SAVE.data.challenges.daily;
+  b.innerHTML = `<div class="lb-col">
+    <button class="tut" id="tutBtn"><b>TUTORIAL</b><span>Learn to move, build, loot and fight in the Training Grounds</span></button>
+    <div class="pane pl-pane"><button class="pl-head" id="plToggle"><div><div class="lbl">PLAYERS</div><div class="pl-name">${esc(SAVE.data.name)}</div><div class="muted sm">${team > 1 ? `Party of ${team} · ${mates} bot teammate${mates > 1 ? 's' : ''}` : 'Solo'} · offline</div></div><span class="chev ${PLAY_OPEN.players ? 'up' : ''}"></span></button>
+      ${PLAY_OPEN.players ? `<div class="pl-body"><div class="lbl">PARTY · ${team}</div>${party.join('')}
+        <div class="lbl" style="margin-top:10px">TODAY</div>${ch.map(c => `<div class="pl-row"><span class="dot ${c.done ? 'on' : ''}"></span><span>${esc(c.text)}</span><span class="muted">${Math.min(c.prog, c.goal)}/${c.goal}</span></div>`).join('')}
+        <p class="muted sm" style="margin-top:8px">Friends and invites need online servers, which this offline build doesn't have. Duos and Squads fill your party with bots.</p></div>` : ''}</div>
+    ${PLAY_OPEN.modes ? `<div class="pane mode-pop">${PLAY_MODES.map(id => `<button class="mp ${MODE_SEL === id ? 'on' : ''}" data-mode="${id}"><b>${MODES[id].name}</b><small>${MODES[id].sub}</small></button>`).join('')}</div>` : ''}
+    <div class="mode-row">
+      <button class="pane modecard" id="modeBtn"><div class="lbl">MODE</div><div class="mc-name">${esc(m.name)}</div><div class="muted sm">${esc(m.sub.split(' · ')[0])} · ${BUILD_ON ? 'Build' : 'Zero Build'}</div><span class="chev ${PLAY_OPEN.modes ? '' : 'up'}"></span></button>
+      <div class="pane bz"><button class="${BUILD_ON ? 'on' : ''}" data-bz="1">BUILD</button><button class="${BUILD_ON ? '' : 'on'}" data-bz="0">ZERO BUILD</button></div>
+    </div>
+    <button class="play2" id="playBtn"><b>PLAY</b><small>${esc(m.sub.split(' · ')[0])} · ${BUILD_ON ? 'Build' : 'Zero Build'}</small></button>
   </div>`;
-  $$('[data-mode]').forEach(x => x.onclick = () => { MODE_SEL = x.dataset.mode; AUDIO.ui(); lobbyMates(MODES[MODE_SEL].team > 1 ? 2 : 0); tabPlay(b); });
-  $('#playBtn').onclick = () => { AUDIO.init(); AUDIO.resume(); startMatch(MODE_SEL); };
+  $('#tutBtn').onclick = () => { AUDIO.init(); AUDIO.resume(); startMatch('training'); };
+  $('#plToggle').onclick = () => { PLAY_OPEN.players = !PLAY_OPEN.players; tabPlay(b); };
+  $('#modeBtn').onclick = () => { PLAY_OPEN.modes = !PLAY_OPEN.modes; AUDIO.ui(); tabPlay(b); };
+  $$('[data-mode]').forEach(x => x.onclick = () => { MODE_SEL = x.dataset.mode; PLAY_OPEN.modes = false; AUDIO.ui(); lobbyMates(Math.min(2, MODES[MODE_SEL].team - 1)); tabPlay(b); });
+  $$('[data-bz]').forEach(x => x.onclick = () => { BUILD_ON = x.dataset.bz === '1'; AUDIO.ui(); tabPlay(b); });
+  $('#playBtn').onclick = () => { AUDIO.init(); AUDIO.resume(); startMatch(playModeId(), { build: BUILD_ON }); };
+}
+// name plate over the character and "+" teammate slots over empty side pedestals
+const _np = new THREE.Vector3();
+function lobbyOverlays() {
+  const ui = $('#lobbyUI'); if (!ui || ui.classList.contains('hidden') || !LOBBY.rig) return;
+  const place = (el, x, y, z) => { _np.set(x, y, z).project(LOBBY.cam); el.style.left = ((_np.x + 1) / 2 * innerWidth) + 'px'; el.style.top = ((1 - _np.y) / 2 * innerHeight) + 'px'; };
+  const np = $('#namePlate'); np.textContent = SAVE.data.name.toUpperCase(); place(np, 0, 2.45, 0);
+  const n = LOBBY.mates.length; ['#invL', '#invR'].forEach((id, i) => { const el = $(id); el.classList.toggle('hidden', n > i || TAB !== 'play'); el.querySelector('b').textContent = n === 0 && i === 0 ? 'PLAY DUOS' : 'PLAY SQUADS'; place(el, i ? 2.9 : -2.9, 1.2, -1.6); });
 }
 // Locker
 let LOCK_CAT = 'skin', LOCK_SLOT = 0;
