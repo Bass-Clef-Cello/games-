@@ -6,7 +6,7 @@ function frame() {
   requestAnimationFrame(frame);
   let dt = Math.min(clock.getDelta(), 0.1);
   const cap = SET.data.gfx.fpsCap; if (cap) { _accFrame += dt; if (_accFrame < 1 / cap - 0.002) return; dt = Math.min(_accFrame, 0.05); _accFrame = 0; }
-  INPUT.poll(dt);
+  INPUT.poll(dt); ART.uTime.value += dt;
   if (MATCH && !LOBBY.active) {
     const step = MATCH.paused ? 0 : dt;
     if (!MATCH.paused) {
@@ -15,6 +15,7 @@ function frame() {
     }
     if (!MATCH.paused || MATCH.phase === 'ended') { FX.updateParticles(dt); FX.updateTracers(dt); FX.updateDebris(dt); updateRings(dt); }
     updateCamera(dt); updateDamageNumbers(dt); updateHUD(dt);
+    ART.uCam.value.copy(camera.position); updateSkyArt(dt, camera.position); GROUND.update(camera.position); updatePropWobble(dt); if (!MATCH.paused) GFXQ.watch(dt);
     sun.position.copy(camera.position).addScaledVector(SUN_DIR, 200); sun.target.position.copy(camera.position); sky.position.copy(camera.position);
     renderer.render(scene, camera);
   } else renderLobby(dt);

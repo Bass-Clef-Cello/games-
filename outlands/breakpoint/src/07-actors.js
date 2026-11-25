@@ -109,6 +109,7 @@ function moveActor(a, wish, flags, dt) {
   const g = groundAt(a.pos.x, a.pos.z, a.pos.y + 0.6, _gOut); a.groundRef = _gOut.ref;
   if (a.pos.y <= g + 0.02 && a.vel.y <= 0.5) {
     if (!a.onGround && a.fallVy < -24 && a.state === 'ground' && !swimming && MATCH && !MATCH.training) damageActor(a, (-a.fallVy - 24) * 3.5, null, { kind: 'fall' });
+    if (!a.onGround && a.fallVy < -9 && !swimming) { a.landFx = -a.fallVy; if (a === PLAYER) CAM.dip = Math.min(0.5, -a.fallVy / 60); }
     a.pos.y = g; a.vel.y = 0; a.onGround = true; a.fallVy = 0;
   } else if (a.pos.y > g + 0.25) a.onGround = false;
   if (a.pos.y < g - 0.5) { a.pos.y = g; } // never fall through the world
@@ -205,7 +206,10 @@ function syncModel(a, dt) {
   if (!m.visible) { if (a.gliderMesh) a.gliderMesh.visible = false; return; }
   const cd2 = dist2(a.pos.x, a.pos.z, camera.position.x, camera.position.z); if (a !== PLAYER && cd2 > 190 * 190) { m.visible = false; return; }
   const sh = cd2 < 45 * 45; if (a.castsShadow !== sh) { a.castsShadow = sh; m.traverse(o => { if (o.isMesh) o.castShadow = sh; }); }
-  m.position.copy(a.pos); m.rotation.y = a.yaw + Math.PI;
+  m.position.copy(a.pos);
+  // body turns smoothly toward where the player faces (never snaps), and remembers how fast it is turning
+  a.visYaw = a.visYaw == null ? a.yaw : turnTo(a.visYaw, a.yaw, dt * (a === PLAYER ? 22 : 10)); m.rotation.y = a.visYaw + Math.PI;
+  const dyaw = angDiff(a.prevYaw ?? a.yaw, a.yaw); a.prevYaw = a.yaw; a.turnRate = lerp(a.turnRate || 0, dt > 0 ? dyaw / dt : 0, Math.min(1, dt * 6));
   if (!a.alive) { m.rotation.z = Math.min(1.5, (MATCH.time - a.deathT) * 3); m.position.y -= Math.min(0.6, (MATCH.time - a.deathT) * 0.2); return; }
   m.rotation.z = 0;
   const sp = Math.hypot(a.vel.x, a.vel.z);
@@ -214,21 +218,47 @@ function syncModel(a, dt) {
   const w = heldWeapon(a), it = heldItem(a);
   let aim = null; if (a.state === 'ground' && !a.emote) { if (a.mode === 'element') aim = 'cast'; else if (a.mode === 'tool' || (w && w.cat === 'melee')) aim = a.swinging > 0 ? 'melee' : null; else if (it && it.kind === 'heal' && a.healT > 0) aim = 'heal'; else if (w) aim = 'gun'; }
   if (a.swinging > 0) a.swinging -= dt;
-  animateRig(a.rig, { speed: sp, state: st, crouch: a.crouch && a.state === 'ground', slide: a.slide, aim: aim === null && (a.mode === 'tool') ? null : aim, pitch: a.pitch, kick: a.kick, swing: a.swinging > 0 ? 1 - a.swinging / 0.25 : 0, building: a.mode === 'build' }, dt);
+  if (a.state === 'glide') a.glideT = Math.min(1, (a.glideT || 0) + dt / 0.45); else a.glideT = 0;
+  animateRig(a.rig, { speed: sp, state: st, crouch: a.crouch && a.state === 'ground', slide: a.slide, aim: aim === null && (a.mode === 'tool') ? null : aim, pitch: a.pitch, kick: a.kick, swing: a.swinging > 0 ? 1 - a.swinging / 0.25 : 0, building: a.mode === 'build', vy: a.vel.y, turn: a.turnRate, glideT: a.glideT }, dt);
+  actorFX(a, st, sp, cd2, dt);
   refreshHeldModel(a); a.rig.weapon.visible = !a.emote && a.state === 'ground';
   // glider
-  if (a.state === 'glide') { if (!a.gliderMesh) { a.gliderMesh = buildGlider(COSMETICS[a.glider]); scene.add(a.gliderMesh); } a.gliderMesh.visible = true; a.gliderMesh.position.copy(a.pos); a.gliderMesh.rotation.y = a.yaw; }
-  else if (a.gliderMesh) a.gliderMesh.visible = false;
+  if (a.state === 'glide') { // the glider unfolds with a springy overshoot, banks into turns and flexes in the wind
+    if (!a.gliderMesh) { a.gliderMesh = buildGlider(COSMETICS[a.glider]); scene.add(a.gliderMesh); }
+    const g = a.gliderMesh, e = a.glideT, open = e >= 1 ? 1 : 1 - Math.cos(e * Math.PI * 2.5) * Math.exp(-e * 5); g.visible = true;
+    g.position.copy(a.pos); g.rotation.set(Math.sin(MATCH.time * 2.1) * 0.03, a.visYaw, clamp(-a.turnRate * 0.12, -0.35, 0.35) + Math.sin(MATCH.time * 1.7) * 0.03);
+    g.scale.set(open, 0.3 + 0.7 * Math.min(1, e * 2), open); m.rotation.z = clamp(-a.turnRate * 0.1, -0.3, 0.3);
+    g.children.forEach((c, i) => { if (c.userData.wing) c.rotation.z = c.userData.wing * (0.12 + Math.sin(MATCH.time * 3 + i) * 0.03); });
+  } else if (a.gliderMesh) a.gliderMesh.visible = false;
+  if (a.state === 'fall') m.rotation.z = clamp(-a.turnRate * 0.12, -0.4, 0.4);
+}
+
+// Footstep dust on dry ground, landing puffs, water splashes and wakes
+function dustColor(x, z) { const h = GROUND.habitat(x, z); return h === 1 ? 0xe8d6a8 : h === 4 ? (inZone(ZONES.snow, x, z) > 0.4 ? 0xffffff : inZone(ZONES.sand, x, z) > 0.4 ? 0xe2b880 : 0xb8b0a4) : h === 3 ? 0xc8c0b0 : h === 2 ? 0x9ac46a : 0; }
+function actorFX(a, st, sp, cd2, dt) {
+  if (cd2 > 45 * 45) return; const q = GFXQ.q.particles; const A = a.rig.anim;
+  if ((st === 'run' || st === 'sprint') && sp > 3) {
+    const step = Math.floor((A.phase || 0) / Math.PI); if (step !== a.lastStep) { a.lastStep = step;
+      const c = dustColor(a.pos.x, a.pos.z), side = step % 2 ? 1 : -1, rx = Math.cos(a.yaw) * 0.12 * side, rz = -Math.sin(a.yaw) * 0.12 * side;
+      if (c && (c !== 0x9ac46a || Math.random() < 0.25) && Math.random() < q) FX.burst(a.pos.x + rx, a.pos.y + 0.08, a.pos.z + rz, st === 'sprint' ? 4 : 2, { col: c, speed: 0.9, vy: 0.9, life: 0.55, size: 0.32, grow: 0.9, solid: true, drag: 3 });
+      AUDIO.noise('footsteps', { dur: 0.07, vol: a === PLAYER ? 0.12 : 0.18, f: c === 0xffffff ? 1600 : 900, type: 'bandpass', q: 2, pos: a === PLAYER ? null : a.pos });
+    }
+  }
+  if (a.landFx) { const v = a.landFx; a.landFx = 0; const c = dustColor(a.pos.x, a.pos.z) || 0xd8d0c0; for (let i = 0; i < Math.round(14 * q); i++) { const ang = i / 14 * 6.28; FX.emit(a.pos.x, a.pos.y + 0.1, a.pos.z, { col: c, vx: Math.cos(ang) * v * 0.35, vz: Math.sin(ang) * v * 0.35, vy: 0.6, speed: 0.4, life: 0.7, size: 0.45, grow: 1.2, solid: true, drag: 4 }); } }
+  if (a.swim !== a.wasSwim) { if (a.swim) { FX.burst(a.pos.x, WORLD.water + 0.2, a.pos.z, Math.round(24 * q), { col: 0xe8fbff, speed: 3, vy: 5, life: 0.8, size: 0.35, grav: 14, solid: true }); AUDIO.noise('sfx', { dur: 0.4, vol: 0.3, f: 1200, fEnd: 300, pos: a === PLAYER ? null : a.pos }); } a.wasSwim = a.swim; }
+  if (a.swim && sp > 1 && Math.random() < 0.5 * q) FX.emit(a.pos.x - a.vel.x * 0.1, WORLD.water + 0.08, a.pos.z - a.vel.z * 0.1, { col: 0xf4feff, speed: 0.4, vy: 0.2, life: 1.1, size: 0.5, grow: 0.8, solid: true, flat: true });
+  if (a.vehicle && Math.abs(a.vehicle.speed) > 8 && Math.random() < 0.6 * q) { const v = a.vehicle, c = v.T.boat ? 0xf4feff : dustColor(v.pos.x, v.pos.z); if (c) FX.emit(v.pos.x + Math.sin(v.yaw) * v.T.size[2] * 0.5, (v.T.boat ? WORLD.water : v.pos.y) + 0.2, v.pos.z + Math.cos(v.yaw) * v.T.size[2] * 0.5, { col: c, speed: 0.8, vy: 1.2, life: 0.8, size: 0.7, grow: 1.5, solid: true, drag: 2 }); }
 }
 
 // ---------------------------------------------------------------------------
 // Camera
 // ---------------------------------------------------------------------------
-const CAM = { shake: 0, recoilP: 0, recoilY: 0, dist: 3.6, fov: 75, specTarget: null, orbit: 0 };
+const CAM = { shake: 0, recoilP: 0, recoilY: 0, dist: 3.6, fov: 75, specTarget: null, orbit: 0, dip: 0, dipCur: 0, piv: new THREE.Vector3(), pivOK: false, crY: 1.7 };
 function addShake(n) { if (SET.data.acc.shake) CAM.shake = Math.min(1, CAM.shake + n); }
 function addRecoil(w) { const k = { ar: 0.012, smg: 0.008, shotgun: 0.05, sniper: 0.06, pistol: 0.018, special: 0.03 }[w.cat] || 0.01; PLAYER.pitch += k * (PLAYER.ads ? 0.6 : 1); PLAYER.yaw += rand(-k, k) * 0.4; }
 const _cp = new THREE.Vector3(), _cd = new THREE.Vector3();
 function updateCamera(dt) {
+  if (window.__CAMO) { camera.position.copy(window.__CAMO.p); camera.lookAt(window.__CAMO.l); return; } // fixed shot for screenshots/tests
   const g = SET.data.game; let a = PLAYER;
   if ((!a || !a.alive) && CAM.specTarget && CAM.specTarget.alive) a = CAM.specTarget;
   if (!a) return;
@@ -243,17 +273,26 @@ function updateCamera(dt) {
   const ads = a === PLAYER && a.ads, w = heldWeapon(a);
   const scoped = ads && w && w.scope;
   const veh = a.vehicle;
-  const tgtDist = veh ? 8.5 : a.state === 'glide' || a.state === 'fall' ? 6 : ads ? 1.7 : a.mode === 'build' ? 4.2 : 3.6;
-  CAM.dist = lerp(CAM.dist, tgtDist, Math.min(1, dt * 10));
+  const tgtDist = veh ? 8.5 : a.state === 'glide' ? 7.5 : a.state === 'fall' ? 6.5 : ads ? 1.7 : a.mode === 'build' ? 4.2 : a.emote ? 4.6 : a.swim ? 4.2 : 3.6;
+  CAM.dist = lerp(CAM.dist, tgtDist, Math.min(1, dt * (CAM.dist < tgtDist ? 3 : 10))); // pulls back gently, closes in quickly
   const fovT = scoped ? g.fov / (w.scopeZoom || 4) : ads ? g.fov * 0.78 : a.sprinting ? g.fov * 1.06 : g.fov;
   CAM.fov = lerp(CAM.fov, fovT, Math.min(1, dt * 12)); camera.fov = CAM.fov; camera.updateProjectionMatrix();
   $('#scope').classList.toggle('hidden', !scoped || CAM.fov > g.fov * 0.6);
   const yaw = a.yaw, pitch = a.pitch, right = veh ? 0 : ads ? 0.62 : 0.75;
-  const pivot = _cp.set(a.pos.x, a.pos.y + (a.crouch ? 1.25 : a.state === 'downed' ? 0.9 : veh ? 2.2 : 1.7), a.pos.z);
+  // eye height eases between standing, crouching and sliding; landings dip the camera a touch
+  CAM.crY = lerp(CAM.crY, a.crouch || a.slide ? 1.2 : a.state === 'downed' ? 0.9 : veh ? 2.2 : a.state === 'glide' ? 2.2 : 1.7, Math.min(1, dt * 10));
+  CAM.dipCur = lerp(CAM.dipCur, CAM.dip, Math.min(1, dt * 18)); CAM.dip = Math.max(0, CAM.dip - dt * 1.6);
+  const tgt = _ao.set(a.pos.x, a.pos.y + CAM.crY - CAM.dipCur, a.pos.z);
+  // follow with a short spring so bumps, steps and network-style jitter never shake the view
+  if (!CAM.pivOK || CAM.piv.distanceTo(tgt) > 6) { CAM.piv.copy(tgt); CAM.pivOK = true; }
+  else { const kxz = 1 - Math.exp(-dt * 28), ky = 1 - Math.exp(-dt * (a.onGround ? 16 : 30)); CAM.piv.x += (tgt.x - CAM.piv.x) * kxz; CAM.piv.z += (tgt.z - CAM.piv.z) * kxz; CAM.piv.y += (tgt.y - CAM.piv.y) * ky; }
+  const pivot = _cp.copy(CAM.piv);
   pivot.x += Math.cos(yaw) * right; pivot.z -= Math.sin(yaw) * right;
   const back = _cd.set(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch) + 0.08, Math.cos(yaw) * Math.cos(pitch)).normalize();
-  let dist = CAM.dist; const hit = raycastWorld(pivot, back, dist + 0.3, { coarse: true, skip: c => c.ref && c.ref.mat === 'glass' }); if (hit) dist = Math.max(0.4, hit.t - 0.3);
+  let dist = CAM.dist; const hit = raycastWorld(pivot, back, dist + 0.3, { coarse: true, skip: c => c.ref && (c.ref.mat === 'glass' || c.ref === a.vehicle) }); if (hit) dist = Math.max(0.4, hit.t - 0.3);
+  CAM.hitDist = CAM.hitDist == null ? dist : dist < CAM.hitDist ? dist : lerp(CAM.hitDist, dist, Math.min(1, dt * 6)); dist = CAM.hitDist; // snap in when blocked, ease back out
   camera.position.copy(pivot).addScaledVector(back, dist);
+  const floorY = H(camera.position.x, camera.position.z) + 0.4; if (camera.position.y < floorY) camera.position.y = floorY; // never under the terrain
   camera.rotation.set(pitch, yaw, 0);
   if (CAM.shake > 0) { const s = CAM.shake * 0.25; camera.position.x += rand(-s, s); camera.position.y += rand(-s, s); CAM.shake = Math.max(0, CAM.shake - dt * 2.5); }
   AUDIO.listener.copy(a.pos);

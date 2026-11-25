@@ -4,19 +4,22 @@
 // end-of-match results and progression.
 // ============================================================================
 let MATCH = null;
-const STORM_MESH = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 700, 72, 1, true), new THREE.MeshBasicMaterial({ color: 0x9a3dff, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false, fog: false }));
+const _stormC = new THREE.Color(0x5a2a8a);
+const STORM_MESH = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 700, 96, 1, true), stormMaterial());
 STORM_MESH.visible = false; scene.add(STORM_MESH);
 const NEXT_RING = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 700, 72, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false, fog: false }));
 NEXT_RING.visible = false; scene.add(NEXT_RING);
 // The Vanguard — an original transport aircraft with a rear cargo ramp
 function buildVanguard() {
-  const g = new THREE.Group(), body = 0x5a6670, acc = 0xffb020;
+  const g = new THREE.Group(), body = 0xe9eef3, acc = 0xffb020, blue = 0x2f86ff;
   const fus = part(new THREE.CylinderGeometry(3.2, 3.2, 26, 16), body, { metal: 0.4, rough: 0.5 }); fus.rotation.x = Math.PI / 2; g.add(fus);
   const nose = part(new THREE.SphereGeometry(3.2, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), body); nose.rotation.x = Math.PI / 2; nose.position.z = -13; g.add(nose);
-  const cockpit = part(new THREE.BoxGeometry(3.4, 1.2, 2.2), 0x1a2a3a, { metal: 0.5, rough: 0.1 }); cockpit.position.set(0, 1.8, -13.5); g.add(cockpit);
-  const wing = part(new THREE.BoxGeometry(38, 0.6, 6), body); wing.position.set(0, 2.6, -2); g.add(wing);
+  const cockpit = part(new THREE.BoxGeometry(3.4, 1.2, 2.2), 0x1a3a5a, { metal: 0.5, rough: 0.1 }); cockpit.position.set(0, 1.8, -13.5); g.add(cockpit);
+  for (const s of [-1, 1]) { for (let i = 0; i < 7; i++) { const w = part(geo('vwin', () => new THREE.BoxGeometry(0.1, 0.55, 0.8)), 0x1a3a5a, { metal: 0.5, rough: 0.1 }); w.position.set(s * 3.17, 1.2, -8 + i * 2.4); g.add(w); } const band = part(geo('vband', () => new THREE.BoxGeometry(0.08, 0.35, 24)), blue); band.position.set(s * 3.18, 0.3, 0); g.add(band); }
+  const wing = part(new THREE.BoxGeometry(38, 0.6, 6), 0xd8dfe6); wing.position.set(0, 2.6, -2); g.add(wing);
+  for (const s of [-1, 1]) { const tip = part(geo('wtip', () => new THREE.BoxGeometry(2, 0.62, 6.02)), acc); tip.position.set(s * 18, 2.6, -2); g.add(tip); }
   for (const s of [-1, 1]) { const eng = part(new THREE.CylinderGeometry(1.1, 1.3, 4.5, 12), 0x3a424a, { metal: 0.6 }); eng.rotation.x = Math.PI / 2; eng.position.set(s * 9, 1.3, -3.2); g.add(eng); const prop = part(new THREE.BoxGeometry(5, 0.3, 0.2), 0x222222); prop.position.set(s * 9, 1.3, -5.6); g.add(prop); g.userData['prop' + s] = prop; }
-  const tail = part(new THREE.BoxGeometry(0.5, 7, 4), body); tail.position.set(0, 5, 11); g.add(tail);
+  const tail = part(new THREE.BoxGeometry(0.5, 7, 4), blue); tail.position.set(0, 5, 11); g.add(tail);
   const stab = part(new THREE.BoxGeometry(14, 0.4, 3), body); stab.position.set(0, 7.5, 11.5); g.add(stab);
   const stripe = part(new THREE.BoxGeometry(6.5, 0.4, 20), acc, { emissive: acc, ei: 0.3 }); stripe.position.set(0, 3.1, 0); g.add(stripe);
   const rampPivot = new THREE.Group(); rampPivot.position.set(0, -2.4, 13); g.add(rampPivot);
@@ -46,7 +49,7 @@ function startMatch(modeId) {
   // vehicles
   const landTypes = ['sedan', 'sports', 'truck', 'armored', 'moto', 'dirtbike', 'atv', 'hover'];
   WORLD.vehicleSpots.forEach(([x, z], i) => spawnVehicle(landTypes[i % landTypes.length], x, z));
-  for (const [x, z] of [[-330, 190], [-445, 110], [455, 50], [375, 290]]) if (H(x, z) < WORLD.water - 1) spawnVehicle(Math.random() < 0.5 ? 'speedboat' : 'motorboat', x, z);
+  for (const [x, z] of [[-330, 190], [-445, 110], [455, 50], [375, 290], ...WORLD.boatSpots]) if (H(x, z) < WORLD.water - 1) spawnVehicle(Math.random() < 0.5 ? 'speedboat' : 'motorboat', x, z);
   spawnWildlife(); spawnNPCs(ev);
   // the human player
   PLAYER = createActor({ name: SAVE.data.name, team: 0, skinId: SAVE.data.equipped.skin });
@@ -86,7 +89,7 @@ function startTraining() {
   list.forEach((w, i) => { const x = s.x - 21 + (i % cols) * 6, z = s.z - 18 + Math.floor(i / cols) * 3.2; spawnPickup('weapon', { kind: 'weapon', wid: w.id, rarity: w.event ? 'legendary' : 'epic', mag: w.mag }, new THREE.Vector3(x, groundAt(x, z, 999) + 0.4, z)); });
   for (const h of Object.keys(HEALS)) spawnPickup('heal', { kind: 'heal', hid: h, count: HEALS[h].stack }, new THREE.Vector3(s.x + 26, groundAt(s.x + 26, s.z, 999) + 0.4, s.z - 10 + Object.keys(HEALS).indexOf(h) * 3));
   // target dummies
-  for (let i = 0; i < 5; i++) { const d = createActor({ name: 'Target Dummy ' + (i + 1), team: 500 + i, skinId: 'recruit', dummy: true }); scene.remove(d.model); d.rig = buildCharacter(O(0xd8c8a0, 0xd8a83a, 'armor', 0xd83a3a, 0x8a6a3a, 'pants', 0x5a3a22, 'boot', 0x5a3a22, 'bald')); d.model = d.rig.root; scene.add(d.model); const x = s.x - 16 + i * 8, z = s.z + 16; d.pos.set(x, groundAt(x, z, 999), z); d.yaw = 0; d.state = 'ground'; d.hp = MATCH.dummyHp; d.shield = MATCH.dummyShield; }
+  for (let i = 0; i < 5; i++) { const d = createActor({ name: 'Target Dummy ' + (i + 1), team: 500 + i, skinId: 'recruit', dummy: true }); scene.remove(d.model); d.rig = buildCharacter(O(0xd8c8a0, 0xd8a83a, 'armor', 0xd83a3a, 0x8a6a3a, 'pants', 0x5a3a22, 'boot', 0x5a3a22, 'bald')); d.model = d.rig.root; scene.add(d.model); const x = s.x - 16 + i * 8, z = s.z + 16; d.pos.set(x, groundAt(x, z, 999), z); d.yaw = 0; d.state = 'ground'; d.onGround = true; d.hp = MATCH.dummyHp; d.shield = MATCH.dummyShield; }
   spawnVehicle('sports', s.x + 30, s.z + 25); spawnVehicle('truck', s.x + 36, s.z + 25);
   enterHUD(); $('#trainPanel').classList.remove('hidden'); renderTrainPanel();
   announce('TRAINING GROUNDS', 'Grand Stadium · nothing here counts toward progression', 3);
@@ -111,7 +114,7 @@ function skydive(a, wish, dt, deploy) {
   a.pos.addScaledVector(a.vel, dt);
   const r = Math.hypot(a.pos.x, a.pos.z); if (r > 600) { a.pos.x *= 600 / r; a.pos.z *= 600 / r; }
   const g2 = groundAt(a.pos.x, a.pos.z, a.pos.y + 1);
-  if (a.pos.y <= g2) { a.pos.y = g2; a.state = 'ground'; a.landedAt = MATCH.time; a.vel.set(0, 0, 0); a.onGround = true; a.fallVy = 0; if (a === PLAYER) { AUDIO.noise('sfx', { dur: 0.2, vol: 0.3, f: 300 }); a.pitch = 0; } }
+  if (a.pos.y <= g2) { a.pos.y = g2; a.state = 'ground'; a.landedAt = MATCH.time; a.landFx = 7; if (a === PLAYER) CAM.dip = 0.25; a.vel.set(0, 0, 0); a.onGround = true; a.fallVy = 0; if (a === PLAYER) { AUDIO.noise('sfx', { dur: 0.2, vol: 0.3, f: 300 }); a.pitch = 0; } }
 }
 function updatePlane(dt) {
   const v = MATCH.plane; if (!v || !VANGUARD.visible) return;
@@ -152,6 +155,12 @@ function updateZone(dt) {
   STORM_MESH.visible = true; STORM_MESH.position.set(z.cur.x, 200, z.cur.z); STORM_MESH.scale.set(z.cur.r, 1, z.cur.r);
   NEXT_RING.visible = !!z.next && z.state !== 'final'; if (z.next) { NEXT_RING.position.set(z.next.x, 200, z.next.z); NEXT_RING.scale.set(z.next.r + 0.01, 1, z.next.r + 0.01); }
   $('#vignette').style.opacity = PLAYER && PLAYER.inStorm && PLAYER.alive ? 1 : 0;
+  // inside the storm the air turns violet and fills with drifting energy; lightning flashes on the wall
+  const inS = PLAYER && PLAYER.inStorm && PLAYER.alive ? 1 : 0; MATCH.stormK = lerp(MATCH.stormK || 0, inS, Math.min(1, dt * 1.5));
+  if (MATCH.stormK > 0.01 && WORLD.baseFog && SKY.t <= 0) { scene.fog.color.copy(WORLD.baseFog).lerp(_stormC, MATCH.stormK * 0.75); scene.fog.near = lerp(GFXQ.q.viewDist * 0.3, 15, MATCH.stormK); scene.fog.far = lerp(GFXQ.q.viewDist, 140, MATCH.stormK); }
+  else if (WORLD.baseFog && SKY.t <= 0) { scene.fog.near = GFXQ.q.viewDist * 0.3; scene.fog.far = GFXQ.q.viewDist; }
+  if (inS && Math.random() < 0.7 * GFXQ.q.particles) { const c = camera.position; FX.emit(c.x + rand(-14, 14), c.y + rand(-3, 6), c.z + rand(-14, 14), { col: pick([0xb06bff, 0x7a3dff, 0xe0b0ff]), speed: 1.5, vy: -1, life: 1.6, size: 0.35 }); }
+  const u = STORM_MESH.material.uniforms; u.uFlash.value = Math.max(0, u.uFlash.value - dt * 3); if (Math.random() < dt * 0.25) { u.uFlash.value = 1; if (inS) AUDIO.noise('ambient', { dur: 1.2, vol: 0.35, f: 200, fEnd: 50 }); }
 }
 
 // ---------------------------------------------------------------------------
@@ -316,7 +325,7 @@ function updateMatch(dt) {
   }
   updateProjectiles(dt); updateAbilities(dt); updateSupers(dt); updateZone(dt);
   BUILD.update(dt); updateVehicles(dt); updateWildlife(dt); updateNPCs(dt); updateDrops(dt); updateDoors(dt); updatePings(dt);
-  updateLootVisuals(dt, MATCH.time); cullEnvironment(dt); updateArtifacts(dt, MATCH.time); updateEventFX(dt);
+  updateLootVisuals(dt, MATCH.time); cullEnvironment(dt); updateCollapses(dt); updateArtifacts(dt, MATCH.time); updateEventFX(dt);
   // prop wobble when harvested
 }
 // expose helpers used by other modules

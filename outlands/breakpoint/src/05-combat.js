@@ -27,7 +27,7 @@ const FX = {};
     const sp = o.speed ?? 4;
     s.p.push({ x, y, z, vx: (o.vx ?? 0) + rand(-sp, sp), vy: (o.vy ?? 0) + rand(-sp, sp) * (o.flat ? 0.2 : 1), vz: (o.vz ?? 0) + rand(-sp, sp), life: o.life ?? 0.6, max: o.life ?? 0.6, size: o.size ?? 0.4, grow: o.grow ?? 0, r: c.r, gg: c.g, b: c.b, grav: o.grav ?? 0, drag: o.drag ?? 1.5 });
   };
-  FX.burst = (x, y, z, n, o) => { const q = SET.data.gfx.effects === 'low' ? 0.4 : SET.data.gfx.effects === 'medium' ? 0.7 : 1; for (let i = 0; i < Math.ceil(n * q); i++) FX.emit(x, y, z, o); };
+  FX.burst = (x, y, z, n, o) => { const q = GFXQ.q.particles; for (let i = 0; i < Math.ceil(n * q); i++) FX.emit(x, y, z, o); };
   FX.updateParticles = (dt) => {
     for (const s of sys) {
       let w = 0;
@@ -335,21 +335,35 @@ function damageRef(ref, dmg, src, harvest, at) {
   }
   if (pos) FX.burst(pos.x, pos.y, pos.z, 5, { col: MAT_COLORS[ref.mat] || 0xaaaaaa, speed: 3, life: 0.5, size: 0.3, solid: true, grav: 10 });
   if (ref.prop) { if (ref.hp <= 0) destroyProp(ref, src); else wobbleProp(ref); return; }
-  if (ref.mesh && !ref.door) { const r = ref.hp / ref.maxHp; const base = ref.hex ?? MAT_COLORS[ref.mat]; ref.mesh.material = getMat(new THREE.Color(base).multiplyScalar(r > 0.6 ? 1 : r > 0.3 ? 0.78 : 0.58).getHex(), { rough: ref.mat === 'metal' ? 0.5 : 0.85, metal: ref.mat === 'metal' ? 0.4 : 0, opacity: ref.mat === 'glass' ? 0.45 : ref.ghost ? 0.5 : 1 }); }
+  if (ref.mesh && !ref.door) { const r = ref.hp / ref.maxHp; const base = ref.hex ?? MAT_COLORS[ref.mat]; ref.mesh.material = surfaceMat(new THREE.Color(base).multiplyScalar(r > 0.6 ? 1 : r > 0.3 ? 0.8 : 0.62).getHex(), ref.surf || SURF_OF[ref.mat] || 'plain'); if (ref.building) { ref.hitT = 0.15; } }
   if (ref.hp <= 0) destroyPiece(ref, src);
 }
 function pos0(r) { return !!r.pos; }
-function wobbleProp(p) { p.wob = 0.25; }
+function wobbleProp(p) { p.wob = 0.35; WOBBLE.add(p); }
 function destroyProp(p, src) {
   p.alive = false; removeCollider(p.collider); hideProp(p);
   FX.debris(p.x, p.y + 2, p.z, PROP_KINDS[p.kind].rock ? 0x8a8a84 : 0x6a4a2a, 10, 0.5); AUDIO.break(p.mat, p.pos);
   if (src) src.stats.destroyed++;
 }
+const COLLAPSING = [];
+function finishCollapse(c, i) { const o = c.o; (o.parent || scene).remove(o); o.rotation.copy(c.r0); o.position.y = c.y0; o.scale.copy(c.s0); if (o.isMesh && o.parent !== null) { } if (o.isMesh) { o.matrixAutoUpdate = false; o.updateMatrix(); } if (c.deco) { WORLD.dynRoot.remove(c.deco); c.deco.position.copy(c.dp); c.deco.rotation.copy(c.dr); } COLLAPSING.splice(i, 1); }
+function updateCollapses(dt) {
+  for (let i = COLLAPSING.length - 1; i >= 0; i--) {
+    const c = COLLAPSING[i]; c.t += dt; const f = c.t / 0.55, o = c.o;
+    if (!o.matrixAutoUpdate) o.matrixAutoUpdate = true;
+    o.rotation[c.ax] = c.dir * f * f * 0.9; o.position.y = c.y0 - f * f * 2.2; o.scale.set(c.s0.x * (1 - f * 0.35), c.s0.y * (1 - f * 0.5), c.s0.z * (1 - f * 0.35));
+    if (c.deco) { c.deco.position.y -= dt * f * 6; c.deco.rotation[c.ax] += dt * c.dir * 1.5; }
+    if (f >= 1) finishCollapse(c, i);
+  }
+}
 function destroyPiece(p, src, silent) {
   if (!p.alive) return; p.alive = false; removeCollider(p.collider);
   const pos = p.mesh ? p.mesh.getWorldPosition(new THREE.Vector3()) : p.pos;
-  if (p.pivot) WORLD.dynRoot.remove(p.pivot); else if (p.mesh) (p.mesh.parent || scene).remove(p.mesh);
-  if (p.deco) WORLD.dynRoot.remove(p.deco);
+  // the solid part is gone at once (gameplay); the model tips, sinks and crumbles for a moment
+  const vis = p.pivot || p.mesh;
+  if (vis && !silent && vis.parent) COLLAPSING.push({ o: vis, t: 0, ax: Math.random() < 0.5 ? 'x' : 'z', dir: Math.random() < 0.5 ? -1 : 1, y0: vis.position.y, s0: vis.scale.clone(), r0: vis.rotation.clone(), deco: p.deco || null, dp: p.deco ? p.deco.position.clone() : null, dr: p.deco ? p.deco.rotation.clone() : null });
+  else if (vis) (vis.parent || scene).remove(vis);
+  if (p.deco && (silent || !vis)) WORLD.dynRoot.remove(p.deco);
   WORLD.pieces.delete(p.id);
   if (!silent) {
     const col = p.hex ?? MAT_COLORS[p.mat];

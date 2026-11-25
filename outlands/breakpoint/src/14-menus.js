@@ -4,15 +4,43 @@
 // ============================================================================
 const LOBBY = { scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 200), rig: null, mates: [], active: false, spin: 0, preview: null };
 (() => {
-  const s = LOBBY.scene; s.background = new THREE.Color(0x0c141c); s.fog = new THREE.Fog(0x0c141c, 12, 40);
-  s.add(new THREE.HemisphereLight(0xcfe6ff, 0x1a2430, 1.1)); const d = new THREE.DirectionalLight(0xffe8c8, 2.2); d.position.set(3, 6, 5); d.castShadow = true; s.add(d);
-  const rim = new THREE.DirectionalLight(0x2ee6c5, 1.4); rim.position.set(-4, 3, -4); s.add(rim);
-  const plat = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.8, 0.3, 40), new THREE.MeshStandardMaterial({ color: 0x1a2632, roughness: 0.5, metalness: 0.3 })); plat.position.y = -0.15; plat.receiveShadow = true; s.add(plat);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.03, 8, 64), new THREE.MeshBasicMaterial({ color: 0xffb020 })); ring.rotation.x = Math.PI / 2; s.add(ring);
-  for (const x of [-2.6, 2.6]) { const p = plat.clone(); p.scale.setScalar(0.7); p.position.set(x, -0.15, -1.4); s.add(p); }
-  for (let i = 0; i < 40; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.06, rand(1, 6), 0.06), new THREE.MeshBasicMaterial({ color: pick([0x2ee6c5, 0xffb020, 0x24384a]) })); m.position.set(rand(-14, 14), rand(0, 4), rand(-14, -6)); s.add(m); }
-  LOBBY.cam.position.set(0, 1.3, 5.2); LOBBY.cam.lookAt(0, 0.95, 0);
+  const s = LOBBY.scene; s.fog = new THREE.Fog(0xbfe0f6, 40, 140);
+  // sky dome with a soft vertical gradient
+  const sg = new THREE.SphereGeometry(160, 24, 12), sc = new Float32Array(sg.attributes.position.count * 3), top = new THREE.Color(0x3f8fe6), hor = new THREE.Color(0xd8eeff), cc = new THREE.Color();
+  for (let i = 0; i < sg.attributes.position.count; i++) { const y = sg.attributes.position.getY(i) / 160; cc.copy(hor).lerp(top, clamp(y * 1.6, 0, 1) ** 0.8); sc.set([cc.r, cc.g, cc.b], i * 3); }
+  sg.setAttribute('color', new THREE.BufferAttribute(sc, 3)); s.add(new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false })));
+  s.add(new THREE.HemisphereLight(0xd8ecff, 0x6a8a48, 1.4)); const d = new THREE.DirectionalLight(0xfff0d2, 2.6); d.position.set(4, 7, 6); d.castShadow = true; d.shadow.mapSize.set(1024, 1024); Object.assign(d.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); s.add(d);
+  const rim = new THREE.DirectionalLight(0x9fd8ff, 1.2); rim.position.set(-5, 3, -5); s.add(rim);
+  // ocean far below
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshPhongMaterial({ color: 0x2a9ad8, shininess: 80, specular: 0x9fd0ff })); sea.rotation.x = -Math.PI / 2; sea.position.y = -14; s.add(sea);
+  // floating island: grassy top, earthy cliff sides tapering to a rocky point
+  ARNG = mulberry32(5);
+  const isl = (r, x, z, y) => {
+    const b = new GeoBuilder();
+    b.add(new THREE.CylinderGeometry(r, r * 0.96, 0.35, 28).translate(0, -0.18, 0), 0x6cbf4a, { grad: [-0.35, 0, 0.85, 1.08] });
+    b.add(new THREE.CylinderGeometry(r * 0.97, r * 0.55, 1.6, 16).translate(0, -1.15, 0), 0x9a7448, { jit: 0.06, grad: [-1.9, -0.35, 0.65, 1] });
+    b.add(new THREE.ConeGeometry(r * 0.55, 2.4, 12).rotateX(Math.PI).translate(0, -3.1, 0), 0x8a857e, { jit: 0.08, flat: true });
+    const m = new THREE.Mesh(b.build(), new THREE.MeshLambertMaterial({ vertexColors: true })); m.position.set(x, y, z); m.receiveShadow = true; m.castShadow = true; s.add(m); return m;
+  };
+  LOBBY.islands = [isl(2.6, 0, 0, 0), isl(1.25, -2.9, -1.6, 0.05), isl(1.25, 2.9, -1.6, 0.05)];
+  const G2 = treeGeos(); const tree = new THREE.Mesh(G2.oak[0], foliageMat({ sway: 0.015 })); tree.position.set(-1.6, -0.05, -1.7); tree.scale.setScalar(0.55); tree.castShadow = true; s.add(tree);
+  for (const [x, z, sc2] of [[1.9, -0.9, 0.35], [2.1, 0.6, 0.22], [-2.1, 0.8, 0.26]]) { const r = new THREE.Mesh(G2.rock[0], new THREE.MeshLambertMaterial({ vertexColors: true })); r.position.set(x, 0, z); r.scale.setScalar(sc2); r.castShadow = true; s.add(r); }
+  const tuft = COVER.tuft(10, 0.36, 0.035, 0.42), flower = COVER.flower(0xff6b8a), fmat = foliageMat({ double: true, sway: 0.22 });
+  for (const [g, n, col] of [[tuft, 70, 0x7ccb52], [flower, 14, 0xffffff]]) { const im = new THREE.InstancedMesh(g, fmat, n); for (let i = 0; i < n; i++) { const a = ARNG() * 6.28, r = 0.9 + ARNG() * 1.6; _gm.compose(_kp.set(Math.cos(a) * r, 0, Math.sin(a) * r), _gq.setFromAxisAngle(_ky, ARNG() * 6), _ks.setScalar(0.8 + ARNG() * 0.6)); im.setMatrixAt(i, _gm); im.setColorAt(i, _gc.set(col).multiplyScalar(0.85 + ARNG() * 0.3)); } s.add(im); }
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.035, 8, 64), new THREE.MeshBasicMaterial({ color: 0xffd24a })); ring.rotation.x = Math.PI / 2; ring.position.y = 0.02; s.add(ring); LOBBY.ring = ring;
+  // drifting clouds around the stage
+  LOBBY.clouds = []; const cg = new GeoBuilder(); for (let i = 0; i < 6; i++) { const g = new THREE.IcosahedronGeometry(0.6 + ARNG() * 0.4, 1); g.translate((i - 2.5) * 0.6, ARNG() * 0.2, ARNG() * 0.3); cg.add(g, 0xffffff, { grad: [-0.4, 0.8, 0.82, 1.05] }); }
+  const cgeo = cg.build(), cmat = new THREE.MeshBasicMaterial({ vertexColors: true });
+  for (let i = 0; i < 9; i++) { const c = new THREE.Mesh(cgeo, cmat); c.position.set(-40 + i * 10 + ARNG() * 4, -2 + ARNG() * 14, -30 - ARNG() * 30); c.scale.setScalar(2 + ARNG() * 3); s.add(c); LOBBY.clouds.push(c); }
+  LOBBY.decor = new THREE.Group(); s.add(LOBBY.decor);
+  LOBBY.cam.position.set(0, 1.4, 7.4); LOBBY.cam.lookAt(0, 1.0, 0);
 })();
+function lobbySeason() { // seasonal dressing on the lobby islands
+  const ev = eventFor(), D = LOBBY.decor; if (ev === LOBBY.ev) return; LOBBY.ev = ev; D.clear();
+  if (ev === 'halloween') for (const [x, z] of [[1.6, 1.2], [-1.9, 0.4], [2.3, -1.1], [-0.8, 1.9]]) { const p = part(geo('pkL', () => { const q = new THREE.SphereGeometry(0.28, 12, 8); q.scale(1.15, 0.85, 1.15); return q; }), 0xff8c1a, { emissive: 0xff5a00, ei: 0.4 }); p.position.set(x, 0.22, z); D.add(p); }
+  if (ev === 'christmas') { for (const [x, z] of [[1.7, 1.1], [-1.9, 0.6], [2.2, -1.2]]) { const g = part(geo('giftL', () => new THREE.BoxGeometry(0.4, 0.4, 0.4)), pick([0xc23a3a, 0x2f8a4a, 0x2f86ff])); g.position.set(x, 0.2, z); g.rotation.y = x; D.add(g); } const t = part(geo('xtL', () => new THREE.ConeGeometry(0.6, 1.6, 8)), 0x1f6a3a, { flat: true }); t.position.set(-2.9, 0.85, -1.6); D.add(t); }
+  if (ev === 'independence') { const p = part(geo('poleL', () => new THREE.CylinderGeometry(0.03, 0.03, 2.4)), 0xdddddd); p.position.set(2.4, 1.2, -1.2); const f = part(geo('flagL', () => new THREE.BoxGeometry(0.9, 0.55, 0.02)), 0x1f3a7a); f.position.set(2.85, 2.1, -1.2); D.add(p, f); }
+}
 function lobbyCharacter(skinId, backId) {
   if (LOBBY.rig) LOBBY.scene.remove(LOBBY.rig.root);
   LOBBY.rig = buildCharacter(outfitFor(skinId)); if (backId) setBack(LOBBY.rig, COSMETICS[backId]); LOBBY.scene.add(LOBBY.rig.root);
@@ -20,13 +48,15 @@ function lobbyCharacter(skinId, backId) {
 }
 function lobbyMates(n) {
   for (const m of LOBBY.mates) LOBBY.scene.remove(m.root); LOBBY.mates = [];
-  for (let i = 0; i < n; i++) { const c = randomBotCosmetics(); const r = buildCharacter(outfitFor(c.skin)); r.root.position.set(i ? 2.6 : -2.6, 0, -1.4); r.root.scale.setScalar(0.92); r.root.rotation.y = i ? -0.3 : 0.3; LOBBY.scene.add(r.root); LOBBY.mates.push(r); }
+  for (let i = 0; i < n; i++) { const c = randomBotCosmetics(); const r = buildCharacter(outfitFor(c.skin)); r.root.position.set(i ? 2.9 : -2.9, 0.05, -1.6); r.root.scale.setScalar(0.92); r.root.rotation.y = i ? -0.3 : 0.3; LOBBY.scene.add(r.root); LOBBY.mates.push(r); }
 }
 function renderLobby(dt) {
   if (LOBBY.rig) { animateRig(LOBBY.rig, { speed: 0, state: LOBBY.rig.anim.emote ? 'emote' : 'idle' }, dt); LOBBY.rig.root.rotation.y += LOBBY.spin * dt; if (LOBBY.rig.anim.emote && LOBBY.rig.anim.t - LOBBY.rig.anim.emoteT0 > 4) LOBBY.rig.anim.emote = null; }
   for (const m of LOBBY.mates) animateRig(m, { speed: 0, state: 'idle' }, dt);
   LOBBY.cam.aspect = innerWidth / innerHeight; LOBBY.cam.updateProjectionMatrix();
-  const wide = innerWidth > 820; LOBBY.cam.position.set(wide ? -0.4 : 0, 1.3, 7.4); LOBBY.cam.lookAt(wide ? -0.4 : 0, 1.0, 0);
+  const wide = innerWidth > 820, t = ART.uTime.value; LOBBY.cam.position.set((wide ? -0.4 : 0) + Math.sin(t * 0.15) * 0.25, 1.35 + Math.sin(t * 0.21) * 0.08, 7.4); LOBBY.cam.lookAt(wide ? -0.4 : 0, 1.0, 0);
+  for (const c of LOBBY.clouds) { c.position.x += dt * 0.6; if (c.position.x > 50) c.position.x = -50; }
+  LOBBY.islands.forEach((m, i) => { m.position.y = (i ? 0.05 : 0) + Math.sin(t * 0.8 + i) * 0.04; }); if (LOBBY.ring) LOBBY.ring.material.color.setHSL(0.12, 1, 0.55 + Math.sin(t * 2) * 0.08);
   renderer.render(LOBBY.scene, LOBBY.cam);
 }
 let TAB = 'play', MODE_SEL = 'solo';
@@ -34,7 +64,7 @@ const MON = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 
 const TABS = [['play', 'Play'], ['locker', 'Locker'], ['passes', 'Passes'], ['challenges', 'Challenges'], ['shop', 'Shop'], ['vault', 'Vault'], ['career', 'Career'], ['settings', 'Settings']];
 function showMenu() {
   $('#hud').classList.add('hidden'); $('#menu').classList.remove('hidden'); closeOverlay(); LOBBY.active = true;
-  lobbyCharacter(SAVE.data.equipped.skin, SAVE.data.equipped.back); lobbyMates(MODES[MODE_SEL].team > 1 ? 2 : 0);
+  lobbySeason(); lobbyCharacter(SAVE.data.equipped.skin, SAVE.data.equipped.back); lobbyMates(MODES[MODE_SEL].team > 1 ? 2 : 0);
   $('#nav').innerHTML = TABS.map(([id, n]) => `<button class="tab ${TAB === id ? 'on' : ''}" data-tab="${id}">${n}</button>`).join('');
   $$('#nav .tab').forEach(b => b.onclick = () => { AUDIO.init(); AUDIO.ui(); TAB = b.dataset.tab; LOBBY.preview = null; showMenu(); });
   updateChips(); renderTab();
@@ -183,7 +213,7 @@ function renderSettings(tab = SET_TAB, host = $('#setHost')) {
   const sel = (grp, k, opts, label) => `<div class="set-row"><label>${label}</label><select data-g="${grp}" data-k="${k}">${opts.map(([v, n]) => `<option value="${v}" ${S[grp][k] == v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`;
   let body = '';
   if (tab === 'game') body = sel('game', 'sprintMode', [['hold', 'Hold to sprint'], ['toggle', 'Toggle sprint'], ['auto', 'Auto sprint']], 'Sprint') + chk('game', 'crouchToggle', 'Toggle crouch') + chk('game', 'autoPickup', 'Auto pick up ammo, materials and stackable heals') + rng('game', 'sens', 0.2, 3, 0.05, 'Mouse sensitivity') + rng('game', 'adsSens', 0.2, 1.5, 0.05, 'Aim sensitivity multiplier') + chk('game', 'invertY', 'Invert vertical look') + rng('game', 'fov', 60, 100, 1, 'Field of view') + chk('game', 'damageNumbers', 'Damage numbers') + chk('game', 'hitMarkers', 'Hit confirmation markers') + chk('game', 'buildPreview', 'Show build placement preview') + sel('game', 'eventOverride', [['auto', 'Automatic (UTC calendar)'], ['none', 'No event'], ['halloween', 'Haunted Frontier (Halloween)'], ['christmas', 'Winterfront Festival (Christmas)'], ['independence', 'Independence: 1776']], 'Seasonal event (preview / testing)');
-  if (tab === 'gfx') body = `<p class="muted">Graphics options apply immediately.</p>` + sel('gfx', 'preset', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], 'Quality preset') + chk('gfx', 'shadows', 'Shadows') + rng('gfx', 'renderScale', 0.5, 1, 0.05, 'Render resolution') + rng('gfx', 'viewDist', 250, 800, 10, 'View distance') + sel('gfx', 'fpsCap', [[0, 'Uncapped (VSync)'], [30, '30 fps'], [60, '60 fps'], [120, '120 fps']], 'Frame-rate cap') + sel('gfx', 'effects', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], 'Effects quality');
+  if (tab === 'gfx') body = `<p class="muted">Changes apply immediately and never affect gameplay. <b>Performance</b> suits Chromebooks and older laptops; <b>High</b> turns on the sharpest shadows, full grass and every effect. If a match runs slowly the game also lowers detail on its own.</p>` + sel('gfx', 'preset', [['performance', 'Performance — steady frame rate'], ['balanced', 'Balanced'], ['high', 'High — best visuals']], 'Graphics mode') + chk('gfx', 'shadows', 'Shadows') + sel('gfx', 'grass', [[0, 'Off'], [0.35, 'Sparse'], [0.6, 'Medium'], [1, 'Full']], 'Grass & flowers') + rng('gfx', 'renderScale', 0.5, 1, 0.05, 'Render resolution') + rng('gfx', 'viewDist', 250, 800, 10, 'View distance') + sel('gfx', 'effects', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], 'Effects & particles') + sel('gfx', 'fpsCap', [[0, 'Uncapped (VSync)'], [30, '30 fps'], [60, '60 fps'], [120, '120 fps']], 'Frame-rate cap');
   if (tab === 'audio') body = [['master', 'Master'], ['music', 'Music & jingles'], ['sfx', 'Effects'], ['weapons', 'Weapons'], ['elemental', 'Elemental powers'], ['footsteps', 'Footsteps'], ['vehicles', 'Vehicles'], ['ambient', 'Environment'], ['ui', 'Interface']].map(([k, n]) => rng('audio', k, 0, 1, 0.05, n)).join('') + '<p class="muted" style="margin-top:8px">Voice chat needs online play, which this build doesn\'t include.</p>';
   if (tab === 'controls') body = `<p class="muted">Click a binding, then press the new key (Esc cancels). Mouse: left fire / build, right aim, middle ping, wheel cycles weapons.</p>` + Object.keys(BIND_LABEL).map(k => `<div class="set-row"><label>${BIND_LABEL[k]}</label><button class="btn small" data-bind="${k}">${INPUT.rebinding === k ? 'Press a key…' : keyLabel(S.binds[k])}</button></div>`).join('') + '<div class="row" style="margin-top:10px"><button class="btn small" id="resetBinds">Reset to defaults</button></div>';
   if (tab === 'pad') { const B = INPUT.padBinds(); body = `<p class="muted">${INPUT.pad ? 'Connected: ' + esc(INPUT.pad.id) : 'No controller detected — press any button on your controller.'} Default layout is Builder-Pro-style; in build mode RT wall, LT ramp, LB floor, RB roof.</p>` + rng('pad', 'sensX', 0.2, 3, 0.05, 'Horizontal look sensitivity') + rng('pad', 'sensY', 0.2, 3, 0.05, 'Vertical look sensitivity') + rng('pad', 'adsSens', 0.2, 1.5, 0.05, 'Aim sensitivity') + rng('pad', 'buildSens', 0.2, 2, 0.05, 'Build-mode sensitivity') + rng('pad', 'dzL', 0, 0.4, 0.01, 'Left stick dead zone') + rng('pad', 'dzR', 0, 0.4, 0.01, 'Right stick dead zone') + rng('pad', 'dzT', 0, 0.5, 0.01, 'Trigger dead zone') + sel('pad', 'curve', [['linear', 'Linear'], ['exponential', 'Exponential']], 'Response curve') + chk('pad', 'invert', 'Invert camera') + chk('pad', 'vibration', 'Vibration') + Object.keys(PAD_LABEL).map(k => `<div class="set-row"><label>${PAD_LABEL[k]}</label><select data-padbind="${k}">${PAD_BTN.map((n, i) => `<option value="${i}" ${B[k] === i ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`).join('') + '<div class="row" style="margin-top:10px"><button class="btn small" id="resetPad">Reset controller layout</button></div>'; }
@@ -191,7 +221,7 @@ function renderSettings(tab = SET_TAB, host = $('#setHost')) {
   if (tab === 'net') body = `<table class="stats"><tr><td>Connection</td><td>Offline (single-player)</td></tr><tr><td>Matchmaking region</td><td>—</td></tr><tr><td>Latency</td><td>0 ms (local)</td></tr><tr><td>Party, voice chat, mute, block, report</td><td>Need online servers</td></tr></table><p class="notice" style="margin-top:10px">This build runs entirely in your browser. Real 60-player online matches, accounts in the cloud, friends and voice chat need an authoritative game server and a database. They aren't faked here.</p>`;
   host.innerHTML = `<div class="subtabs">${tabs.map(([id, n]) => `<button class="btn small ${tab === id ? 'primary' : ''}" data-st="${id}">${n}</button>`).join('')}</div><div style="margin-top:10px">${body}</div>`;
   host.querySelectorAll('[data-st]').forEach(x => x.onclick = () => renderSettings(x.dataset.st, host));
-  host.querySelectorAll('input[data-g],select[data-g]').forEach(x => x.onchange = x.oninput = () => { const g = x.dataset.g, k = x.dataset.k; let v = x.type === 'checkbox' ? x.checked : x.type === 'range' ? +x.value : x.value; if (k === 'fpsCap') v = +v; S[g][k] = v; if (k === 'preset') { const P = { low: [false, 0.7, 350, 'low'], medium: [true, 0.85, 450, 'medium'], high: [true, 1, 560, 'high'] }[v]; Object.assign(S.gfx, { shadows: P[0], renderScale: P[1], viewDist: P[2], effects: P[3] }); SET.save(); renderSettings(tab, host); return; } SET.save(); });
+  host.querySelectorAll('input[data-g],select[data-g]').forEach(x => x.onchange = x.oninput = () => { const g = x.dataset.g, k = x.dataset.k; let v = x.type === 'checkbox' ? x.checked : x.type === 'range' ? +x.value : x.value; if (k === 'fpsCap' || k === 'grass') v = +v; S[g][k] = v; if (k === 'preset') { Object.assign(S.gfx, gfxPresetValues(v)); GFXQ.auto = 0; SET.save(); renderSettings(tab, host); return; } SET.save(); });
   host.querySelectorAll('[data-bind]').forEach(x => x.onclick = () => { INPUT.rebinding = x.dataset.bind; x.textContent = 'Press a key…'; });
   host.querySelectorAll('[data-padbind]').forEach(x => x.onchange = () => { S.pad.binds = Object.assign({}, S.pad.binds || {}, { [x.dataset.padbind]: +x.value }); SET.save(); });
   const rb = host.querySelector('#resetBinds'); if (rb) rb.onclick = () => { S.binds = Object.assign({}, DEFAULT_BINDS); SET.save(); renderSettings(tab, host); };

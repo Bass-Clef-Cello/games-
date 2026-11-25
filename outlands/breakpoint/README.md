@@ -63,6 +63,60 @@ Every key and controller button can be remapped in **Settings**.
   - **The Vault**, a Locker with presets, emotes and sprays, and save export/import.
 - **Settings:** gameplay, graphics, audio buses, keyboard remapping, controller (sensitivities, dead zones, curves, vibration, full remapping) and accessibility (colour-blind modes, text and HUD size, shake, flashes, high contrast, visual audio cues).
 
+## Look and feel
+
+The art direction follows the FortDay reference: a colourful, slightly exaggerated island adventure rather than a military look. Every asset is original.
+
+- **World:**
+  - smooth, vertex-coloured terrain with grass, dry patches, dirt, beaches, wet sand, cliffs, snow and paved plazas
+  - depth-tinted water with shoreline foam and moving ripples
+  - a gradient sky with a sun glow, drifting puffy clouds and pollen motes
+  - four outer islets (Gull Rock, Driftwood Key, Lantern Isle and Sunset Atoll) around the main island
+- **Plants:**
+  - seven tree types: pine, broadleaf, birch, autumn, fruit trees, palms with drooping fronds, and snow-capped pines
+  - cacti, mossy rocks and crystals
+  - grass, flowers, ferns, bushes, reeds, pebbles and shells that sway in the wind and fade in around the camera
+- **Buildings:**
+  - procedural planks, bricks, metal panels and roof shingles
+  - gabled roofs with chimneys
+  - corner trim, eaves and foundations; window frames and sills; doorsteps and panelled doors
+  - awnings and signs (neon at Neon Harbor), and rooftop clutter
+  - city towers with bases, parapets and antennas
+- **Characters:**
+  - a shaped torso, muscled limbs, rounded shoes, hands with thumbs, and a face with eyes, brows, nose, mouth and ears
+  - the same rig and hitbox for every outfit
+- **Animation:**
+  - Strides match ground speed, so feet don't slide, and walking, running and sprinting blend into each other.
+  - Running adds torso twist, forward lean and lean under acceleration.
+  - Idle has weight shifts, breathing and a glance around.
+  - Jumps have a take-off crouch, an airborne pose and a landing squash scaled to the fall.
+  - Crouching and sliding are smooth, and freefall uses a spread pose.
+  - Gliding uses a hanging pose; the glider unfolds with a spring, banks into turns and flexes in the wind.
+- **Camera:** spring-smoothed follow, eye height that eases when you crouch, a small dip on landing, wider framing for gliding and emotes, and no clipping into walls or terrain.
+- **Effects:**
+  - footstep dust on dry ground, landing puffs, water splashes and wakes, vehicle dust and spray
+  - glowing rarity rings and sparkles on loot; items fly into the player when picked up
+  - chests whose lids spring open
+  - build pieces that grow with a puff and wobble when hit; destroyed pieces tip and crumble
+  - a swirling storm wall with lightning, violet fog inside the storm, and drifting storm particles
+- **Vehicles:** shaped car bodies with glass, bumpers, grilles and lights; wheels that spin and steer; body roll; bikes, an ATV, a hovercraft, and boats with real hulls.
+- **Interface:**
+  - one style across lobby, menus and HUD: blue glass panels, condensed italic headings, a raised orange PLAY button, rarity-gradient cards
+  - smooth panel and hover animations, and a segmented health/shield HUD
+  - a lobby on floating islands with drifting clouds and seasonal decorations
+
+## Graphics settings
+
+Settings → Graphics has three modes. None of them change gameplay.
+
+| Mode | Shadows | Grass & flowers | Resolution | View distance | Effects |
+|---|---|---|---|---|---|
+| **Performance** (default on Chromebooks/phones) | off | off | 75% | 380 m | reduced; still clouds, no wind sway, simple water |
+| **Balanced** (default elsewhere) | 1024 | medium | 90% | 480 m | most |
+| **High** | 2048 | full | 100% | 600 m | all |
+
+Each setting can also be changed on its own. If a match drops below about 28 fps, the game lowers detail by itself: shadows first, then grass, then resolution.
+
 ## Characters
 
 There are 65 outfits. The 12 "Spotlight Collection" characters keep the performer and athlete roles from the character sheet. They have **original names, colours and outfits**, with no real faces, jersey numbers or logos. The spec's own §47 notes that parody names of real people aren't cleared for commercial use. The Independence outfits are stylised historical figures with descriptive names. Zeyro and The Primordial are in the Elemental Pass.
@@ -81,6 +135,7 @@ The source is in `src/`, numbered in load order:
 | Files | Contents |
 |---|---|
 | `01-core` | config and content |
+| `02b-art` | art kit: palette, quality presets, foliage/building/water/storm materials, trees, clouds, ground cover |
 | `03-world` | terrain and locations |
 | `05-combat` | combat |
 | `06-build-loot` | building and loot |

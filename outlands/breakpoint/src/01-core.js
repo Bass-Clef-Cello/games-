@@ -468,6 +468,11 @@ const POIS = [
   { name: 'Coral Coast', x: 455, z: 90, r: 38, theme: 'coral', h: 2.5 },
   { name: "Warden's Keep", x: -205, z: 405, r: 42, theme: 'keep' },
   { name: 'Emberworks Foundry', x: 115, z: -95, r: 38, theme: 'foundry' },
+  // the four outer islets (reach them by gliding, swimming or boat)
+  { name: 'Gull Rock', x: -102, z: 582, r: 26, theme: 'islet', h: 3.2, fr: 46 },
+  { name: 'Driftwood Key', x: -556, z: -198, r: 26, theme: 'islet', h: 3.2, fr: 46 },
+  { name: 'Lantern Isle', x: 205, z: -556, r: 26, theme: 'islet', h: 3.6, fr: 46, lighthouse: true },
+  { name: 'Sunset Atoll', x: 556, z: 205, r: 26, theme: 'islet', h: 3.2, fr: 46 },
   // seasonal-only locations (decorated only during their events)
   { name: 'Haunted Manor', x: -320, z: 70, r: 26, theme: 'manor', event: 'halloween' },
   { name: 'Northstar Village', x: -40, z: -300, r: 28, theme: 'northstar', event: 'christmas' },

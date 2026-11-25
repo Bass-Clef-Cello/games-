@@ -90,12 +90,13 @@ const DEFAULT_BINDS = {
   slot5: 'Digit5', element: 'Digit6', material: 'Tab', rotate: 'KeyR', wall: 'Digit1', floor: 'Digit2', ramp: 'Digit3', roof: 'Digit4',
 };
 const BIND_LABEL = { forward: 'Move forward', back: 'Move back', left: 'Move left', right: 'Move right', jump: 'Jump', sprint: 'Sprint', crouch: 'Crouch / slide', interact: 'Interact / pick up / revive', reload: 'Reload', harvest: 'Harvesting tool', build: 'Build mode', ability1: 'Elemental ability 1', ability2: 'Elemental ability 2', ability3: 'Elemental ability 3', super: 'Super Attack', emote: 'Emote wheel', map: 'World map', ping: 'Ping / marker', slot1: 'Slot 1', slot2: 'Slot 2', slot3: 'Slot 3', slot4: 'Slot 4', slot5: 'Slot 5', element: 'Elemental power (M1)', material: 'Build: change material', rotate: 'Build: rotate', wall: 'Build: wall', floor: 'Build: floor', ramp: 'Build: ramp', roof: 'Build: roof' };
+function gfxPresetValues(id) { const Q = QUALITY[id]; return { preset: id, shadows: Q.shadows, renderScale: Q.renderScale, viewDist: Q.viewDist, fpsCap: 0, effects: Q.particles >= 1 ? 'high' : Q.particles >= 0.7 ? 'medium' : 'low', grass: Q.grass }; }
 const SET = {
   key: 'outlands_bp_settings_v1',
   defaults() {
     return {
       game: { sprintMode: 'hold', crouchToggle: false, autoPickup: true, sens: 1.0, adsSens: 0.7, invertY: false, fov: 75, damageNumbers: true, hitMarkers: true, buildPreview: true, emoteHold: true, eventOverride: 'auto' },
-      gfx: { preset: 'high', shadows: true, renderScale: 1, viewDist: 520, fpsCap: 0, effects: 'high' },
+      gfx: gfxPresetValues(/CrOS|Android|iPhone|iPad/.test(navigator.userAgent) ? 'performance' : 'balanced'),
       audio: { master: 0.8, music: 0.6, sfx: 0.9, weapons: 0.9, elemental: 0.9, footsteps: 0.7, vehicles: 0.8, ambient: 0.6, ui: 0.8 },
       pad: { sensX: 1, sensY: 0.8, adsSens: 0.6, buildSens: 1, dzL: 0.12, dzR: 0.1, dzT: 0.08, curve: 'exponential', invert: false, vibration: true, layout: 'builderpro' },
       acc: { colorblind: 'none', subtitles: true, textScale: 1, hudScale: 1, shake: true, flash: true, highContrast: false, audioVis: false },
@@ -107,6 +108,8 @@ const SET = {
     let d = null; try { d = JSON.parse(localStorage.getItem(this.key)); } catch (e) { }
     const def = this.defaults(); this.data = def;
     if (d) for (const k in def) if (d[k] && typeof d[k] === 'object') Object.assign(def[k], d[k]);
+    if (!QUALITY[def.gfx.preset]) Object.assign(def.gfx, gfxPresetValues({ low: 'performance', medium: 'balanced' }[def.gfx.preset] || 'balanced'));
+    if (def.gfx.grass == null) def.gfx.grass = QUALITY[def.gfx.preset].grass;
     this.apply();
   },
   save() { try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch (e) { } this.apply(); },

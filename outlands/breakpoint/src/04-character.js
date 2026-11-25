@@ -12,6 +12,17 @@ const G = {
 };
 const GEO = {}; // shared geometry cache
 function geo(key, make) { return GEO[key] || (GEO[key] = make()); }
+// smooth body parts built from lathed profiles (rounded ends, muscle bulges)
+function lathe(pts, seg = 14, sx = 1, sz = 1) { const g = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(Math.max(0.0001, r), y)), seg); if (sx !== 1 || sz !== 1) g.scale(sx, 1, sz); return g; }
+function limbG(rTop, rBot, len, bulge = 0, at = 0.6, seg = 12, fz = 0) {
+  const r = t => lerp(rBot, rTop, t) + bulge * Math.exp(-((t - at) ** 2) / 0.04), pts = [];
+  for (let i = 0; i <= 4; i++) { const a = -Math.PI / 2 + i / 4 * Math.PI / 2; pts.push([Math.cos(a) * r(0), -len + Math.sin(a) * r(0)]); }
+  for (let i = 1; i < 10; i++) { const t = i / 10; pts.push([r(t), -len + t * len]); }
+  for (let i = 0; i <= 4; i++) { const a = i / 4 * Math.PI / 2; pts.push([Math.cos(a) * r(1), Math.sin(a) * r(1)]); }
+  const g = lathe(pts, seg); if (fz) { const pa = g.attributes.position; for (let i = 0; i < pa.count; i++) { const z = pa.getZ(i); if (z * fz > 0) pa.setZ(i, z * 1.18); } g.computeVertexNormals(); }
+  return g;
+}
+const TORSO_P = [[0, -0.04], [0.165, -0.03], [0.195, 0.05], [0.185, 0.17], [0.175, 0.27], [0.205, 0.39], [0.228, 0.49], [0.215, 0.55], [0.14, 0.6], [0.07, 0.625], [0, 0.63]];
 function part(g, hex, o = {}) { const m = new THREE.Mesh(g, getMat(hex, Object.assign({ rough: 0.7 }, o))); m.castShadow = true; return m; }
 
 function buildCharacter(outfit, opt = {}) {
@@ -22,10 +33,10 @@ function buildCharacter(outfit, opt = {}) {
   const sleeveless = ['tank', 'bodysuit', 'dress'].includes(o.topType) && !o.sparkle || o.topType === 'tank';
   const hips = new THREE.Group(); hips.position.y = 1.0; root.add(hips); R.hips = hips;
   // pelvis
-  { const pv = part(geo('pelvis', () => G.box(0.42, 0.22, 0.26)), o.pantsType === 'bare' ? o.top : o.pants, topMat); pv.position.y = 0.02; hips.add(pv); }
+  { const pv = part(geo('pelvis', () => lathe([[0, -0.13], [0.14, -0.12], [0.2, -0.04], [0.195, 0.06], [0.17, 0.12], [0, 0.13]], 14, 1.05, 0.68)), o.pantsType === 'bare' ? o.top : o.pants, topMat); pv.position.y = 0.02; hips.add(pv); }
   // torso
   const torso = new THREE.Group(); torso.position.y = 0.1; hips.add(torso); R.torso = torso;
-  const chest = part(geo('chest', () => { const g = G.box(0.5, 0.56, 0.28); g.translate(0, 0.3, 0); return g; }), o.top, topMat); torso.add(chest);
+  const chest = part(geo('chest', () => lathe(TORSO_P, 16, 1.1, 0.64)), o.top, topMat); torso.add(chest);
   if (o.topType === 'mascot') chest.scale.set(1.2, 1, 1.35);
   const acc = (g, hex, x, y, z, extra) => { const m = part(g, hex, extra); m.position.set(x, y, z); torso.add(m); return m; };
   switch (o.topType) {
@@ -57,9 +68,12 @@ function buildCharacter(outfit, opt = {}) {
   if (o.mark) acc(geo('emblem', () => G.box(0.1, 0.1, 0.01)), o.mark, 0, 0.4, 0.145, { emissive: o.mark, ei: 0.8 });
   // neck + head
   const neck = new THREE.Group(); neck.position.y = 0.6; torso.add(neck); R.neck = neck;
-  { const nk = part(geo('neck', () => G.cyl(0.07, 0.08, 0.12)), o.skin); nk.position.y = 0.04; neck.add(nk); }
+  { const nk = part(geo('neck', () => G.cyl(0.062, 0.075, 0.16, 10)), o.skin); nk.position.y = 0.04; neck.add(nk); }
   const head = new THREE.Group(); head.position.y = 0.11; neck.add(head); R.head = head;
-  const skull = part(geo('skull', () => { const g = G.sph(0.17, 12, 10); g.scale(1, 1.12, 1.02); g.translate(0, 0.17, 0); return g; }), o.skin); head.add(skull);
+  const skull = part(geo('skull', () => { const g = G.sph(0.17, 16, 12); g.scale(1, 1.1, 1.04); g.translate(0, 0.18, 0); return g; }), o.skin); head.add(skull);
+  const jaw = part(geo('jaw', () => { const g = G.sph(0.13, 14, 10); g.scale(1, 0.85, 1.05); g.translate(0, 0.1, 0.03); return g; }), o.skin); head.add(jaw);
+  if (!['taco', 'pumpkin', 'spacehelm', 'knighthelm', 'gasmask'].includes(o.hat) && o.topType !== 'mascot') buildFace(head, o);
+  else if (o.topType === 'mascot') buildFace(head, o, true);
   buildHair(head, o); buildHeadgear(head, o);
   if (o.glasses) { const gl = part(geo('glasses', () => G.box(0.3, 0.07, 0.04)), o.glasses, { metal: 0.6, rough: 0.2 }); gl.position.set(0, 0.2, 0.15); head.add(gl); }
   if (o.band) { const b = part(geo('band', () => G.cyl(0.178, 0.178, 0.05, 12)), o.band); b.position.y = 0.26; head.add(b); }
@@ -69,12 +83,15 @@ function buildCharacter(outfit, opt = {}) {
   const shortSleeve = ['tee', 'jersey', 'hoops'].includes(o.topType);
   R.arms = [-1, 1].map(s => {
     const sh = new THREE.Group(); sh.position.set(s * 0.32, 0.52, 0); torso.add(sh);
-    const up = part(geo('uarm', () => { const g = G.cap(0.075, 0.22); g.translate(0, -0.15, 0); return g; }), sleeveCol, topMat); sh.add(up);
+    const up = part(geo('uarm', () => limbG(0.088, 0.068, 0.3, 0.012, 0.62)), sleeveCol, topMat); sh.add(up);
+    { const dl = part(geo('delt', () => { const g = G.sph(0.095, 12, 8); g.scale(1, 0.9, 1); return g; }), sleeveCol, topMat); dl.position.y = 0.01; sh.add(dl); }
     if (o.topType === 'armor') { const pd = part(geo('apad', () => G.sph(0.11, 8, 6)), o.accent, { metal: 0.4, rough: 0.4 }); pd.position.y = -0.02; sh.add(pd); }
     const el = new THREE.Group(); el.position.y = -0.31; sh.add(el);
-    const lo = part(geo('larm', () => { const g = G.cap(0.068, 0.2); g.translate(0, -0.13, 0); return g; }), shortSleeve || sleeveless ? o.skin : o.top, shortSleeve || sleeveless ? {} : topMat); el.add(lo);
+    const lo = part(geo('larm', () => limbG(0.068, 0.05, 0.27, 0.01, 0.75)), shortSleeve || sleeveless ? o.skin : o.top, shortSleeve || sleeveless ? {} : topMat); el.add(lo);
+    if (shortSleeve) { const cuffS = part(geo('sleeveEnd', () => G.cyl(0.082, 0.078, 0.1, 12)), o.top, topMat); cuffS.position.y = 0.0; el.add(cuffS); }
     if (o.topType === 'band' || o.topType === 'coat') { const cuff = part(geo('cuff', () => G.cyl(0.078, 0.078, 0.06)), o.accent); cuff.position.y = -0.22; el.add(cuff); }
-    const hand = part(geo('hand', () => G.sph(0.075, 8, 6)), o.gloves || o.skin); hand.position.y = -0.31; el.add(hand);
+    const hand = part(geo('palm', () => { const g = G.sph(0.06, 10, 8); g.scale(0.85, 1.25, 0.62); return g; }), o.gloves || o.skin); hand.position.y = -0.315; el.add(hand);
+    const thumb = part(geo('thumb', () => { const g = G.cap(0.02, 0.05, 4, 6); return g; }), o.gloves || o.skin); thumb.position.set(-s * 0.035, -0.3, 0.035); thumb.rotation.set(0.5, 0, s * 0.5); el.add(thumb);
     const grip = new THREE.Group(); grip.position.y = -0.32; el.add(grip);
     return { sh, el, grip, side: s };
   });
@@ -84,16 +101,19 @@ function buildCharacter(outfit, opt = {}) {
   if (o.pantsType === 'skirt') { const sk = part(geo('skirt', () => G.cyl(0.24, 0.34, 0.3, 10)), o.pants, sparkle); sk.position.y = -0.12; hips.add(sk); }
   R.legs = [-1, 1].map(s => {
     const hp = new THREE.Group(); hp.position.set(s * 0.12, -0.05, 0); hips.add(hp);
-    const th = part(geo('thigh', () => { const g = G.cap(0.095, 0.26); g.translate(0, -0.2, 0); return g; }), o.pantsType === 'bare' ? legCol : o.pants, o.pantsType === 'bare' ? topMat : {}); hp.add(th);
+    const th = part(geo('thigh', () => limbG(0.112, 0.08, 0.42, 0.014, 0.68, 12, 1)), o.pantsType === 'bare' ? legCol : o.pants, o.pantsType === 'bare' ? topMat : {}); hp.add(th);
     if (o.pantsType === 'cargo') { const pk = part(geo('cargoPk', () => G.box(0.06, 0.12, 0.12)), o.pants); pk.position.set(s * 0.1, -0.22, 0); hp.add(pk); }
     const kn = new THREE.Group(); kn.position.y = -0.42; hp.add(kn);
     const shinCol = o.socks ? o.socks : shorts ? o.skin : legCol;
-    const sh = part(geo('shin', () => { const g = G.cap(0.08, 0.26); g.translate(0, -0.2, 0); return g; }), shinCol, o.pantsType === 'bare' ? topMat : {}); kn.add(sh);
+    const sh = part(geo('shin', () => limbG(0.082, 0.058, 0.43, 0.016, 0.72, 12, -1)), shinCol, o.pantsType === 'bare' ? topMat : {}); kn.add(sh);
+    if (shorts && !o.socks) { /* bare knees */ } else if (o.pantsType !== 'bare') { const cuffL = part(geo('pantCuff', () => G.cyl(0.07, 0.074, 0.06, 12)), shorts ? o.socks : legCol); cuffL.position.y = -0.4; kn.add(cuffL); }
     const ft = new THREE.Group(); ft.position.y = -0.44; kn.add(ft);
     if (o.shoeType === 'kneeboot') { const b = part(geo('kboot', () => { const g = G.cyl(0.095, 0.09, 0.34, 8); g.translate(0, 0.14, 0); return g; }), o.shoes, sparkle); ft.add(b); }
     if (o.shoeType === 'boot') { const b = part(geo('boot', () => { const g = G.cyl(0.09, 0.09, 0.14, 8); g.translate(0, 0.04, 0); return g; }), o.shoes); ft.add(b); }
-    const shoe = part(geo(o.shoeType === 'sneaker' ? 'sneaker' : 'shoe', () => { const g = G.box(0.15, 0.1, o.shoeType === 'sneaker' ? 0.3 : 0.27); g.translate(0, -0.03, 0.05); return g; }), o.shoes); ft.add(shoe);
-    if (o.shoeType === 'sneaker') { const sole = part(geo('sole', () => { const g = G.box(0.16, 0.035, 0.31); g.translate(0, -0.08, 0.05); return g; }), 0xf4f4f4); ft.add(sole); }
+    const shoe = part(geo(o.shoeType === 'sneaker' ? 'sneaker2' : 'shoe2', () => { const g = G.sph(0.1, 12, 8); g.scale(0.78, 0.55, o.shoeType === 'sneaker' ? 1.6 : 1.45); g.translate(0, -0.035, 0.065); return g; }), o.shoes); ft.add(shoe);
+    const heel = part(geo('heel', () => { const g = G.box(0.14, 0.09, 0.12); g.translate(0, -0.04, -0.03); return g; }), o.shoes); ft.add(heel);
+    const sole = part(geo('sole2', () => { const g = G.box(0.16, 0.035, 0.32); g.translate(0, -0.085, 0.05); return g; }), o.shoeType === 'sneaker' ? 0xf4f4f4 : 0x2a2420); ft.add(sole);
+    if (o.shoeType === 'sneaker') { const lace = part(geo('lace', () => { const g = G.box(0.07, 0.02, 0.1); g.translate(0, 0.02, 0.08); return g; }), 0xffffff); ft.add(lace); }
     return { hp, kn, ft, side: s };
   });
   if (o.primordial) { const halo = part(geo('halo', () => new THREE.TorusGeometry(0.28, 0.02, 6, 24)), 0xffe04a, { emissive: 0xffe04a, ei: 1.5 }); halo.position.y = 0.42; halo.rotation.x = Math.PI / 2; head.add(halo); R.halo = halo; }
@@ -104,6 +124,19 @@ function buildCharacter(outfit, opt = {}) {
   root.userData.rig = R; R.root = root; R.anim = { t: Math.random() * 10, emote: null, emoteT: 0 };
   root.traverse(m => { if (m.isMesh) m.castShadow = opt.shadow !== false; });
   return R;
+}
+function buildFace(head, o, mascot = false) {
+  const add = (g, hex, x, y, z, extra) => { const m = part(g, hex, extra); m.position.set(x, y, z); m.castShadow = false; head.add(m); return m; };
+  const s = mascot ? 1.25 : 1;
+  for (const sx of [-1, 1]) {
+    add(geo('eyeW', () => { const g = G.sph(0.034, 10, 8); g.scale(1, 1.1, 0.55); return g; }), 0xffffff, sx * 0.062 * s, 0.205, 0.148 * (mascot ? 1.1 : 1));
+    add(geo('pupil', () => { const g = G.sph(0.019, 8, 6); g.scale(1, 1.15, 0.5); return g; }), 0x1e2a3a, sx * 0.06 * s, 0.203, 0.163 * (mascot ? 1.1 : 1));
+    add(geo('shine', () => G.sph(0.006, 5, 4)), 0xffffff, sx * 0.056 * s, 0.212, 0.171 * (mascot ? 1.1 : 1));
+    if (!mascot) { const br = add(geo('brow', () => G.box(0.058, 0.013, 0.014)), o.hairStyle === 'bald' ? new THREE.Color(o.skin).multiplyScalar(0.6).getHex() : o.hair, sx * 0.062, 0.252, 0.156); br.rotation.z = sx * -0.12; }
+    if (!mascot) add(geo('ear', () => { const g = G.sph(0.038, 8, 6); g.scale(0.55, 1, 0.8); return g; }), o.skin, sx * 0.168, 0.18, 0.0);
+  }
+  if (!mascot) add(geo('nose', () => { const g = G.sph(0.024, 8, 6); g.scale(0.9, 1.1, 1); return g; }), new THREE.Color(o.skin).multiplyScalar(0.92).getHex(), 0, 0.165, 0.172);
+  const mouth = add(geo('mouth', () => { const g = new THREE.TorusGeometry(0.03, 0.008, 4, 10, Math.PI); g.rotateZ(Math.PI); return g; }), 0x7a2a2a, 0, mascot ? 0.13 : 0.118, mascot ? 0.18 : 0.15);
 }
 function buildHair(head, o) {
   const c = o.hair, add = (g, x, y, z, rx = 0) => { const m = part(g, c, { rough: 0.9 }); m.position.set(x, y, z); m.rotation.x = rx; head.add(m); return m; };
@@ -173,15 +206,23 @@ function setBack(R, b) {
   }
 }
 // Glider model
-function buildGlider(item) {
-  const g = new THREE.Group(), c = item?.col ?? 0xffb020, kind = item?.kind || 'wing';
-  const m = (geo_, x, y, z, hex = c, o = {}) => { const mm = part(geo_, hex, o); mm.position.set(x, y, z); g.add(mm); return mm; };
-  if (kind === 'sail' || kind === 'kite') { const s = m(G.box(3.2, 0.05, 1.6), 0, 2.2, 0); s.rotation.x = 0.1; if (kind === 'kite') s.rotation.y = Math.PI / 4; }
-  else if (kind === 'bat') { for (const s of [-1, 1]) { const w = m(G.box(1.8, 0.05, 1.1), s * 0.9, 2.2, 0); w.rotation.z = s * 0.15; m(G.cyl(0, 0.3, 0.6, 3), s * 1.7, 2.1, 0.4, c).rotation.x = Math.PI / 2; } }
-  else if (kind === 'snowflake') { for (let i = 0; i < 3; i++) { const b = m(G.box(3.4, 0.05, 0.3), 0, 2.2, 0, c, { emissive: 0x9ff3ff, ei: 0.4 }); b.rotation.y = i * Math.PI / 3; } }
-  else if (kind === 'sleigh') { m(G.box(1.6, 0.5, 2.2), 0, 1.8, 0); m(G.box(1.8, 0.08, 2.6), 0, 1.5, 0, 0xffd24a); }
-  else { for (const s of [-1, 1]) { const w = m(G.box(1.7, 0.06, 1.2), s * 0.85, 2.2, 0); w.rotation.z = s * 0.12; w.rotation.y = s * 0.15; } }
-  for (const s of [-1, 1]) m(G.cyl(0.01, 0.01, 1.6), s * 0.6, 1.4, 0, 0x222222).rotation.z = s * 0.4;
+function buildGlider(item) { // canopy with a keel, struts, a hand bar and colour panels; wings flex in flight
+  const g = new THREE.Group(), c = item?.col ?? 0xffb020, kind = item?.kind || 'wing', c2 = new THREE.Color(c).lerp(new THREE.Color(0xffffff), 0.55).getHex();
+  const mesh = (geo_, hex, o = {}) => { const m = new THREE.Mesh(geo_, getMat(hex, o)); m.castShadow = true; return m; };
+  const wing = (side, span, chord, hex, hex2) => {
+    const sh = new THREE.Shape(); sh.moveTo(0, 0.4); sh.lineTo(span, -chord * 0.35); sh.lineTo(span * 0.92, -chord * 0.62); sh.lineTo(0, -chord * 0.7);
+    const geo_ = new THREE.ShapeGeometry(sh); geo_.rotateX(-Math.PI / 2); const m = new THREE.Mesh(geo_, getMat(hex, { opacity: 0.98 })); m.material.side = THREE.DoubleSide; m.castShadow = true;
+    const pv = new THREE.Group(); pv.add(m); const stripe = new THREE.Mesh(new THREE.ShapeGeometry((() => { const s2 = new THREE.Shape(); s2.moveTo(span * 0.35, -chord * 0.1); s2.lineTo(span * 0.55, -chord * 0.2); s2.lineTo(span * 0.55, -chord * 0.45); s2.lineTo(span * 0.35, -chord * 0.42); return s2; })()).rotateX(-Math.PI / 2).translate(0, 0.01, 0), getMat(hex2)); stripe.material.side = THREE.DoubleSide; pv.add(stripe);
+    pv.scale.x = side; pv.position.set(0, 2.45, 0.2); pv.userData.wing = side; return pv;
+  };
+  if (kind === 'sail' || kind === 'kite') { const s = mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.06, 18, 1, false, 0, Math.PI), c); s.rotation.set(0, Math.PI / 2, Math.PI / 2 - 0.25); s.position.y = 2.6; s.scale.set(1, 1, 0.45); s.material.side = THREE.DoubleSide; g.add(s); for (let i = 0; i < 3; i++) { const st = mesh(new THREE.BoxGeometry(0.06, 0.07, 1.8), i % 2 ? c2 : c); st.position.set(-1.5 + i * 1.5, 2.65 + (i === 1 ? 0.5 : 0), 0); g.add(st); } }
+  else if (kind === 'bat') { g.add(wing(1, 2.4, 1.6, c, 0x8a2a6a), wing(-1, 2.4, 1.6, c, 0x8a2a6a)); for (const s of [-1, 1]) { const e = mesh(new THREE.ConeGeometry(0.15, 0.4, 4), c); e.position.set(s * 0.25, 2.75, 0.6); g.add(e); } }
+  else if (kind === 'snowflake') { for (let i = 0; i < 3; i++) { const b = mesh(new THREE.BoxGeometry(4.2, 0.05, 0.32), c, { emissive: 0x9ff3ff, ei: 0.35 }); b.position.y = 2.5; b.rotation.y = i * Math.PI / 3; g.add(b); for (const s of [-1, 1]) { const tip = mesh(new THREE.OctahedronGeometry(0.22, 0), 0xffffff); tip.position.set(Math.cos(i * Math.PI / 3) * 2 * s, 2.5, -Math.sin(i * Math.PI / 3) * 2 * s); g.add(tip); } } }
+  else if (kind === 'sleigh') { const body = mesh(new THREE.BoxGeometry(1.6, 0.55, 2.2), c); body.position.y = 2.6; g.add(body); const run = mesh(new THREE.TorusGeometry(1.1, 0.06, 6, 16, Math.PI), 0xffd24a); run.rotation.set(0, Math.PI / 2, Math.PI); run.position.set(0.7, 2.3, 0); g.add(run); const run2 = run.clone(); run2.position.x = -0.7; g.add(run2); }
+  else g.add(wing(1, 2.3, 1.8, c, c2), wing(-1, 2.3, 1.8, c, c2));
+  const keel = mesh(new THREE.BoxGeometry(0.12, 0.12, 1.9), 0x2a2d33); keel.position.set(0, 2.48, -0.25); g.add(keel);
+  const bar = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 6), 0x2a2d33); bar.rotation.z = Math.PI / 2; bar.position.set(0, 2.05, 0.05); g.add(bar);
+  for (const s of [-1, 1]) { const st = mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.55, 5), 0x3a3d44); st.position.set(s * 0.32, 2.27, 0.05); st.rotation.z = s * 0.45; g.add(st); }
   return g;
 }
 // Weapon models (shared by hands and floor pickups)
@@ -212,46 +253,92 @@ function buildWeaponModel(w, rarity, wrap) {
 // Procedural animation
 // state: idle | run | sprint | crouch | air | glide | fall | swim | downed | drive | emote
 // ---------------------------------------------------------------------------
+// state: idle | run | sprint | crouch | air | glide | fall | swim | downed | drive | emote
+// s: { speed, state, crouch, slide, aim, pitch, kick, swing, building, vy, turn }
 function animateRig(R, s, dt) {
-  const A = R.anim; A.t += dt; const t = A.t;
-  const sp = s.speed || 0, st = s.state;
-  let armL = [0, 0, 0], armR = [0, 0, 0], elL = 0, elR = 0, legL = 0, legR = 0, knL = 0, knR = 0, hipY = 1.0, torsoX = 0, torsoY = 0, rootY = 0, headX = 0, rootRot = 0;
+  const A = R.anim; A.t += dt; const t = A.t, sp = s.speed || 0, st = s.state;
   if (st === 'emote' && A.emote) return animateEmote(R, A.emote, t - A.emoteT0, dt);
-  const cyc = t * (st === 'sprint' ? 11 : 8.5);
-  if (st === 'run' || st === 'sprint' || st === 'crouch') {
-    const amp = clamp(sp / 9, 0, 1) * (st === 'sprint' ? 0.95 : 0.7), sw = Math.sin(cyc) * amp;
-    legL = sw; legR = -sw; knL = Math.max(0, -Math.cos(cyc)) * amp * 1.4 + 0.1; knR = Math.max(0, Math.cos(cyc)) * amp * 1.4 + 0.1;
-    armL = [-sw * 0.8, 0, 0.08]; armR = [sw * 0.8, 0, -0.08]; elL = elR = -0.5 - amp * 0.4;
-    hipY = 1.0 - Math.abs(Math.sin(cyc)) * 0.05 * amp; torsoX = st === 'sprint' ? 0.25 : 0.08;
-  } else if (st === 'idle') { const b = Math.sin(t * 2) * 0.02; armL = [0.05, 0, 0.12]; armR = [0.05, 0, -0.12]; elL = elR = -0.15; torsoX = b; }
-  else if (st === 'air') { legL = -0.5; legR = 0.2; knL = 0.9; knR = 0.4; armL = [-0.4, 0, 0.5]; armR = [-0.4, 0, -0.5]; elL = elR = -0.6; }
-  else if (st === 'fall') { rootRot = 1.2; legL = 0.3; legR = 0.3; knL = knR = 0.5; armL = [-2.6, 0, 0.6]; armR = [-2.6, 0, -0.6]; elL = elR = -0.3; }
-  else if (st === 'glide') { armL = [-3.0, 0, 0.1]; armR = [-3.0, 0, -0.1]; elL = elR = 0; legL = 0.2; legR = 0.1; knL = knR = 0.3; torsoX = 0.15; }
-  else if (st === 'swim') { const sw = Math.sin(t * 6); rootRot = 1.1; armL = [-2.5 + sw, 0, 0.3]; armR = [-2.5 - sw, 0, -0.3]; legL = sw * 0.4; legR = -sw * 0.4; hipY = 0.6; }
-  else if (st === 'downed') { rootRot = 1.4; hipY = 0.35; armL = [-2.2 + Math.sin(t * 3) * 0.3, 0, 0.2]; armR = [-2.2 - Math.sin(t * 3) * 0.3, 0, -0.2]; legL = 0.2; legR = -0.1; }
-  else if (st === 'drive') { legL = legR = -1.4; knL = knR = 1.4; armL = [-1.2, 0, 0.1]; armR = [-1.2, 0, -0.1]; elL = elR = -0.4; hipY = 0.7; }
-  if (st === 'crouch' || s.crouch) { hipY -= 0.32; legL -= 0.8; legR -= 0.8; knL += 1.3; knR += 1.3; torsoX += 0.25; }
-  if (s.slide) { hipY = 0.45; legL = -1.3; legR = -0.9; knL = 0.3; knR = 1.2; torsoX = -0.4; }
-  // weapon aim pose overrides arms
+  // --- locomotion phase: one stride per ~1.7 m running, 2.4 m sprinting, so feet never slide
+  const grounded = st === 'idle' || st === 'run' || st === 'sprint' || st === 'crouch';
+  const stride = st === 'sprint' ? 2.5 : st === 'crouch' || s.crouch ? 1.15 : sp < 4 ? 1.25 : 1.75;
+  if (grounded) A.phase = (A.phase || 0) + dt * sp / stride * Math.PI;
+  const walkW = smooth(0.2, 3.2, sp), runW = smooth(3.5, 7.5, sp), sprW = st === 'sprint' ? 1 : 0;
+  A.spr = lerp(A.spr || 0, sprW, Math.min(1, dt * 6));
+  A.cr = lerp(A.cr || 0, (s.crouch || st === 'crouch') ? 1 : 0, Math.min(1, dt * 10));
+  // acceleration lean
+  const acc = (sp - (A.lastSp ?? sp)) / Math.max(dt, 1e-3); A.lastSp = sp; A.accL = lerp(A.accL || 0, clamp(acc / 30, -0.4, 0.6), Math.min(1, dt * 5));
+  // jump / landing detection
+  const air = st === 'air';
+  if (air && !A.wasAir) { A.takeT = 0.16; A.vyMin = 0; }
+  if (air) A.vyMin = Math.min(A.vyMin || 0, s.vy || 0);
+  if (!air && A.wasAir && grounded) { A.landT = 0.26; A.landK = clamp(-(A.vyMin || 0) / 18, 0.35, 1); }
+  A.wasAir = air; if (A.takeT > 0) A.takeT -= dt; if (A.landT > 0) A.landT -= dt;
+  let armL = [0.08, 0, 0.12], armR = [0.08, 0, -0.12], elL = -0.18, elR = -0.18, legL = 0, legR = 0, knL = 0.06, knR = 0.06, footL = 0, footR = 0;
+  let hipY = 1.0, hipX = 0, hipYaw = 0, hipRoll = 0, torsoX = 0, torsoY = 0, torsoZ = 0, rootRot = 0, headX = 0, headY = 0, breathe = 0;
+  const ph = A.phase || 0, sw = Math.sin(ph), cs = Math.cos(ph);
+  if (grounded) {
+    // idle: weight shifts from foot to foot, breathing, a glance around now and then
+    const idleW = 1 - walkW; const shift = Math.sin(t * 0.7) * 0.5 + Math.sin(t * 0.23) * 0.5;
+    hipX += shift * 0.025 * idleW; hipRoll += shift * 0.04 * idleW; torsoZ -= shift * 0.03 * idleW; legL += shift * 0.03 * idleW; legR -= shift * 0.03 * idleW;
+    knL += Math.max(0, -shift) * 0.08 * idleW; knR += Math.max(0, shift) * 0.08 * idleW; breathe = Math.sin(t * 2.1) * 0.012 * idleW; headY = Math.sin(t * 0.31) * 0.18 * idleW;
+    armL = [0.06 + Math.sin(t * 2.1) * 0.02 * idleW, 0, 0.12]; armR = [0.06 + Math.sin(t * 2.1 + 0.4) * 0.02 * idleW, 0, -0.12];
+    // walk / run / sprint cycle
+    const amp = lerp(0.42, 0.72, runW) + 0.2 * A.spr, k = walkW;
+    legL += sw * amp * k; legR -= sw * amp * k;
+    knL += (Math.max(0, -cs) * lerp(0.6, 1.3, runW) + Math.max(0, sw) * 0.25 + 0.06 * runW) * k;
+    knR += (Math.max(0, cs) * lerp(0.6, 1.3, runW) + Math.max(0, -sw) * 0.25 + 0.06 * runW) * k;
+    const armAmp = lerp(0.35, 0.85, runW) + 0.25 * A.spr;
+    armL[0] -= sw * armAmp * k; armR[0] += sw * armAmp * k; elL = lerp(-0.18, -lerp(0.35, 1.25, runW) - 0.2 * A.spr, k); elR = elL;
+    armL[2] += 0.06 * runW; armR[2] -= 0.06 * runW;
+    hipY -= Math.abs(cs) * lerp(0.025, 0.06, runW) * k - 0.015 * runW * k; hipYaw = -sw * 0.1 * k; torsoY = sw * lerp(0.08, 0.22, runW) * k;
+    torsoX = (0.03 + 0.1 * runW + 0.14 * A.spr) * k + A.accL * 0.5 * k; headX = -torsoX * 0.6;
+    footL = (Math.max(0, sw) * 0.3 - Math.max(0, -cs) * 0.25) * k; footR = (Math.max(0, -sw) * 0.3 - Math.max(0, cs) * 0.25) * k;
+    // crouch lowers the centre of gravity
+    const c = A.cr; hipY -= 0.3 * c; legL += 0.95 * c; legR += 0.75 * c; knL += 1.55 * c; knR += 1.35 * c; torsoX += 0.32 * c;
+    // landing squash (anticipation on take-off is handled in the air branch)
+    if (A.landT > 0) { const q = Math.sin(A.landT / 0.26 * Math.PI) * A.landK; hipY -= 0.2 * q; knL += 0.85 * q; knR += 0.85 * q; legL += 0.45 * q; legR += 0.45 * q; torsoX += 0.25 * q; armL[2] += 0.4 * q; armR[2] -= 0.4 * q; elL -= 0.3 * q; elR -= 0.3 * q; }
+  } else if (air) {
+    const up = clamp((s.vy || 0) / 10, -1, 1);
+    if (A.takeT > 0) { const q = A.takeT / 0.16; legL = 0.35 + 0.3 * q; legR = 0.1 + 0.3 * q; knL = 0.6 + 0.6 * q; knR = 0.3 + 0.5 * q; armL = [-0.9, 0, 0.3]; armR = [-0.9, 0, -0.3]; hipY = 1 - 0.12 * q; }
+    else { legL = lerp(0.25, 0.6, up * 0.5 + 0.5); legR = lerp(-0.15, -0.3, up * 0.5 + 0.5); knL = lerp(0.35, 1.0, up * 0.5 + 0.5); knR = lerp(0.3, 0.6, up * 0.5 + 0.5);
+      armL = [lerp(-0.6, -1.4, up * 0.5 + 0.5), 0, lerp(0.9, 0.4, up * 0.5 + 0.5)]; armR = [lerp(-0.6, -1.4, up * 0.5 + 0.5), 0, -lerp(0.9, 0.4, up * 0.5 + 0.5)]; }
+    elL = elR = -0.55; torsoX = 0.08 - up * 0.08; footL = 0.3; footR = 0.2;
+  } else if (st === 'fall') { // skydiving: belly down, spread out, steering with the arms
+    const turn = clamp(s.turn || 0, -2, 2);
+    rootRot = 1.25; legL = 0.25; legR = -0.05 + Math.sin(t * 9) * 0.06; knL = 0.6; knR = 0.35; armL = [-0.35, 0, 1.35 + turn * 0.15]; armR = [-0.35, 0, -1.35 + turn * 0.15]; elL = elR = -0.4; headX = -0.9; hipRoll = turn * 0.2;
+  } else if (st === 'glide') { // hanging from the glider handles, legs dangling, leaning into turns
+    const turn = clamp(s.turn || 0, -2, 2), g = clamp(s.glideT ?? 1, 0, 1);
+    armL = [lerp(-1.8, -3.0, g), 0, 0.18]; armR = [lerp(-1.8, -3.0, g), 0, -0.18]; elL = elR = -0.15;
+    legL = 0.15 + Math.sin(t * 2.2) * 0.12; legR = 0.05 - Math.sin(t * 2.2) * 0.12; knL = 0.35 + Math.sin(t * 2.2 + 1) * 0.1; knR = 0.25; torsoX = 0.1; hipRoll = -turn * 0.18; headX = 0.25;
+  } else if (st === 'swim') { const sw2 = Math.sin(t * 5); rootRot = 1.15; armL = [-2.6 + sw2 * 1.1, 0, 0.3]; armR = [-2.6 - sw2 * 1.1, 0, -0.3]; elL = elR = -0.3; legL = sw2 * 0.35; legR = -sw2 * 0.35; knL = knR = 0.25; hipY = 0.6; headX = -0.7; }
+  else if (st === 'downed') { rootRot = 1.4; hipY = 0.35; armL = [-2.2 + Math.sin(t * 3) * 0.3, 0, 0.2]; armR = [-2.2 - Math.sin(t * 3) * 0.3, 0, -0.2]; legL = 0.2; legR = -0.1; knL = knR = 0.4; headX = -0.9; }
+  else if (st === 'drive') { legL = legR = 1.4; knL = knR = 1.4; armL = [-1.2, 0, 0.1]; armR = [-1.2, 0, -0.1]; elL = elR = -0.4; hipY = 0.7; }
+  if (s.slide) { hipY = 0.45; legL = 1.3; legR = 0.6; knL = 0.2; knR = 1.4; torsoX = -0.45; armL = [-0.7, 0, 0.9]; armR = [-0.5, 0, -0.6]; footL = 0.6; }
+  // upper body follows the held item (legs keep running underneath)
   if (s.aim && !['fall', 'glide', 'swim', 'downed', 'drive'].includes(st)) {
     const p = clamp(s.pitch || 0, -1.2, 1.2);
-    if (s.aim === 'melee') { const sw = s.swing || 0; armR = [-1.4 - sw * 1.6 + p, 0.3, -0.2 + sw * 0.4]; elR = -0.4 + sw * 0.4; armL = [-0.6, 0, 0.3]; elL = -0.9; }
-    else if (s.aim === 'cast') { armR = [-1.57 - p, 0, -0.05]; elR = 0; armL = [-0.3, 0, 0.2]; elL = -0.6; }
-    else if (s.aim === 'heal') { armR = [-1.0, 0, -0.3]; elR = -1.4; armL = [-1.0, 0, 0.3]; elL = -1.4; }
-    else { const kick = s.kick || 0; armR = [-1.5 - p + kick * 0.25, 0, -0.1]; elR = -0.15; armL = [-1.35 - p + kick * 0.25, 0.6, 0.55]; elL = -0.9; }
-    torsoY = 0.12; headX = -p * 0.4;
+    if (s.aim === 'melee') { const w = s.swing || 0; const wind = w < 0.3 ? w / 0.3 : 1 - (w - 0.3) / 0.7; armR = [-1.3 - wind * 1.5 + p, 0.3, -0.25 + wind * 0.45]; elR = -0.5 + wind * 0.4; armL = [-0.6, 0, 0.3]; elL = -0.9; torsoY = -0.35 * wind + 0.15 * (1 - wind); }
+    else if (s.aim === 'cast') { armR = [-1.57 - p, 0, -0.05]; elR = -0.05; armL = [-0.35 + sw * 0.2, 0, 0.25]; elL = -0.6; torsoY = 0.15; }
+    else if (s.aim === 'heal') { armR = [-1.0, 0, -0.3]; elR = -1.45 + Math.sin(t * 8) * 0.1; armL = [-1.0, 0, 0.3]; elL = -1.45; }
+    else { const kick = s.kick || 0; armR = [-1.5 - p + kick * 0.3, 0, -0.1]; elR = -0.15 - kick * 0.1; armL = [-1.35 - p + kick * 0.3, 0.6, 0.55]; elL = -0.9; torsoY = 0.14; torsoX = Math.min(torsoX, 0.12); }
+    headX = -p * 0.45;
   }
-  if (s.building) { armR = [-0.9, 0, -0.2]; elR = -0.8; armL = [-0.9, 0, 0.2]; elL = -0.8; }
-  const k = 1 - Math.pow(0.0002, dt); // smoothing
-  const sm = (obj, prop, v) => { obj[prop] += (v - obj[prop]) * k; };
+  if (s.building) { armR = [-0.95, 0, -0.2]; elR = -0.8; armL = [-0.95, 0, 0.2]; elL = -0.8; }
+  // smoothing: joints ease toward their targets (fast enough to stay responsive, slow enough to never snap)
+  const k = 1 - Math.pow(0.00003, dt), kh = 1 - Math.pow(0.0005, dt);
+  const sm = (obj, prop, v, kk = k) => { obj[prop] += (v - obj[prop]) * kk; };
   const [aL, aR] = R.arms, [lL, lR] = R.legs;
   sm(aL.sh.rotation, 'x', armL[0]); sm(aL.sh.rotation, 'y', armL[1]); sm(aL.sh.rotation, 'z', armL[2]); sm(aL.el.rotation, 'x', elL);
   sm(aR.sh.rotation, 'x', armR[0]); sm(aR.sh.rotation, 'y', armR[1]); sm(aR.sh.rotation, 'z', armR[2]); sm(aR.el.rotation, 'x', elR);
   sm(lL.hp.rotation, 'x', -legL); sm(lR.hp.rotation, 'x', -legR); sm(lL.kn.rotation, 'x', knL); sm(lR.kn.rotation, 'x', knR);
-  sm(lL.ft.rotation, 'x', -knL * 0.3); sm(lR.ft.rotation, 'x', -knR * 0.3);
-  sm(R.hips.position, 'y', hipY); sm(R.torso.rotation, 'x', torsoX); sm(R.torso.rotation, 'y', torsoY); sm(R.head.rotation, 'x', headX);
-  sm(R.hips.rotation, 'x', rootRot);
-  if (R.cape) R.cape.rotation.x = 0.2 + clamp(sp / 12, 0, 1) * 0.7 + Math.sin(t * 7) * 0.05;
+  // feet stay roughly level with the ground through the stride
+  sm(lL.ft.rotation, 'x', (legL - knL) * 0.75 + footL); sm(lR.ft.rotation, 'x', (legR - knR) * 0.75 + footR);
+  sm(R.hips.position, 'y', hipY, kh); sm(R.hips.position, 'x', hipX, kh); sm(R.hips.rotation, 'y', hipYaw); sm(R.hips.rotation, 'z', hipRoll, kh);
+  sm(R.torso.rotation, 'x', torsoX, kh); sm(R.torso.rotation, 'y', torsoY); sm(R.torso.rotation, 'z', torsoZ, kh);
+  sm(R.head.rotation, 'x', headX, kh); sm(R.head.rotation, 'y', headY - torsoY * 0.6, kh);
+  sm(R.hips.rotation, 'x', rootRot, kh);
+  R.torso.scale.set(1 + breathe * 0.6, 1 + breathe, 1 + breathe);
+  if (R.cape) R.cape.rotation.x = 0.15 + clamp(sp / 11, 0, 1) * 0.8 + Math.sin(t * 7 + sp) * 0.06 * (0.3 + clamp(sp / 11, 0, 1)) + (st === 'fall' || st === 'glide' ? 0.9 : 0);
   if (R.orbs) R.orbs.children.forEach((o, i) => { o.position.y = 0.1 + Math.sin(t * 2 + i * 2) * 0.08 + (i % 2) * 0.12; });
   if (R.halo) R.halo.rotation.z = t;
 }

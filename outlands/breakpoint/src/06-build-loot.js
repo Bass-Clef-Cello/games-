@@ -3,6 +3,7 @@
 // structural collapse) and the loot / inventory / pickup systems.
 // ============================================================================
 const GS = CONFIG.build.grid;
+const _EDGE = new Map(); function edgeMat(hex) { let m = _EDGE.get(hex); if (!m) _EDGE.set(hex, m = new THREE.LineBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(0.42), transparent: true, opacity: 0.85 })); return m; }
 const BUILD = {
   byKey: new Map(), nodes: new Map(), ghost: null, ghostMats: null, list: [],
   spec(type, gx, gy, gz, dir) {
@@ -46,6 +47,7 @@ const BUILD = {
     for (const n of s.nodes) { const set = this.nodes.get(this.nodeKey(n)); if (set) for (const q of set) { let shared = 0; for (const m of s.nodes) if (q.nodes.some(k => k[0] === m[0] && k[1] === m[1] && k[2] === m[2])) shared++; if (shared >= 2) return true; } }
     return false;
   },
+  edges(type, dir) { return geo('bedge' + type + dir, () => new THREE.EdgesGeometry(this.mesh(type, 'wood', dir), 30)); },
   mesh(type, mat, dir) {
     let g;
     if (type === 'wall') g = geo('bw' + dir, () => dir === 0 ? new THREE.BoxGeometry(0.3, GS, GS) : new THREE.BoxGeometry(GS, GS, 0.3));
@@ -57,16 +59,19 @@ const BUILD = {
   placeSpec(s, owner, mat, o = {}) {
     if (this.byKey.has(s.key)) return null;
     const hex = o.hex ?? (mat === 'ice' ? 0xbfefff : MAT_COLORS[mat]);
-    const m = new THREE.Mesh(this.mesh(s.type, mat, s.dir), getMat(hex, { rough: mat === 'metal' ? 0.5 : mat === 'ice' ? 0.2 : 0.85, metal: mat === 'metal' ? 0.4 : 0 }));
+    const surf = SURF_OF[mat] || 'plain', m = new THREE.Mesh(this.mesh(s.type, mat, s.dir), surfaceMat(hex, surf));
+    // framed edges: every piece gets a darker structural rim so walls, floors and ramps read clearly
+    const frame = new THREE.LineSegments(this.edges(s.type, s.dir), edgeMat(hex)); m.add(frame);
     const [x0, y0, z0, x1, y1, z1] = s.box; m.position.set((x0 + x1) / 2, s.type === 'roof' ? s.gy * GS + 0.9 : (y0 + y1) / 2, (z0 + z1) / 2); m.castShadow = m.receiveShadow = true;
     WORLD.dynRoot.add(m);
     const max = o.hp || CONFIG.build.hp[mat] || 300, bt = o.instant ? 0 : CONFIG.build.buildTime[mat] || 0.5;
-    const p = Object.assign({ id: PIECE_ID++, building: true, alive: true, mat, hex, owner, mesh: m, maxHp: max, hp: o.instant ? max : max * 0.15, growT: bt, growMax: bt, life: o.life || 0, noSupport: !!o.noSupport }, s);
+    const p = Object.assign({ id: PIECE_ID++, building: true, alive: true, mat, hex, surf, owner, mesh: m, maxHp: max, hp: o.instant ? max : max * 0.15, growT: bt, growMax: bt, life: o.life || 0, noSupport: !!o.noSupport }, s);
     p.collider = s.type === 'ramp' ? addCollider({ kind: 'ramp', x0, y0, z0, x1, y1, z1, dir: s.dir, ref: p, mat }) : boxCollider(x0, y0, z0, x1, y1, z1, p, { mat });
     if (bt > 0) m.scale.setScalar(0.3);
     this.byKey.set(s.key, p); WORLD.pieces.set(p.id, p); this.list.push(p);
     for (const n of s.nodes) { const k = this.nodeKey(n); let set = this.nodes.get(k); if (!set) this.nodes.set(k, set = new Set()); set.add(p); }
     AUDIO.build(m.position); if (owner) owner.stats.built++;
+    if (!o.instant || o.life) { const c = mat === 'ice' ? 0xdff6ff : MAT_COLORS[mat]; FX.burst(m.position.x, m.position.y, m.position.z, 8, { col: c, speed: 2.2, life: 0.5, size: 0.3, solid: true, grav: 6 }); FX.burst(m.position.x, y0 + 0.2, m.position.z, 6, { col: 0xe8e0d0, speed: 1.5, vy: 0.5, life: 0.7, size: 0.6, grow: 1, solid: true, drag: 3 }); }
     return p;
   },
   targetFor(a, type, rot = 0) {
@@ -119,17 +124,19 @@ const BUILD = {
   },
   update(dt) {
     for (const p of this.list) {
-      if (p.growT > 0) { p.growT -= dt; const f = 1 - Math.max(0, p.growT) / p.growMax; p.mesh.scale.setScalar(0.3 + f * 0.7); if (p.hp > 0) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.85 * dt / p.growMax); }
+      if (p.growT > 0) { p.growT -= dt; const f = 1 - Math.max(0, p.growT) / p.growMax, e = f >= 1 ? 1 : 1 - Math.pow(1 - f, 3) + Math.sin(f * Math.PI) * 0.06; p.mesh.scale.setScalar(0.3 + e * 0.7); if (p.growT <= 0) p.mesh.scale.setScalar(1); if (p.hp > 0) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.85 * dt / p.growMax); }
+      if (p.hitT > 0) { p.hitT -= dt; const k = 1 + Math.sin(p.hitT * 60) * 0.015 * (p.hitT / 0.15); p.mesh.scale.set(k, k, k); if (p.hitT <= 0) p.mesh.scale.setScalar(1); }
       if (p.life > 0) { p.life -= dt; if (p.life <= 0) destroyPiece(p, null); }
     }
     this.structuralPass();
   },
   showGhost(a, type, mat, rot) {
-    if (!this.ghost) { this.ghost = new THREE.Mesh(this.mesh('floor', 'wood', 0), new THREE.MeshBasicMaterial({ color: 0x2ee6c5, transparent: true, opacity: 0.38, depthWrite: false })); scene.add(this.ghost); }
+    if (!this.ghost) { this.ghost = new THREE.Mesh(this.mesh('floor', 'wood', 0), new THREE.MeshBasicMaterial({ color: 0x4fb8ff, transparent: true, opacity: 0.28, depthWrite: false })); this.ghostLine = new THREE.LineSegments(this.edges('floor', 0), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 })); this.ghost.add(this.ghostLine); scene.add(this.ghost); }
     const s = this.targetFor(a, type, rot), ok = this.canPlace(a, s, mat);
-    this.ghost.geometry = this.mesh(type, mat, s.dir); const [x0, y0, z0, x1, y1, z1] = s.box;
+    this.ghost.geometry = this.mesh(type, mat, s.dir); this.ghostLine.geometry = this.edges(type, s.dir); const [x0, y0, z0, x1, y1, z1] = s.box;
+    this.ghost.material.opacity = 0.22 + Math.sin(ART.uTime.value * 6) * 0.06;
     this.ghost.position.set((x0 + x1) / 2, type === 'roof' ? s.gy * GS + 0.9 : (y0 + y1) / 2, (z0 + z1) / 2);
-    this.ghost.material.color.set(ok === 'ok' ? 0x2ee6c5 : 0xff4d5e); this.ghost.visible = SET.data.game.buildPreview; return ok;
+    this.ghost.material.color.set(ok === 'ok' ? 0x4fb8ff : 0xff4d5e); this.ghostLine.material.color.set(ok === 'ok' ? 0xffffff : 0xff8a95); this.ghost.visible = SET.data.game.buildPreview; return ok;
   },
   hideGhost() { if (this.ghost) this.ghost.visible = false; },
   clear() { for (const p of [...this.list]) destroyPiece(p, null, true); this.byKey.clear(); this.nodes.clear(); this.list.length = 0; },
@@ -174,7 +181,7 @@ function openChest(ch, a) {
   if (Math.random() < 0.4) spawnPickup('heal', rollHeal(), base, true);
   AUDIO.tone('sfx', { f: 520, fEnd: 1040, dur: 0.4, vol: 0.3, type: 'triangle', pos: ch.pos });
   FX.burst(base.x, base.y, base.z, 20, { col: 0xffd24a, speed: 3, life: 0.8, size: 0.25, vy: 3 });
-  if (ch.mesh) { ch.mesh.userData.lid.rotation.x = -1.6; ch.mesh.userData.glow.visible = false; }
+  ch.openT = 0; if (ch.mesh) ch.mesh.userData.glow.visible = false;
 }
 function dropAll(a) {
   const base = a.pos.clone(); base.y += 1;
@@ -200,15 +207,21 @@ function tryPickup(a, p, swap) {
   if (!p.alive) return false;
   if (p.kind === 'artifact') return pickupArtifact(a, p);
   const item = p.kind === 'ammo' ? { kind: 'ammo', type: p.data.type, n: p.data.n } : p.kind === 'mats' ? { kind: 'mats', mat: p.data.mat, n: p.data.n } : Object.assign({}, p.data);
-  if (giveItem(a, item)) { removePickup(p); if (a === PLAYER) { AUDIO.pickup(); } return true; }
+  if (giveItem(a, item)) { removePickup(p, a); if (a === PLAYER) { AUDIO.pickup(); } return true; }
   if (item.kind === 'mats') { p.data.n = item.n; return false; }
   if (swap && (item.kind === 'weapon' || item.kind === 'heal')) { // swap with held slot
     const idx = a.mode === 'slot' ? a.sel : a.slots.findIndex(s => s);
-    if (idx >= 0) { const old = a.slots[idx]; a.slots[idx] = item; if (old) spawnPickup(old.kind, old, a.pos.clone().add(new THREE.Vector3(0, 0.5, 0)), true); removePickup(p); if (a === PLAYER) AUDIO.pickup(); a.mode = 'slot'; a.sel = idx; return true; }
+    if (idx >= 0) { const old = a.slots[idx]; a.slots[idx] = item; if (old) spawnPickup(old.kind, old, a.pos.clone().add(new THREE.Vector3(0, 0.5, 0)), true); removePickup(p, a); if (a === PLAYER) AUDIO.pickup(); a.mode = 'slot'; a.sel = idx; return true; }
   }
   return false;
 }
-function removePickup(p) { p.alive = false; if (p.mesh) { scene.remove(p.mesh); p.mesh = null; } const i = PICKUPS.indexOf(p); if (i >= 0) PICKUPS.splice(i, 1); }
+const FLYING = [];
+function removePickup(p, to) { p.alive = false; if (p.mesh) { if (to && dist2(to.pos.x, to.pos.z, camera.position.x, camera.position.z) < 60 * 60) FLYING.push({ m: p.mesh, to, t: 0, from: p.mesh.position.clone() }); else scene.remove(p.mesh); p.mesh = null; } const i = PICKUPS.indexOf(p); if (i >= 0) PICKUPS.splice(i, 1); }
+function updateFlying(dt) { // picked-up items arc into the player and shrink away, with a small sparkle
+  for (let i = FLYING.length - 1; i >= 0; i--) { const f = FLYING[i]; f.t += dt / 0.28; const k = Math.min(1, f.t), e = k * k;
+    f.m.position.lerpVectors(f.from, _v1.set(f.to.pos.x, f.to.pos.y + 1.2, f.to.pos.z), e); f.m.position.y += Math.sin(k * Math.PI) * 0.6; f.m.scale.setScalar(1 - e * 0.9);
+    if (k >= 1) { scene.remove(f.m); FX.burst(f.to.pos.x, f.to.pos.y + 1.2, f.to.pos.z, 6, { col: 0xfff2b0, speed: 1.6, life: 0.4, size: 0.18 }); FLYING.splice(i, 1); } }
+}
 function pickupLabel(p) {
   if (p.kind === 'weapon') { const w = WEAPONS[p.data.wid]; return `<span style="color:${RARITY[p.data.rarity].color}">${RARITY[p.data.rarity].name} ${esc(w.name)}</span>`; }
   if (p.kind === 'heal') { const h = HEALS[p.data.hid]; return `${h.icon} ${h.name}${p.data.count > 1 ? ' ×' + p.data.count : ''}`; }
@@ -224,6 +237,7 @@ function pickupMesh(p) {
   if (p.kind === 'weapon') {
     const m = buildWeaponModel(WEAPONS[p.data.wid], p.data.rarity); m.rotation.y = Math.PI / 2; m.scale.setScalar(1.3); g.add(m);
     const beam = new THREE.Mesh(BEAM_GEO, new THREE.MeshBasicMaterial({ color: RARITY[p.data.rarity].hex, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false })); beam.position.y = 3; g.add(beam);
+    const ring = new THREE.Mesh(geo('lootRing', () => { const q = new THREE.RingGeometry(0.35, 0.75, 24); q.rotateX(-Math.PI / 2); return q; }), new THREE.MeshBasicMaterial({ color: RARITY[p.data.rarity].hex, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false })); ring.position.y = -0.3; g.add(ring); g.userData.ring = ring;
   } else if (p.kind === 'heal') { const h = HEALS[p.data.hid]; const col = p.data.hid.startsWith('shield') ? 0x3d8bff : p.data.hid === 'stim' ? 0xb85cff : 0xe8e8e8; g.add(part(geo('healBox', () => new THREE.BoxGeometry(0.4, 0.3, 0.3)), col, { emissive: col, ei: 0.25 })); const c = part(geo('healCross', () => new THREE.BoxGeometry(0.42, 0.08, 0.08)), p.data.hid.startsWith('shield') ? 0xffffff : 0xd83a3a); g.add(c); }
   else if (p.kind === 'ammo') { const col = { light: 0x9ab4c8, medium: 0x7fd65a, heavy: 0x5a6aff, shells: 0xd83a3a, rockets: 0xff8a3a, bolts: 0xc8a070, cells: 0x3af0ff }[p.data.type]; g.add(part(geo('ammoBox', () => new THREE.BoxGeometry(0.42, 0.24, 0.26)), 0x3a4a3a)); const s = part(geo('ammoStripe', () => new THREE.BoxGeometry(0.43, 0.06, 0.27)), col, { emissive: col, ei: 0.4 }); g.add(s); }
   else if (p.kind === 'mats') { g.add(part(geo('matCube', () => new THREE.BoxGeometry(0.4, 0.4, 0.4)), MAT_COLORS[p.data.mat], { emissive: MAT_COLORS[p.data.mat], ei: 0.15 })); }
@@ -252,6 +266,10 @@ function updateLootVisuals(dt, t) {
     if (p.vel) { p.vel.y -= 18 * dt; p.pos.addScaledVector(p.vel, dt); const gy = groundAt(p.pos.x, p.pos.z, p.pos.y + 0.5) + 0.35; if (p.pos.y <= gy) { p.pos.y = gy; p.vel = null; } }
     if (p.mesh && p.kind !== 'artifact') { p.mesh.position.set(p.pos.x, p.pos.y + Math.sin(t * 2 + p.id) * 0.08, p.pos.z); p.mesh.rotation.y = t * 0.8 + p.id; }
   }
-  for (const c of CHESTS) if (c.mesh && !c.opened) c.mesh.userData.glow.material.opacity = 0.1 + Math.sin(t * 4) * 0.06;
+  for (const c of CHESTS) { if (!c.mesh) continue; if (!c.opened) { c.mesh.userData.glow.material.opacity = 0.1 + Math.sin(t * 4) * 0.06; if (Math.random() < dt * 2) FX.emit(c.pos.x + rand(-0.5, 0.5), c.pos.y + 0.7, c.pos.z + rand(-0.3, 0.3), { col: 0xffe27a, speed: 0.3, vy: 0.8, life: 0.9, size: 0.12 }); }
+    else if (c.openT != null && c.openT < 1) { c.openT = Math.min(1, c.openT + dt / 0.45); const e = c.openT, sp = 1 - Math.cos(e * Math.PI * 2.2) * Math.exp(-e * 4.5); c.mesh.userData.lid.rotation.x = -1.75 * sp; } }
+  // rarity glow rings and sparkles on good weapons
+  for (const p of PICKUPS) if (p.mesh && p.kind === 'weapon' && p.mesh.userData.ring) { p.mesh.userData.ring.material.opacity = 0.35 + Math.sin(t * 3 + p.id) * 0.15; if (RARITY[p.data.rarity].order >= 3 && Math.random() < dt * 3) FX.emit(p.pos.x + rand(-0.4, 0.4), p.pos.y + rand(0, 0.8), p.pos.z + rand(-0.4, 0.4), { col: RARITY[p.data.rarity].hex, speed: 0.2, vy: 0.6, life: 0.8, size: 0.14 }); }
+  updateFlying(dt);
 }
-function clearLoot() { for (const p of [...PICKUPS]) removePickup(p); for (const c of CHESTS) if (c.mesh) scene.remove(c.mesh); CHESTS.length = 0; }
+function clearLoot() { for (const f of FLYING) scene.remove(f.m); FLYING.length = 0; for (const p of [...PICKUPS]) removePickup(p); for (const c of CHESTS) if (c.mesh) scene.remove(c.mesh); CHESTS.length = 0; }

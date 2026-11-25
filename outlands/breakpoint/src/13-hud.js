@@ -90,11 +90,11 @@ function drawMinimap() {
 }
 function drawBigMap() {
   const c = $('#bigCanvas'), g = c.getContext('2d'), S = c.width; g.drawImage(MAP_IMG, 0, 0, S, S);
-  g.font = '600 14px Inter, sans-serif'; g.textAlign = 'center';
+  g.font = '700 15px Barlow, sans-serif'; g.textAlign = 'center';
   for (const p of POIS) { if (p.event && MATCH.event !== p.event) continue; const [x, y] = worldToMap(p.x, p.z, S); g.fillStyle = 'rgba(0,0,0,.55)'; const w = g.measureText(p.name).width + 10; g.fillRect(x - w / 2, y - 10, w, 18); g.fillStyle = p.event ? '#ffb020' : '#fff'; g.fillText(p.name, x, y + 4); }
   for (const id in WORLD.shrines) { const p = WORLD.shrines[id][0]; const [x, y] = worldToMap(p.x, p.z, S); g.strokeStyle = ELEMENTS[id].css; g.globalAlpha = 0.5; g.beginPath(); g.arc(x, y, 24, 0, 7); g.stroke(); g.globalAlpha = 1; }
   g.textAlign = 'left'; drawMarkers(g, S, S / WORLD.size, true);
-  g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(10, S - 34, 520, 26); g.fillStyle = '#fff'; g.font = '13px Inter, sans-serif'; g.fillText(`${keyName('map')} / Esc close · click to place a marker · ◯ elemental regions · 👑 boss · ✈ Vanguard route`, 18, S - 16);
+  g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(10, S - 34, 520, 26); g.fillStyle = '#fff'; g.font = '600 13px Barlow, sans-serif'; g.fillText(`${keyName('map')} / Esc close · click to place a marker · ◯ elemental regions · 👑 boss · ✈ Vanguard route`, 18, S - 16);
 }
 function toggleMap() {
   const m = $('#bigmap'); const show = m.classList.contains('hidden'); m.classList.toggle('hidden', !show);
