@@ -271,7 +271,7 @@ function updatePings(dt) { for (let i = PINGS.length - 1; i >= 0; i--) { const p
 function onEliminated(t, src) {
   MATCH.elimOrder.push(t);
   if (t === PLAYER) { const place = teamsAlive().has(PLAYER.team) ? null : teamsAlive().size + 1; setTimeout(() => { if (MATCH && MATCH.phase !== 'ended' && !PLAYER.alive) { if (MATCH.mode.team > 1 && teamsAlive().has(PLAYER.team)) { showSpectatePrompt(); } else finishMatch(false, place); } }, 1800); CAM.specTarget = src && src.alive ? src : null; }
-  if (!MATCH.training) { const ta = teamsAlive(); if (ta.size <= 1 && MATCH.phase === 'live') { const winTeam = [...ta][0]; setTimeout(() => finishMatch(winTeam === PLAYER.team, winTeam === PLAYER.team ? 1 : null), 1500); } }
+  if (!MATCH.training) { const ta = teamsAlive(); if (ta.size <= 1 && MATCH.phase === 'live') { const winTeam = [...ta][0]; setTimeout(() => { if (PLAYER && MATCH) finishMatch(winTeam === PLAYER.team, winTeam === PLAYER.team ? 1 : null); }, 1500); } }
 }
 function dummyDown(d, src) {
   feed(`${nameTag(src)} dropped ${esc(d.name)} <span class="muted">(training — doesn't count)</span>`, true);

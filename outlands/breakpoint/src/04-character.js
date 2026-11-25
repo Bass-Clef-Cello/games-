@@ -25,145 +25,6 @@ function limbG(rTop, rBot, len, bulge = 0, at = 0.6, seg = 12, fz = 0) {
 const TORSO_P = [[0, -0.04], [0.165, -0.03], [0.195, 0.05], [0.185, 0.17], [0.175, 0.27], [0.205, 0.39], [0.228, 0.49], [0.215, 0.55], [0.14, 0.6], [0.07, 0.625], [0, 0.63]];
 function part(g, hex, o = {}) { const m = new THREE.Mesh(g, getMat(hex, Object.assign({ rough: 0.7 }, o))); m.castShadow = true; return m; }
 
-function buildCharacter(outfit, opt = {}) {
-  const o = outfit, root = new THREE.Group(), R = {};
-  const glow = o.glow ? { emissive: o.glow, ei: 0.35 } : {};
-  const sparkle = o.sparkle ? { metal: 0.6, rough: 0.25 } : {};
-  const topMat = Object.assign({}, sparkle);
-  const sleeveless = ['tank', 'bodysuit', 'dress'].includes(o.topType) && !o.sparkle || o.topType === 'tank';
-  const hips = new THREE.Group(); hips.position.y = 1.0; root.add(hips); R.hips = hips;
-  // pelvis
-  { const pv = part(geo('pelvis', () => lathe([[0, -0.13], [0.14, -0.12], [0.2, -0.04], [0.195, 0.06], [0.17, 0.12], [0, 0.13]], 14, 1.05, 0.68)), o.pantsType === 'bare' ? o.top : o.pants, topMat); pv.position.y = 0.02; hips.add(pv); }
-  // torso
-  const torso = new THREE.Group(); torso.position.y = 0.1; hips.add(torso); R.torso = torso;
-  const chest = part(geo('chest', () => lathe(TORSO_P, 16, 1.1, 0.64)), o.top, topMat); torso.add(chest);
-  if (o.topType === 'mascot') chest.scale.set(1.2, 1, 1.35);
-  const acc = (g, hex, x, y, z, extra) => { const m = part(g, hex, extra); m.position.set(x, y, z); torso.add(m); return m; };
-  switch (o.topType) {
-    case 'jacket': case 'coat': case 'bomber': case 'band':
-      acc(geo('lapL', () => G.box(0.12, 0.42, 0.02)), o.accent, -0.1, 0.32, 0.145).rotation.z = 0.25;
-      acc(geo('lapL', () => G.box(0.12, 0.42, 0.02)), o.accent, 0.1, 0.32, 0.145).rotation.z = -0.25;
-      if (o.topType === 'coat') acc(geo('coatTail', () => G.box(0.52, 0.42, 0.3)), o.top, 0, -0.22, 0);
-      if (o.topType === 'band') for (let i = 0; i < 4; i++) acc(geo('braid', () => G.box(0.36, 0.025, 0.02)), o.accent, 0, 0.15 + i * 0.09, 0.15, { metal: 0.6, rough: 0.3 });
-      if (o.topType === 'bomber') acc(geo('collar', () => G.box(0.42, 0.06, 0.3)), o.accent, 0, 0.58, 0);
-      break;
-    case 'jersey': case 'hoops':
-      if (o.topType === 'hoops') for (let i = 0; i < 3; i++) acc(geo('hoop', () => G.box(0.51, 0.07, 0.29)), o.accent, 0, 0.1 + i * 0.17, 0);
-      else acc(geo('jstripe', () => G.box(0.08, 0.55, 0.29)), o.accent, 0.12, 0.3, 0);
-      acc(geo('vneck', () => G.box(0.14, 0.06, 0.02)), o.accent, 0, 0.55, 0.145); break;
-    case 'stripes': for (const x of [-0.16, -0.05, 0.06, 0.17]) acc(geo('vstripe', () => G.box(0.05, 0.5, 0.3)), o.accent, x, 0.3, 0); acc(geo('vneck', () => G.box(0.14, 0.06, 0.02)), 0x111111, 0, 0.55, 0.145); break;
-    case 'tank': acc(geo('trim', () => G.box(0.51, 0.04, 0.29)), o.accent, 0, 0.02, 0); acc(geo('trimN', () => G.box(0.2, 0.04, 0.02)), o.accent, 0, 0.54, 0.145); break;
-    case 'hoodie': acc(geo('pocket', () => G.box(0.3, 0.14, 0.02)), o.accent, 0, 0.14, 0.145); acc(geo('hood', () => G.box(0.36, 0.22, 0.12)), o.top, 0, 0.56, -0.17); acc(geo('bolt', () => G.box(0.04, 0.18, 0.01)), o.accent, 0, 0.36, 0.145).rotation.z = 0.5; break;
-    case 'tee': acc(geo('graphic', () => G.box(0.22, 0.2, 0.01)), o.accent, 0, 0.34, 0.145); break;
-    case 'armor':
-      acc(geo('plate', () => G.box(0.42, 0.34, 0.06)), o.accent, 0, 0.34, 0.13, Object.assign({ metal: 0.5, rough: 0.4 }, glow));
-      for (const s of [-1, 1]) acc(geo('pad', () => G.box(0.2, 0.1, 0.3)), o.accent, s * 0.3, 0.55, 0, { metal: 0.4, rough: 0.4 });
-      acc(geo('belt', () => G.box(0.52, 0.06, 0.3)), 0x222222, 0, 0.02, 0); break;
-    case 'bodysuit': case 'dress':
-      acc(geo('neckline', () => G.box(0.3, 0.05, 0.02)), o.accent, 0, 0.53, 0.145, sparkle);
-      if (o.topType === 'bodysuit') acc(geo('belt2', () => G.box(0.51, 0.05, 0.29)), o.accent, 0, 0.04, 0, { metal: 0.5, rough: 0.3 });
-      break;
-    case 'mascot': acc(geo('belly', () => G.box(0.4, 0.4, 0.06)), o.accent, 0, 0.26, 0.17); break;
-  }
-  if (o.chain) { const c = acc(geo('chain', () => new THREE.TorusGeometry(0.075, 0.018, 5, 14)), o.chain, 0, 0.5, 0.16, { metal: 0.8, rough: 0.25 }); c.rotation.x = 0.2; }
-  if (o.mark) acc(geo('emblem', () => G.box(0.1, 0.1, 0.01)), o.mark, 0, 0.4, 0.145, { emissive: o.mark, ei: 0.8 });
-  // neck + head
-  const neck = new THREE.Group(); neck.position.y = 0.6; torso.add(neck); R.neck = neck;
-  { const nk = part(geo('neck', () => G.cyl(0.062, 0.075, 0.16, 10)), o.skin); nk.position.y = 0.04; neck.add(nk); }
-  const head = new THREE.Group(); head.position.y = 0.11; neck.add(head); R.head = head;
-  const skull = part(geo('skull', () => { const g = G.sph(0.17, 16, 12); g.scale(1, 1.1, 1.04); g.translate(0, 0.18, 0); return g; }), o.skin); head.add(skull);
-  const jaw = part(geo('jaw', () => { const g = G.sph(0.13, 14, 10); g.scale(1, 0.85, 1.05); g.translate(0, 0.1, 0.03); return g; }), o.skin); head.add(jaw);
-  if (!['taco', 'pumpkin', 'spacehelm', 'knighthelm', 'gasmask'].includes(o.hat) && o.topType !== 'mascot') buildFace(head, o);
-  else if (o.topType === 'mascot') buildFace(head, o, true);
-  buildHair(head, o); buildHeadgear(head, o);
-  if (o.glasses) { const gl = part(geo('glasses', () => G.box(0.3, 0.07, 0.04)), o.glasses, { metal: 0.6, rough: 0.2 }); gl.position.set(0, 0.2, 0.15); head.add(gl); }
-  if (o.band) { const b = part(geo('band', () => G.cyl(0.178, 0.178, 0.05, 12)), o.band); b.position.y = 0.26; head.add(b); }
-  if (o.mark) { const m = part(geo('arrow', () => { const g = G.cyl(0, 0.05, 0.1, 3); g.rotateX(Math.PI); return g; }), o.mark, { emissive: o.mark, ei: 1 }); m.position.set(0, 0.29, 0.14); m.rotation.x = -0.5; head.add(m); }
-  // arms
-  const sleeveCol = sleeveless ? o.skin : o.top;
-  const shortSleeve = ['tee', 'jersey', 'hoops', 'stripes'].includes(o.topType);
-  R.arms = [-1, 1].map(s => {
-    const sh = new THREE.Group(); sh.position.set(s * 0.32, 0.52, 0); torso.add(sh);
-    const up = part(geo('uarm', () => limbG(0.088, 0.068, 0.3, 0.012, 0.62)), sleeveCol, topMat); sh.add(up);
-    { const dl = part(geo('delt', () => { const g = G.sph(0.095, 12, 8); g.scale(1, 0.9, 1); return g; }), sleeveCol, topMat); dl.position.y = 0.01; sh.add(dl); }
-    if (o.topType === 'armor') { const pd = part(geo('apad', () => G.sph(0.11, 8, 6)), o.accent, { metal: 0.4, rough: 0.4 }); pd.position.y = -0.02; sh.add(pd); }
-    const el = new THREE.Group(); el.position.y = -0.31; sh.add(el);
-    const lo = part(geo('larm', () => limbG(0.068, 0.05, 0.27, 0.01, 0.75)), shortSleeve || sleeveless ? o.skin : o.top, shortSleeve || sleeveless ? {} : topMat); el.add(lo);
-    if (shortSleeve) { const cuffS = part(geo('sleeveEnd', () => G.cyl(0.082, 0.078, 0.1, 12)), o.top, topMat); cuffS.position.y = 0.0; el.add(cuffS); }
-    if (o.topType === 'band' || o.topType === 'coat') { const cuff = part(geo('cuff', () => G.cyl(0.078, 0.078, 0.06)), o.accent); cuff.position.y = -0.22; el.add(cuff); }
-    const hand = part(geo('palm', () => { const g = G.sph(0.06, 10, 8); g.scale(0.85, 1.25, 0.62); return g; }), o.gloves || o.skin); hand.position.y = -0.315; el.add(hand);
-    const thumb = part(geo('thumb', () => { const g = G.cap(0.02, 0.05, 4, 6); return g; }), o.gloves || o.skin); thumb.position.set(-s * 0.035, -0.3, 0.035); thumb.rotation.set(0.5, 0, s * 0.5); el.add(thumb);
-    const grip = new THREE.Group(); grip.position.y = -0.32; el.add(grip);
-    return { sh, el, grip, side: s };
-  });
-  // legs
-  const legCol = o.pantsType === 'bare' ? (o.topType === 'bodysuit' ? o.top : o.skin) : o.pants;
-  const shorts = o.pantsType === 'shorts' || o.pantsType === 'skirt';
-  if (o.pantsType === 'skirt') { const sk = part(geo('skirt', () => G.cyl(0.24, 0.34, 0.3, 10)), o.pants, sparkle); sk.position.y = -0.12; hips.add(sk); }
-  R.legs = [-1, 1].map(s => {
-    const hp = new THREE.Group(); hp.position.set(s * 0.12, -0.05, 0); hips.add(hp);
-    const th = part(geo('thigh', () => limbG(0.112, 0.08, 0.42, 0.014, 0.68, 12, 1)), o.pantsType === 'bare' ? legCol : o.pants, o.pantsType === 'bare' ? topMat : {}); hp.add(th);
-    if (o.pantsType === 'cargo') { const pk = part(geo('cargoPk', () => G.box(0.06, 0.12, 0.12)), o.pants); pk.position.set(s * 0.1, -0.22, 0); hp.add(pk); }
-    const kn = new THREE.Group(); kn.position.y = -0.42; hp.add(kn);
-    const shinCol = o.socks ? o.socks : shorts ? o.skin : legCol;
-    const sh = part(geo('shin', () => limbG(0.082, 0.058, 0.43, 0.016, 0.72, 12, -1)), shinCol, o.pantsType === 'bare' ? topMat : {}); kn.add(sh);
-    if (shorts && !o.socks) { /* bare knees */ } else if (o.pantsType !== 'bare') { const cuffL = part(geo('pantCuff', () => G.cyl(0.07, 0.074, 0.06, 12)), shorts ? o.socks : legCol); cuffL.position.y = -0.4; kn.add(cuffL); }
-    const ft = new THREE.Group(); ft.position.y = -0.44; kn.add(ft);
-    if (o.shoeType === 'kneeboot') { const b = part(geo('kboot', () => { const g = G.cyl(0.095, 0.09, 0.34, 8); g.translate(0, 0.14, 0); return g; }), o.shoes, sparkle); ft.add(b); }
-    if (o.shoeType === 'boot') { const b = part(geo('boot', () => { const g = G.cyl(0.09, 0.09, 0.14, 8); g.translate(0, 0.04, 0); return g; }), o.shoes); ft.add(b); }
-    const shoe = part(geo(o.shoeType === 'sneaker' ? 'sneaker2' : 'shoe2', () => { const g = G.sph(0.1, 12, 8); g.scale(0.78, 0.55, o.shoeType === 'sneaker' ? 1.6 : 1.45); g.translate(0, -0.035, 0.065); return g; }), o.shoes); ft.add(shoe);
-    const heel = part(geo('heel', () => { const g = G.box(0.14, 0.09, 0.12); g.translate(0, -0.04, -0.03); return g; }), o.shoes); ft.add(heel);
-    const sole = part(geo('sole2', () => { const g = G.box(0.16, 0.035, 0.32); g.translate(0, -0.085, 0.05); return g; }), o.shoeType === 'sneaker' ? 0xf4f4f4 : 0x2a2420); ft.add(sole);
-    if (o.shoeType === 'sneaker') { const lace = part(geo('lace', () => { const g = G.box(0.07, 0.02, 0.1); g.translate(0, 0.02, 0.08); return g; }), 0xffffff); ft.add(lace); }
-    return { hp, kn, ft, side: s };
-  });
-  if (o.primordial) { const halo = part(geo('halo', () => new THREE.TorusGeometry(0.28, 0.02, 6, 24)), 0xffe04a, { emissive: 0xffe04a, ei: 1.5 }); halo.position.y = 0.42; halo.rotation.x = Math.PI / 2; head.add(halo); R.halo = halo; }
-  // back accessory and weapon holder
-  R.back = new THREE.Group(); R.back.position.set(0, 0.35, -0.16); torso.add(R.back);
-  if (o.back) setBack(R, { kind: o.back, col: o.backCol || o.accent });
-  R.weapon = new THREE.Group(); R.arms[1].grip.add(R.weapon); R.weapon.rotation.x = Math.PI / 2;
-  root.userData.rig = R; R.root = root; R.anim = { t: Math.random() * 10, emote: null, emoteT: 0 };
-  root.traverse(m => { if (m.isMesh) m.castShadow = opt.shadow !== false; });
-  return R;
-}
-function buildFace(head, o, mascot = false) {
-  const add = (g, hex, x, y, z, extra) => { const m = part(g, hex, extra); m.position.set(x, y, z); m.castShadow = false; head.add(m); return m; };
-  const s = mascot ? 1.25 : 1;
-  for (const sx of [-1, 1]) {
-    add(geo('eyeW', () => { const g = G.sph(0.034, 10, 8); g.scale(1, 1.1, 0.55); return g; }), 0xffffff, sx * 0.062 * s, 0.205, 0.148 * (mascot ? 1.1 : 1));
-    add(geo('pupil', () => { const g = G.sph(0.019, 8, 6); g.scale(1, 1.15, 0.5); return g; }), 0x1e2a3a, sx * 0.06 * s, 0.203, 0.163 * (mascot ? 1.1 : 1));
-    add(geo('shine', () => G.sph(0.006, 5, 4)), 0xffffff, sx * 0.056 * s, 0.212, 0.171 * (mascot ? 1.1 : 1));
-    if (!mascot) { const br = add(geo('brow', () => G.box(0.058, 0.013, 0.014)), o.hairStyle === 'bald' ? new THREE.Color(o.skin).multiplyScalar(0.6).getHex() : o.hair, sx * 0.062, 0.252, 0.156); br.rotation.z = sx * -0.12; }
-    if (!mascot) add(geo('ear', () => { const g = G.sph(0.038, 8, 6); g.scale(0.55, 1, 0.8); return g; }), o.skin, sx * 0.168, 0.18, 0.0);
-  }
-  if (!mascot) add(geo('nose', () => { const g = G.sph(0.024, 8, 6); g.scale(0.9, 1.1, 1); return g; }), new THREE.Color(o.skin).multiplyScalar(0.92).getHex(), 0, 0.165, 0.172);
-  const mouth = add(geo('mouth', () => { const g = new THREE.TorusGeometry(0.03, 0.008, 4, 10, Math.PI); g.rotateZ(Math.PI); return g; }), 0x7a2a2a, 0, mascot ? 0.13 : 0.118, mascot ? 0.18 : 0.15);
-}
-function buildHair(head, o) {
-  const c = o.hair, add = (g, x, y, z, rx = 0) => { const m = part(g, c, { rough: 0.9 }); m.position.set(x, y, z); m.rotation.x = rx; head.add(m); return m; };
-  switch (o.hairStyle) {
-    case 'afro': add(geo('afro', () => G.sph(0.26, 10, 8)), 0, 0.27, -0.02); break;
-    case 'curls': for (let i = 0; i < 9; i++) add(geo('curl', () => G.sph(0.09, 6, 5)), Math.cos(i * 0.7) * 0.17, 0.12 + Math.sin(i * 1.3) * 0.12 + 0.12, -0.06 - (i % 3) * 0.03); add(geo('cap', () => { const g = G.sph(0.185, 10, 8, 0, 6.3, 0, 1.6); g.translate(0, 0.19, -0.01); return g; }), 0, 0, 0); break;
-    case 'ponytail': add(geo('cap', () => { const g = G.sph(0.185, 10, 8); g.scale(1, 1.1, 1.05); g.translate(0, 0.2, -0.02); return g; }), 0, 0, 0); add(geo('tail', () => { const g = G.cap(0.06, 0.3); g.translate(0, -0.15, 0); return g; }), 0, 0.4, -0.12, -0.6); break;
-    case 'long': add(geo('cap', () => { const g = G.sph(0.185, 10, 8); g.scale(1, 1.1, 1.05); g.translate(0, 0.2, -0.02); return g; }), 0, 0, 0); add(geo('longback', () => G.box(0.34, 0.46, 0.12)), 0, 0.02, -0.12); for (const s of [-1, 1]) add(geo('longside', () => G.box(0.06, 0.36, 0.14)), s * 0.16, 0.05, -0.02); break;
-    case 'fade': add(geo('fade', () => { const g = G.sph(0.178, 10, 8, 0, 6.3, 0, 1.2); g.translate(0, 0.19, 0); return g; }), 0, 0.03, 0); add(geo('fadeTop', () => G.box(0.22, 0.08, 0.26)), 0, 0.33, 0.01); break;
-    case 'buzz': add(geo('buzz', () => { const g = G.sph(0.176, 10, 8, 0, 6.3, 0, 1.3); g.translate(0, 0.18, 0); return g; }), 0, 0.01, 0); break;
-    case 'short': add(geo('short', () => { const g = G.sph(0.182, 10, 8, 0, 6.3, 0, 1.5); g.translate(0, 0.19, -0.01); return g; }), 0, 0.02, 0); break;
-    case 'pompadour': add(geo('short', () => { const g = G.sph(0.182, 10, 8, 0, 6.3, 0, 1.5); g.translate(0, 0.19, -0.01); return g; }), 0, 0.02, 0); add(geo('pomp', () => G.cap(0.08, 0.12)), 0, 0.36, 0.06, 1.3); break;
-    case 'spiky': for (let i = 0; i < 7; i++) { const m = add(geo('spike', () => G.cyl(0, 0.06, 0.16, 4)), Math.cos(i) * 0.09, 0.36, Math.sin(i * 1.7) * 0.08 - 0.02); m.rotation.z = Math.cos(i) * 0.5; } add(geo('short', () => { const g = G.sph(0.182, 10, 8, 0, 6.3, 0, 1.5); g.translate(0, 0.19, -0.01); return g; }), 0, 0.02, 0); break;
-    case 'windswept': add(geo('short', () => { const g = G.sph(0.182, 10, 8, 0, 6.3, 0, 1.5); g.translate(0, 0.19, -0.01); return g; }), 0, 0.02, 0); for (let i = 0; i < 4; i++) { const m = add(geo('sweep', () => G.box(0.06, 0.04, 0.22)), -0.1 + i * 0.07, 0.33, -0.14); m.rotation.x = 0.5; } break;
-    case 'dreads': case 'locs': case 'twists': case 'braids': {
-      const n = o.hairStyle === 'braids' ? 10 : 12, len = o.hairStyle === 'twists' ? 0.14 : o.hairStyle === 'braids' ? 0.36 : 0.24;
-      add(geo('short', () => { const g = G.sph(0.182, 10, 8, 0, 6.3, 0, 1.5); g.translate(0, 0.19, -0.01); return g; }), 0, 0.02, 0);
-      for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 1.6 - 0.8 + Math.PI; const m = part(geo('lock' + len, () => { const g = G.cap(0.03, len); g.translate(0, -len / 2, 0); return g; }), c, { rough: 0.9 }); m.position.set(Math.sin(a) * 0.16, 0.3, Math.cos(a) * 0.16); m.rotation.set(Math.cos(a) * 0.6, 0, -Math.sin(a) * 0.6); head.add(m); if (o.tips) { const t = part(geo('tip', () => G.sph(0.035, 5, 4)), o.tips); t.position.y = -len - 0.02; m.add(t); } }
-      break;
-    }
-    case 'bun': add(geo('short', () => { const g = G.sph(0.182, 10, 8, 0, 6.3, 0, 1.5); g.translate(0, 0.19, -0.01); return g; }), 0, 0.02, 0); add(geo('bun', () => G.sph(0.09, 8, 6)), 0, 0.38, -0.08); break;
-    case 'wig': add(geo('wig', () => { const g = G.sph(0.19, 10, 8); g.scale(1.05, 1.05, 1.1); g.translate(0, 0.2, -0.02); return g; }), 0, 0, 0); for (const s of [-1, 1]) add(geo('wigroll', () => { const g = G.cyl(0.05, 0.05, 0.12, 8); g.rotateX(Math.PI / 2); return g; }), s * 0.18, 0.12, -0.02); add(geo('wigtail', () => G.cap(0.035, 0.14)), 0, 0.1, -0.2); break;
-    case 'beard': add(geo('buzz', () => { const g = G.sph(0.176, 10, 8, 0, 6.3, 0, 1.3); g.translate(0, 0.18, 0); return g; }), 0, 0.01, 0); add(geo('beardM', () => { const g = G.sph(0.15, 8, 6); g.scale(1, 1.2, 0.7); return g; }), 0, 0.05, 0.08); break;
-    case 'bald': default: break;
-  }
-}
 function buildHeadgear(head, o) {
   if (!o.hat) return; const c = o.hatCol || 0x333333, add = (g, x, y, z, extra) => { const m = part(g, c, extra); m.position.set(x, y, z); head.add(m); return m; };
   switch (o.hat) {
@@ -258,7 +119,7 @@ function buildWeaponModel(w, rarity, wrap) {
 // s: { speed, state, crouch, slide, aim, pitch, kick, swing, building, vy, turn }
 function animateRig(R, s, dt) {
   const A = R.anim; A.t += dt; const t = A.t, sp = s.speed || 0, st = s.state;
-  if (st === 'emote' && A.emote) return animateEmote(R, A.emote, t - A.emoteT0, dt);
+  if (st === 'emote' && A.emote) { animateEmote(R, A.emote, t - A.emoteT0, dt); humanPost(R, s, dt); return; }
   // --- locomotion phase: one stride per ~1.7 m running, 2.4 m sprinting, so feet never slide
   const grounded = st === 'idle' || st === 'run' || st === 'sprint' || st === 'crouch';
   const stride = st === 'sprint' ? 2.5 : st === 'crouch' || s.crouch ? 1.15 : sp < 4 ? 1.25 : 1.75;
@@ -294,6 +155,12 @@ function animateRig(R, s, dt) {
     hipY -= Math.abs(cs) * lerp(0.025, 0.06, runW) * k - 0.015 * runW * k; hipYaw = -sw * 0.1 * k; torsoY = sw * lerp(0.08, 0.22, runW) * k;
     torsoX = (0.03 + 0.1 * runW + 0.14 * A.spr) * k + A.accL * 0.5 * k; headX = -torsoX * 0.6;
     footL = (Math.max(0, sw) * 0.3 - Math.max(0, -cs) * 0.25) * k; footR = (Math.max(0, -sw) * 0.3 - Math.max(0, cs) * 0.25) * k;
+    // directional movement: legs point where the body travels, chest keeps facing the aim
+    const fw = s.fwd ?? 1, sd = s.side ?? 0; let dYaw = 0;
+    if (k > 0.05) { const back = fw < -0.25; dYaw = back ? Math.atan2(-sd, -fw) : Math.atan2(sd, Math.max(fw, 0.05)); dYaw = clamp(dYaw, -1.05, 1.05); if (back) { torsoX -= (0.12 + 0.1 * runW) * k; legL *= 0.8; legR *= 0.8; } }
+    A.dYaw = lerp(A.dYaw || 0, dYaw, Math.min(1, dt * 8)); hipYaw += A.dYaw * k; torsoY -= A.dYaw * k * 0.85; hipRoll += -A.dYaw * 0.06 * runW * k;
+    // turning on the spot: little shuffle steps
+    const stepW = smooth(1.2, 4, Math.abs(s.turn || 0)) * (1 - k); if (stepW > 0) { const q = Math.sin(t * 10); legL += q * 0.2 * stepW; legR -= q * 0.2 * stepW; knL += Math.max(0, q) * 0.35 * stepW; knR += Math.max(0, -q) * 0.35 * stepW; hipYaw += clamp(-(s.turn || 0) * 0.05, -0.2, 0.2) * stepW; }
     // crouch lowers the centre of gravity
     const c = A.cr; hipY -= 0.3 * c; legL += 0.95 * c; legR += 0.75 * c; knL += 1.55 * c; knR += 1.35 * c; torsoX += 0.32 * c;
     // landing squash (anticipation on take-off is handled in the air branch)
@@ -325,6 +192,9 @@ function animateRig(R, s, dt) {
     headX = -p * 0.45;
   }
   if (s.building) { armR = [-0.95, 0, -0.2]; elR = -0.8; armL = [-0.95, 0, 0.2]; elL = -0.8; }
+  if (s.interact) { armR = [-1.1, 0, -0.1]; elR = -0.35; }
+  // flinch when hit
+  if (s.hurt > 0) { const q = Math.sin(clamp(s.hurt, 0, 0.35) / 0.35 * Math.PI); torsoX -= 0.22 * q; headX -= 0.25 * q; torsoZ += 0.08 * q; }
   // smoothing: joints ease toward their targets (fast enough to stay responsive, slow enough to never snap)
   const k = 1 - Math.pow(0.00003, dt), kh = 1 - Math.pow(0.0005, dt);
   const sm = (obj, prop, v, kk = k) => { obj[prop] += (v - obj[prop]) * kk; };
@@ -342,6 +212,7 @@ function animateRig(R, s, dt) {
   if (R.cape) R.cape.rotation.x = 0.15 + clamp(sp / 11, 0, 1) * 0.8 + Math.sin(t * 7 + sp) * 0.06 * (0.3 + clamp(sp / 11, 0, 1)) + (st === 'fall' || st === 'glide' ? 0.9 : 0);
   if (R.orbs) R.orbs.children.forEach((o, i) => { o.position.y = 0.1 + Math.sin(t * 2 + i * 2) * 0.08 + (i % 2) * 0.12; });
   if (R.halo) R.halo.rotation.z = t;
+  humanPost(R, s, dt);
 }
 function animateEmote(R, kind, et, dt) {
   const [aL, aR] = R.arms, [lL, lR] = R.legs, s = Math.sin(et * 6), c = Math.cos(et * 6);

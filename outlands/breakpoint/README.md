@@ -121,6 +121,15 @@ Each setting can also be changed on its own. If a match drops below about 28 fps
 
 There are 65 outfits. The 12 "Spotlight Collection" characters keep the performer and athlete roles from the character sheet. They have **original names, colours and outfits**, with no real faces, jersey numbers or logos. The spec's own §47 notes that parody names of real people aren't cleared for commercial use. The Independence outfits are stylised historical figures with descriptive names. Zeyro and The Primordial are in the Elemental Pass.
 
+Every character, whether player, bot, NPC, training dummy, boss, or in the lobby or locker, is built by one system (`src/04b-human.js`) on the same skeleton and hitbox. Outfits change only looks, never gameplay.
+
+- **Bodies.** There are six body types: slim, athletic and broad, plus slim, athletic and curvy feminine builds. They differ in shoulders, chest, waist, hips and limbs. Limbs are shaped with muscle, and have kneecaps and elbows, tapered wrists and ankles, and hands with jointed fingers that close into a grip when holding something. Shoes have proper soles, laces and heels.
+- **Faces.** The head and jaw come in five shapes. Eyes have whites, a coloured iris, a pupil and a highlight, and lids that blink. Each face also has brows, a nose with nostrils, lips and ears. Eyes glance around and follow your aim. Expressions change for effort when sprinting, a wince when hit, a squint when aiming, and a smile when emoting.
+- **Hair.** Hair is built from strands: short cuts, long waves, curls, afros, ponytails, buns, braids, locs and dreads (with coloured tips), and beards. Long hair, skirts and coat tails swing as the character moves.
+- **Materials.** Cotton, denim, leather, athletic mesh, knit, canvas, sequins, plastic and metal each have their own texture, with seams and stitching, folds at the joints, and their own shine. Skin has pores and a warm tint. Metals and sequins reflect a soft studio environment. A contact shadow sits under the feet.
+- **Movement.** The legs point where the body travels, so strafing and backpedalling look different from running forward. Characters shuffle their feet when turning on the spot, flinch when hit, and reach to interact.
+- **Level of detail.** Faces, fingers and strand hair are only drawn on characters within about 32 m. Characters further away use simpler hair, hands and features.
+
 ## Not included (needs a server or wasn't built)
 
 - **Online multiplayer.** Matches are offline: you against 59 bots, all labelled `BOT`. Real players, matchmaking, parties, voice chat, friends, and cloud accounts (Supabase) need a backend.
@@ -137,6 +146,7 @@ The source is in `src/`, numbered in load order:
 | `01-core` | config and content |
 | `02b-art` | art kit: palette, quality presets, foliage/building/water/storm materials, trees, clouds, ground cover |
 | `03-world` | terrain and locations |
+| `04-character`, `04b-human` | hats, gliders, weapons and animation; humanised bodies, faces, hair and materials |
 | `05-combat` | combat |
 | `06-build-loot` | building and loot |
 | `08-elements` | elemental powers |
