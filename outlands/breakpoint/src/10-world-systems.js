@@ -368,7 +368,7 @@ function resetWorld() {
     if (p.door) { p.open = false; p.target = 0; p.pivot.rotation.y = 0; p.collider.on = true; }
     else p.mesh.material = surfaceMat(p.hex ?? MAT_COLORS[p.mat], p.surf || SURF_OF[p.mat] || 'plain');
   }
-  resetTowers();
+  resetTowers(); resetElevators();
   for (const p of WORLD.props) { p.hp = p.maxHp; if (!p.alive) { p.alive = true; addCollider(p.collider); showProp(p); } }
 }
 let _cullT = 0;

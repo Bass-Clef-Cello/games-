@@ -366,7 +366,7 @@ function updateCollapses(dt) {
   }
 }
 function destroyPiece(p, src, silent) {
-  if (!p.alive) return; p.alive = false; removeCollider(p.collider); if (p.tower) towerFloorDestroyed(p);
+  if (!p.alive) return; p.alive = false; removeCollider(p.collider); if (p.extraCols) p.extraCols.forEach(removeCollider); if (p.tower) towerFloorDestroyed(p);
   const pos = p.mesh ? p.mesh.getWorldPosition(new THREE.Vector3()) : p.pos;
   // the solid part is gone at once (gameplay); the model tips, sinks and crumbles for a moment
   const vis = p.pivot || p.mesh;

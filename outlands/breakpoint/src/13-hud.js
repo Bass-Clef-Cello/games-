@@ -174,3 +174,21 @@ function showResults(r) {
   $('#rLobby').onclick = () => leaveMatch();
   const sp = $('#rSpec'); if (sp) sp.onclick = () => { CAM.specTarget = (CAM.specTarget && CAM.specTarget.alive) ? CAM.specTarget : aliveParticipants()[0]; closeOverlay(); toast('Spectating — press Esc for the lobby'); };
 }
+
+// team communication (D-pad right / J): quick messages; "Enemy spotted" also drops a ping
+const COMMS = ['Enemy spotted!', 'Need shields', 'Need materials', 'Need ammo', 'Follow me', 'Pushing in!', 'Fall back!', 'Nice one!'];
+function commsPanel(show) {
+  let el = $('#commsPanel'); if (!el) { el = document.createElement('div'); el.id = 'commsPanel'; el.className = 'hidden'; document.body.appendChild(el); }
+  if (!show) { if (!el.classList.contains('hidden')) { el.classList.add('hidden'); if (MATCH && !MATCH.paused && MATCH.phase !== 'ended' && !anyPanelOpen()) renderer.domElement.requestPointerLock(); } return; }
+  if (!PLAYER || !PLAYER.alive) return;
+  el.innerHTML = `<div class="ep-h">TEAM COMMS</div>${COMMS.map((m, i) => `<button class="cm" data-cm="${i}">${esc(m)}</button>`).join('')}`;
+  el.classList.remove('hidden'); if (document.pointerLockElement) document.exitPointerLock();
+  el.querySelectorAll('[data-cm]').forEach(b => b.onclick = () => { sendComms(COMMS[+b.dataset.cm]); commsPanel(false); });
+  UINAV.focusFirst(el);
+}
+function sendComms(msg) {
+  feed(`<b>${esc(SAVE.data.name)}</b>: ${esc(msg)}`, true); AUDIO.tone('ui', { f: 1046, dur: 0.07, vol: 0.12 });
+  if (/Enemy/.test(msg) && PLAYER) placePing(computeAim(PLAYER));
+  const mates = ACTORS.filter(t => t !== PLAYER && t.alive && t.team === PLAYER.team && !t.dummy);
+  if (mates.length) { const m = pick(mates); setTimeout(() => { if (MATCH) feed(`<b>${esc(m.name)}</b>: ${pick(['On it!', 'Copy that.', 'Got you.', 'Right behind you.'])}`); }, 700); }
+}

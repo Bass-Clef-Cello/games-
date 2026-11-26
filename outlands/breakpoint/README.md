@@ -8,24 +8,52 @@ The original `../outbreak.html` is untouched.
 
 Pick a mode in the lobby and press **PLAY**. Click the game to capture the mouse; press **Esc** to pause.
 
-| Action | Keyboard / mouse | Controller (Builder-Pro-style default) |
+| Action | Keyboard / mouse | Controller (Builder Pro, the default) |
 |---|---|---|
 | Move / look | WASD / mouse | Left stick / right stick |
 | Jump (also: leave the Skybus, open glider) | Space | A / Cross |
-| Skybus: far third-person / cabin / close outside | R or right mouse | LT |
-| Sprint / crouch & slide | Shift / C | L3 (toggle) / R3 |
-| Fire or M1 / aim | Left / right mouse | RT / LT |
+| Skybus: far third-person / cabin / close outside | R or right mouse | LT / L2 |
+| Sprint / auto-run | Shift | L3 (tap: sprint; double-tap: auto-run) |
+| Crouch / slide | C | R3 (tap: crouch; hold while sprinting: slide) |
+| Primary attack or elemental M1 / aim | Left / right mouse | RT / R2 (hold to keep attacking) / LT / L2 |
 | Reload / interact | R / E | X / Square (interact if something is in reach, otherwise reload) |
-| Harvesting tool | F | Y / Triangle |
-| Slots / elemental power | 1–5 / 6, mouse wheel | D-pad left & right |
-| Elemental abilities | Z, X, V | LB, RB, D-pad up |
-| Super Attack | T | D-pad down (tap) |
+| Switch weapon | 1–5, 6 (elemental), mouse wheel | Y / Triangle |
+| Elemental abilities 1 / 2 / 3 | Z / X / V | LB / RB / LB + RB together (L1 / R1 / L1 + R1) |
+| Elemental Super Attack | T | D-pad down (tap) |
 | Emote & spray wheel | B | D-pad down (hold) |
-| Build mode | Q (then 1 wall, 2 floor, 3 ramp, 4 roof, Tab material, R rotate, hold left mouse to place) | B / Circle (then RT wall, LT ramp, LB floor, RB roof) |
-| Map / ping | M / G or middle mouse | View / — |
-| Inventory (inspect, compare, rearrange, drop) | I | — |
+| Inventory | I | D-pad up |
+| Ping / team communication | G or middle mouse / J | D-pad left / D-pad right |
+| Map / pause | M / Esc | View / Touchpad · Menu / Options |
+| Build mode | Q (then 1 wall, 2 floor, 3 ramp, 4 roof, Tab material, R rotate, hold left mouse to place) | B / Circle (tap). Then RT wall, LT ramp, RB floor, LB roof, R3 rotate, D-pad right material, Y back to weapons |
+| Edit a structure | G in build mode, sweep with left mouse, release to confirm, R reset | Hold B / Circle on your piece, sweep with RT / R2, release to confirm, R3 reset, tap B to leave |
+| Elevator | E at the doors to call it, E inside to pick a floor | X / Square |
 
 Every key and controller button can be remapped in **Settings**.
+
+### Controllers
+
+Xbox, PlayStation and other standard PC controllers work through the browser's Gamepad API. Button names and icons switch automatically to match the controller, or you can pick Xbox or PlayStation icons yourself.
+
+- **Four layouts:** Builder Pro (the default), Combat Pro (crouch on B / Circle, build and edit on R3, bumpers cycle pieces), Quick Builder (pieces on the D-pad and X / Square, RT places) and Custom.
+- **Separate contexts.** Combat, building and editing each have their own bindings, so building mode overrides combat (the bumpers build roofs and floors, never cast abilities) and editing overrides building. Menus are a fourth context. A button you are holding when the context changes does nothing until you let go, so a press in the lobby or a menu can never fire an ability in the match.
+- **Elemental controls follow the artifact.** LB / L1 is ability 1, RB / R1 ability 2, and pressing both together is ability 3 for every power: Fire, Earth, Air, Water, Spectral (Halloween) and Aurora (Christmas), plus Electricity. A single bumper waits about 0.09 s for its partner, so a deliberate LB + RB never fires ability 1 or 2 as well. Holding RT repeats M1 at the power's own attack rate. Cooldowns apply, and the Super needs a full charge.
+- **Lobby:** the D-pad or left stick moves the highlight, A / Cross selects, B / Circle goes back, and LB / RB switch tabs (Play, Locker, Pass, Challenges, Career, Armory, Vault, Shop) and Settings pages. The right stick turns the character, RT / LT or the right stick zoom it, X / Square opens the party panel, View / Touchpad opens Settings, and Y / Triangle readies up and starts matchmaking (B / Circle cancels). Arrow keys and Enter do the same with a keyboard.
+- **Settings** (Settings → Controller), all saved permanently:
+  - look and ADS speed, horizontal and vertical
+  - building and editing multipliers
+  - deadzones for each stick
+  - response curve (exponential, smooth or linear)
+  - aim assist strength, vibration, invert look
+  - auto-run, Turbo Building, Build Immediately, edit hold time, slide hold time
+  - The recommended values are the defaults: look 43 % / 43 %, ADS 15 % / 15 %, build 2.1×, edit 2.2×, deadzones 5 %, aim assist 100 %, vibration off, auto-run on, Turbo Building on, Build Immediately on, edit hold 0.10 s, slide hold 0.15 s.
+- **Remapping:**
+  - Pick any action and press the new button on the controller (or choose it from a list). Changing a binding switches you to Custom.
+  - Conflicting bindings are flagged. Tap / hold pairs, such as B for build and edit or D-pad down for Super and emotes, are allowed.
+  - Ability 3 can stay a chord or move to a single button.
+  - Save as many named layouts as you like and load them later. Restore the default bindings, or the recommended settings, at any time.
+  - An on-screen controller diagram shows what every button does in each context.
+- **Aim assist** (controllers only): near a target the look slows down and gently follows it, and pulling the aim trigger snaps partway on. Walls block it.
+- **Disconnects:** if the controller drops out mid-match, the game pauses with a message. You can reconnect and press Menu / Options, or carry on with mouse and keyboard.
 
 ## What's in it
 
@@ -39,6 +67,7 @@ Every key and controller button can be remapped in **Settings**.
     - **storage / office:** white-painted brick, a blue-grey checkered floor, a long counter, crates, metal shelving and ceiling lights
     - **rustic:** plank walls and floors, barrels, tables and a bar
     - **penthouse (top floor):** floor-to-ceiling glass, carpet, a white column, a bed with a grey quilt, a glass desk and chair, a sofa and a rug
+  - **Elevators:** every tower has a lift in the corner opposite the stairs, running from the lobby to the penthouse. Call it from any floor, step in and pick a floor on the panel; the landing doors only open where the car is waiting. If floors are shot out, the car only serves the floors still standing.
   - Floors carry loot, and some penthouses hold a chest. Towers on a slope stand on a level stone plinth with entrance ramps. All towers share a few merged meshes, and interiors are only drawn when you're close.
   - **Every building can be destroyed with weapons.** Bullets hit structures 1.7× harder, and an explosion damages each structure piece once. City towers are destructible floor by floor: knock out a storey and it and everything above it come crashing down. The map is restored for the next match.
   - Haunted Manor and Northstar Village still appear for the seasonal events. Houses have working doors, destructible walls, roofs that cave in, glass, containers, trees and rocks to harvest, chests and floor loot.
@@ -73,7 +102,7 @@ Every key and controller button can be remapped in **Settings**.
   - **Hold to build:** a new piece goes down the instant your aim moves to a new grid cell, otherwise at a steady quick beat. Build while running and jumping. The preview glides between cells.
   - Each material has its own look, construction, hit effects and sound. Wood planks spring up. Brick rises course by course from the ground in a puff of dust. Metal panels unfold sideways in a shower of sparks. Hits throw splinters, brick chips and dust, or sparks.
   - Support checks and collapse are unchanged.
-- **The Vanguard:** an original four-engine propeller bomber, about twice the size of the old Skybus. It has a glazed nose, a long straight wing, a tall blue tail with an orange chevron and polished aluminium in the game's colours, with no real-world aircraft markings.
+- **The Vanguard:** a four-engine, high-wing transport in the Breakpoint livery. It is about twice the size of the old Skybus. The skin is charcoal and olive camouflage slashed with lime-green and violet stripes, with glowing lime wingtip lights, violet engine glows, an upswept tail with a rear ramp, and the Breakpoint crest on a tall swept fin and on top of the wing.
   - It crosses the whole expanded map at 530 m on a new random route every match (drawn on the map) and takes 30 seconds. It climbs through a bank of clouds.
   - The match opens in a zoomed-out third-person view: the camera sits about 190 m behind and above the plane with the map spread out below. The mouse swings it around the plane.
   - R or right mouse cycles to the cabin view (you ride in a lit cabin amidships with up to 15 other players in their outfits, seen through a band of windows) and to a close outside orbit.

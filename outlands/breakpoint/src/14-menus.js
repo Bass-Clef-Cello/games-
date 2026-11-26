@@ -47,7 +47,7 @@ function lobbyMates(n) {
 function renderLobby(dt) {
   if (LOBBY.rig) { animateRig(LOBBY.rig, { speed: 0, state: LOBBY.rig.anim.emote ? 'emote' : 'idle' }, dt); LOBBY.rig.root.rotation.y += LOBBY.spin * dt; if (LOBBY.rig.anim.emote && LOBBY.rig.anim.t - LOBBY.rig.anim.emoteT0 > 4) LOBBY.rig.anim.emote = null; }
   for (const m of LOBBY.mates) animateRig(m, { speed: 0, state: 'idle' }, dt);
-  LOBBY.cam.aspect = innerWidth / innerHeight; LOBBY.cam.updateProjectionMatrix();
+  LOBBY.cam.aspect = innerWidth / innerHeight; LOBBY.cam.fov = 40 / (LOBBY.zoom || 1); LOBBY.cam.updateProjectionMatrix();
   const wide = innerWidth > 820, t = ART.uTime.value; const oxT = wide ? clamp(2.1 * (1366 / innerWidth), 1.2, 2.6) * (TAB === 'play' ? 1 : -1) : 0; LOBBY.ox = LOBBY.ox == null ? oxT : lerp(LOBBY.ox, oxT, Math.min(1, (LOBBY.dtc || 0.016) * 6)); const ox = LOBBY.ox; LOBBY.cam.position.set(ox + Math.sin(t * 0.15) * 0.12, 1.45 + Math.sin(t * 0.21) * 0.05, 8.2); LOBBY.cam.lookAt(ox, 1.05, 0);
   LOBBY.stars.material.opacity = 0.65 + Math.sin(t * 1.3) * 0.15; LOBBY.pads.forEach((g, i) => { g.children[2].material.color.setHSL(0.58, 1, 0.62 + Math.sin(t * 2 + i) * 0.06); });
   lobbyOverlays();
@@ -96,7 +96,7 @@ function tabPlay(b) {
   $('#modeBtn').onclick = () => { PLAY_OPEN.modes = !PLAY_OPEN.modes; if (PLAY_OPEN.modes) PLAY_OPEN.players = false; /* keep the column clear of the header */ AUDIO.ui(); tabPlay(b); };
   $$('[data-mode]').forEach(x => x.onclick = () => { MODE_SEL = x.dataset.mode; PLAY_OPEN.modes = false; AUDIO.ui(); lobbyMates(Math.min(2, MODES[MODE_SEL].team - 1)); tabPlay(b); });
   $$('[data-bz]').forEach(x => x.onclick = () => { BUILD_ON = x.dataset.bz === '1'; AUDIO.ui(); tabPlay(b); });
-  $('#playBtn').onclick = () => { AUDIO.init(); AUDIO.resume(); startMatch(playModeId(), { build: BUILD_ON }); };
+  $('#playBtn').onclick = () => { AUDIO.init(); AUDIO.resume(); lobbyMatchmake(true); };
 }
 // name plate over the character and "+" teammate slots over empty side pedestals
 const _np = new THREE.Vector3();
@@ -232,7 +232,7 @@ function renderSettings(tab = SET_TAB, host = $('#setHost')) {
   if (tab === 'gfx') body = `<p class="muted">Changes apply immediately and never affect gameplay. <b>Performance</b> suits Chromebooks and older laptops; <b>High</b> turns on the sharpest shadows, full grass and every effect. If a match runs slowly the game also lowers detail on its own.</p>` + sel('gfx', 'preset', [['performance', 'Performance — steady frame rate'], ['balanced', 'Balanced'], ['high', 'High — best visuals']], 'Graphics mode') + chk('gfx', 'shadows', 'Shadows') + sel('gfx', 'grass', [[0, 'Off'], [0.35, 'Sparse'], [0.6, 'Medium'], [1, 'Full']], 'Grass & flowers') + rng('gfx', 'renderScale', 0.5, 1, 0.05, 'Render resolution') + rng('gfx', 'viewDist', 250, 800, 10, 'View distance') + sel('gfx', 'effects', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], 'Effects & particles') + sel('gfx', 'fpsCap', [[0, 'Uncapped (VSync)'], [30, '30 fps'], [60, '60 fps'], [120, '120 fps']], 'Frame-rate cap');
   if (tab === 'audio') body = [['master', 'Master'], ['music', 'Music & jingles'], ['sfx', 'Effects'], ['weapons', 'Weapons'], ['elemental', 'Elemental powers'], ['footsteps', 'Footsteps'], ['vehicles', 'Vehicles'], ['ambient', 'Environment'], ['ui', 'Interface']].map(([k, n]) => rng('audio', k, 0, 1, 0.05, n)).join('') + '<p class="muted" style="margin-top:8px">Voice chat needs online play, which this build doesn\'t include.</p>';
   if (tab === 'controls') body = `<p class="muted">Click a binding, then press the new key (Esc cancels). Mouse: left fire / build, right aim, middle ping, wheel cycles weapons.</p>` + Object.keys(BIND_LABEL).map(k => `<div class="set-row"><label>${BIND_LABEL[k]}</label><button class="btn small" data-bind="${k}">${INPUT.rebinding === k ? 'Press a key…' : keyLabel(S.binds[k])}</button></div>`).join('') + '<div class="row" style="margin-top:10px"><button class="btn small" id="resetBinds">Reset to defaults</button></div>';
-  if (tab === 'pad') { const B = INPUT.padBinds(); body = `<p class="muted">${INPUT.pad ? 'Connected: ' + esc(INPUT.pad.id) : 'No controller detected — press any button on your controller.'} Default layout is Builder-Pro-style; in build mode RT wall, LT ramp, LB floor, RB roof.</p>` + rng('pad', 'sensX', 0.2, 3, 0.05, 'Horizontal look sensitivity') + rng('pad', 'sensY', 0.2, 3, 0.05, 'Vertical look sensitivity') + rng('pad', 'adsSens', 0.2, 1.5, 0.05, 'Aim sensitivity') + rng('pad', 'buildSens', 0.2, 2, 0.05, 'Build-mode sensitivity') + rng('pad', 'dzL', 0, 0.4, 0.01, 'Left stick dead zone') + rng('pad', 'dzR', 0, 0.4, 0.01, 'Right stick dead zone') + rng('pad', 'dzT', 0, 0.5, 0.01, 'Trigger dead zone') + sel('pad', 'curve', [['linear', 'Linear'], ['exponential', 'Exponential']], 'Response curve') + chk('pad', 'invert', 'Invert camera') + chk('pad', 'vibration', 'Vibration') + Object.keys(PAD_LABEL).map(k => `<div class="set-row"><label>${PAD_LABEL[k]}</label><select data-padbind="${k}">${PAD_BTN.map((n, i) => `<option value="${i}" ${B[k] === i ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`).join('') + '<div class="row" style="margin-top:10px"><button class="btn small" id="resetPad">Reset controller layout</button></div>'; }
+  if (tab === 'pad') body = padSettingsHTML();
   if (tab === 'acc') body = sel('acc', 'colorblind', [['none', 'Off'], ['deut', 'Deuteranopia'], ['prot', 'Protanopia'], ['trit', 'Tritanopia']], 'Colour-blind mode') + chk('acc', 'subtitles', 'Subtitles for announcements') + rng('acc', 'textScale', 0.8, 1.6, 0.05, 'Text size') + rng('acc', 'hudScale', 0.7, 1.5, 0.05, 'HUD size') + chk('acc', 'shake', 'Camera shake') + chk('acc', 'flash', 'Full-strength damage flashes') + chk('acc', 'highContrast', 'High-contrast HUD outlines') + chk('acc', 'audioVis', 'Visual cues for damage sounds');
   if (tab === 'net') body = `<table class="stats"><tr><td>Connection</td><td>Offline (single-player)</td></tr><tr><td>Matchmaking region</td><td>—</td></tr><tr><td>Latency</td><td>0 ms (local)</td></tr><tr><td>Party, voice chat, mute, block, report</td><td>Need online servers</td></tr></table><p class="notice" style="margin-top:10px">This build runs entirely in your browser. Real 60-player online matches, accounts in the cloud, friends and voice chat need an authoritative game server and a database. They aren't faked here.</p>`;
   host.innerHTML = `<div class="subtabs">${tabs.map(([id, n]) => `<button class="btn small ${tab === id ? 'primary' : ''}" data-st="${id}">${n}</button>`).join('')}</div><div style="margin-top:10px">${body}</div>`;
@@ -241,5 +241,83 @@ function renderSettings(tab = SET_TAB, host = $('#setHost')) {
   host.querySelectorAll('[data-bind]').forEach(x => x.onclick = () => { INPUT.rebinding = x.dataset.bind; x.textContent = 'Press a key…'; });
   host.querySelectorAll('[data-padbind]').forEach(x => x.onchange = () => { S.pad.binds = Object.assign({}, S.pad.binds || {}, { [x.dataset.padbind]: +x.value }); SET.save(); });
   const rb = host.querySelector('#resetBinds'); if (rb) rb.onclick = () => { S.binds = Object.assign({}, DEFAULT_BINDS); SET.save(); renderSettings(tab, host); };
+  if (tab === 'pad') wirePadSettings(host);
   const rp = host.querySelector('#resetPad'); if (rp) rp.onclick = () => { S.pad.binds = {}; SET.save(); renderSettings(tab, host); };
+}
+
+// ready up → matchmaking (offline: the lobby fills with bots) → match. B / Circle or Esc cancels.
+const LOBBY_MM = { on: false, timer: 0 };
+function lobbyMatchmake(on) {
+  let el = $('#mmPanel'); if (!el) { el = document.createElement('div'); el.id = 'mmPanel'; el.className = 'hidden'; document.body.appendChild(el); }
+  clearTimeout(LOBBY_MM.timer);
+  if (!on) { LOBBY_MM.on = false; el.classList.add('hidden'); return; }
+  if (LOBBY_MM.on) return; LOBBY_MM.on = true; const m = MODES[MODE_SEL], id = playModeId(), build = BUILD_ON;
+  el.innerHTML = `<div class="mm-box"><div class="lbl">READY</div><b>${esc(m.name)} · ${build ? 'Build' : 'Zero Build'}</b><div class="mm-bar"><i></i></div><div class="muted sm">Matchmaking — filling the lobby with bots…</div><button class="btn small" id="mmCancel">Cancel <span class="kbd">${INPUT.padActive ? padGlyph(1) : 'Esc'}</span></button></div>`;
+  el.classList.remove('hidden'); $('#mmCancel').onclick = () => lobbyMatchmake(false); AUDIO.ui();
+  LOBBY_MM.timer = setTimeout(() => { if (!LOBBY_MM.on) return; lobbyMatchmake(false); startMatch(id, { build }); }, 1200);
+}
+
+// ---------------------------------------------------------------------------
+// Controller settings: layouts, sensitivity, remapping and the controller diagram
+// ---------------------------------------------------------------------------
+let PAD_DIAG_CTX = 'combat';
+// diagram anchor points (on the controller drawing) and label positions
+const PAD_POS = [[452, 150], [480, 122], [424, 122], [452, 94], [168, 52], [472, 52], [168, 26], [472, 26], [282, 110], [358, 110], [214, 172], [394, 196], [246, 188], [246, 224], [228, 206], [264, 206]];
+const PAD_LBL = { 6: [18, 24], 4: [18, 56], 8: [18, 92], 10: [18, 128], 12: [18, 164], 14: [18, 200], 13: [18, 236], 15: [18, 272], 7: [622, 24], 5: [622, 56], 9: [622, 92], 3: [622, 128], 2: [622, 164], 1: [622, 200], 0: [622, 236], 11: [622, 272] };
+function padActionsOn(L, ctx, b) { const names = Object.fromEntries(PAD_ACTIONS[ctx].map(a => [a[0], a[1]])); const out = []; for (const [act, v] of Object.entries(L[ctx])) { const n = PAD_SHORT_ACT[act] || names[act]; if (v === b) out.push(n); else if (Array.isArray(v) && v.includes(b)) out.push(n + ' (' + padGlyph(v) + ')'); } return out; }
+const PAD_SHORT_ACT = { fire: 'Attack / M1', aim: 'Aim', build: 'Build (tap)', edit: 'Edit (hold)', interact: 'Reload / interact', switchWeapon: 'Switch weapon', ability1: 'Ability 1', ability2: 'Ability 2', ability3: 'Ability 3', super: 'Super (tap)', emote: 'Emotes (hold)', comms: 'Team comms', sprint: 'Sprint / auto-run', crouch: 'Crouch / slide', exitBuild: 'Exit build (tap)', place: 'Place piece', nextPiece: 'Next piece', prevPiece: 'Prev. piece', rotate: 'Rotate', material: 'Material', editSelect: 'Select / confirm', editReset: 'Reset edit', editCancel: 'Leave edit (tap)' };
+function padDiagramSVG(L, ctx) {
+  const st = padStyle(), G = PAD_GLYPH[st];
+  let s = `<svg class="pad-diag" viewBox="0 0 640 300" role="img" aria-label="Controller diagram">
+    <path d="M190 70 Q320 52 450 70 Q520 78 545 160 Q565 240 520 262 Q490 276 455 236 L410 200 Q320 186 230 200 L185 236 Q150 276 120 262 Q75 240 95 160 Q120 78 190 70 Z" fill="var(--pane2,#1b2740)" stroke="#6a7fa8" stroke-width="2"/>
+    <rect x="140" y="18" width="56" height="20" rx="8" fill="#26344f" stroke="#6a7fa8"/><rect x="444" y="18" width="56" height="20" rx="8" fill="#26344f" stroke="#6a7fa8"/>
+    <rect x="140" y="44" width="56" height="16" rx="6" fill="#26344f" stroke="#6a7fa8"/><rect x="444" y="44" width="56" height="16" rx="6" fill="#26344f" stroke="#6a7fa8"/>`;
+  PAD_POS.forEach(([x, y], i) => {
+    const r = i < 4 ? 13 : i === 10 || i === 11 ? 20 : i >= 12 ? 10 : i === 8 || i === 9 ? 9 : 0; if (!r) return;
+    const fill = i < 4 ? PAD_FACE_COL[st][i] : '#2c3b5a'; s += `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="#9fb3d8" stroke-width="1.5"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="${i < 4 || i >= 12 ? 12 : 10}" fill="#fff" font-weight="700">${G[i]}</text>`;
+  });
+  for (const b in PAD_LBL) { const [lx, ly] = PAD_LBL[b], [ax, ay] = PAD_POS[b], acts = padActionsOn(L, ctx, +b), left = lx < 320, txt = acts.length ? acts.join(' · ') : '—';
+    s += `<line x1="${ax}" y1="${ay}" x2="${left ? lx + 118 : lx - 118}" y2="${ly}" stroke="#4a5f88" stroke-width="1"/><text x="${lx}" y="${ly + 4}" text-anchor="${left ? 'start' : 'end'}" font-size="11" fill="${acts.length ? '#e8eefc' : '#6a7fa8'}"><tspan font-weight="700" fill="#ffd24a">${G[b]}</tspan> ${esc(txt.length > 40 ? txt.slice(0, 39) + '…' : txt)}</text>`; }
+  return s + `<text x="214" y="290" text-anchor="middle" font-size="10" fill="#8aa0c8">Left stick: move</text><text x="394" y="290" text-anchor="middle" font-size="10" fill="#8aa0c8">Right stick: camera</text></svg>`;
+}
+function padSettingsHTML() {
+  const S = padSettings(), L = padLayout(), st = padStyle(), conf = padConflicts(L), C = PAD_DIAG_CTX;
+  const rng = (k, min, max, step, label, unit = '%') => `<div class="set-row"><label>${label}</label><span class="pv" id="pv_${k}">${S[k]}${unit}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${S[k]}" data-pk="${k}" data-unit="${unit}"></div>`;
+  const chk = (k, label) => `<div class="set-row"><label>${label}</label><input type="checkbox" ${S[k] ? 'checked' : ''} data-pk="${k}"></div>`;
+  const opts = (cur) => [`<option value="-1" ${cur === -1 || cur == null ? 'selected' : ''}>Unbound</option>`].concat(PAD_NAMES[st].map((n, i) => `<option value="${i}" ${cur === i ? 'selected' : ''}>${n}</option>`), [`<option value="4+5" ${Array.isArray(cur) && cur.join() === '4,5' ? 'selected' : ''}>${PAD_NAMES[st][4]} + ${PAD_NAMES[st][5]}</option>`, `<option value="6+7" ${Array.isArray(cur) && cur.join() === '6,7' ? 'selected' : ''}>${PAD_NAMES[st][6]} + ${PAD_NAMES[st][7]}</option>`]).join('');
+  const rows = PAD_ACTIONS[C].map(([act, label]) => { const b = L[C][act], cf = conf.filter(c => c.ctx === C && (c.a === act || c.b === act)), other = cf.map(c => (PAD_ACTIONS[C].find(a => a[0] === (c.a === act ? c.b : c.a)) || [])[1]);
+    return `<div class="set-row prow ${cf.length ? 'conflict' : ''}"><label>${label}${cf.length ? `<small class="cf">Conflicts with ${esc(other.join(', '))}</small>` : ''}</label><button class="btn small pbtn" data-rb="${C}|${act}">${INPUT.padRebind && INPUT.padRebind.act === act && INPUT.padRebind.ctx === C ? 'Press a button…' : padGlyph(b)}</button><select data-rs="${C}|${act}">${opts(b)}</select></div>`; }).join('');
+  const lays = (S.layouts || []).map((l, i) => `<div class="set-row"><label>${esc(l.name)}</label><button class="btn small" data-ll="${i}">Load</button><button class="btn small" data-ld="${i}">Delete</button></div>`).join('') || '<p class="muted sm">No saved layouts yet.</p>';
+  return `<p class="muted">${INPUT.pad ? `Connected: <b>${esc(INPUT.pad.id.split('(')[0].trim())}</b> — ${st === 'ps' ? 'PlayStation' : 'Xbox'} button icons.` : 'No controller detected — connect one and press any button. Xbox, PlayStation and standard PC controllers work.'} Settings save automatically.</p>
+  <div class="pad-presets">${PAD_PRESETS.map(([id, n]) => `<button class="btn small ${S.preset === id ? 'primary' : ''}" data-pp="${id}">${n}</button>`).join('')}
+    <select data-pk="icons"><option value="auto" ${S.icons === 'auto' ? 'selected' : ''}>Icons: automatic</option><option value="xbox" ${S.icons === 'xbox' ? 'selected' : ''}>Icons: Xbox</option><option value="ps" ${S.icons === 'ps' ? 'selected' : ''}>Icons: PlayStation</option></select></div>
+  <div class="subtabs" style="margin-top:8px">${Object.entries(PAD_CTX_NAME).map(([id, n]) => `<button class="btn small ${C === id ? 'primary' : ''}" data-pd="${id}">${n} layout</button>`).join('')}</div>
+  ${padDiagramSVG(L, C)}
+  ${conf.length ? `<p class="cf-warn">⚠ ${conf.length} conflicting binding${conf.length > 1 ? 's' : ''}: ${conf.map(c => `${PAD_CTX_NAME[c.ctx]} — ${c.a} / ${c.b}`).join('; ')}</p>` : '<p class="muted sm">No conflicting bindings.</p>'}
+  <h3>Sensitivity</h3>
+  ${rng('lookX', 0, 100, 1, 'Horizontal look speed')}${rng('lookY', 0, 100, 1, 'Vertical look speed')}${rng('adsX', 0, 100, 1, 'Horizontal ADS speed')}${rng('adsY', 0, 100, 1, 'Vertical ADS speed')}
+  ${rng('buildMult', 1, 3, 0.1, 'Building sensitivity multiplier', '×')}${rng('editMult', 1, 3, 0.1, 'Editing sensitivity multiplier', '×')}
+  ${rng('dzL', 0, 30, 1, 'Left stick deadzone')}${rng('dzR', 0, 30, 1, 'Right stick deadzone')}
+  <div class="set-row"><label>Response curve</label><select data-pk="curve"><option value="exponential" ${S.curve === 'exponential' ? 'selected' : ''}>Exponential</option><option value="smooth" ${S.curve === 'smooth' ? 'selected' : ''}>Smooth</option><option value="linear" ${S.curve === 'linear' ? 'selected' : ''}>Linear</option></select></div>
+  ${rng('aimAssist', 0, 100, 5, 'Aim assist strength')}${chk('invert', 'Invert vertical look')}
+  <h3>Advanced</h3>
+  ${chk('vibration', 'Vibration')}${chk('autoRun', 'Auto-run (double-tap sprint)')}${chk('turbo', 'Turbo building')}${chk('buildImmediate', 'Build immediately')}
+  ${rng('editHold', 0, 0.5, 0.01, 'Edit hold time', ' s')}${rng('slideHold', 0.05, 0.5, 0.01, 'Slide hold time', ' s')}
+  <h3>${PAD_CTX_NAME[C]} bindings <span class="muted sm">— click a button and press the new one on your controller, or pick from the list</span></h3>${rows}
+  <h3>Layouts</h3>${lays}
+  <div class="set-row"><input id="layoutName" type="text" maxlength="24" placeholder="Layout name" value="My layout ${(S.layouts || []).length + 1}"><button class="btn small" id="layoutSave">Save current layout</button></div>
+  <div class="row" style="margin-top:8px"><button class="btn small" id="padRestoreBinds">Restore default bindings</button><button class="btn small" id="padRestoreAll">Restore recommended settings</button></div>`;
+}
+function wirePadSettings(host) {
+  const S = padSettings(), re = () => renderSettings('pad', host);
+  host.querySelectorAll('[data-pp]').forEach(b => b.onclick = () => { if (b.dataset.pp === 'custom' && !S.custom) S.custom = JSON.parse(JSON.stringify(padLayout())); S.preset = b.dataset.pp; SET.save(); re(); });
+  host.querySelectorAll('[data-pd]').forEach(b => b.onclick = () => { PAD_DIAG_CTX = b.dataset.pd; re(); });
+  host.querySelectorAll('[data-pk]').forEach(x => x.onchange = x.oninput = () => { const k = x.dataset.pk; let v = x.type === 'checkbox' ? x.checked : x.type === 'range' ? +x.value : x.value; S[k] = v; SET.save(); const pv = host.querySelector('#pv_' + k); if (pv) pv.textContent = v + x.dataset.unit; if (k === 'icons' && x.type !== 'range') re(); });
+  host.querySelectorAll('[data-rb]').forEach(b => b.onclick = () => { const [ctx, act] = b.dataset.rb.split('|'); INPUT.padRebind = { ctx, act, chordOk: true }; b.textContent = 'Press a button…'; if (!INPUT.pad) toast('Connect a controller, or pick a button from the list'); });
+  host.querySelectorAll('[data-rs]').forEach(x => x.onchange = () => { const [ctx, act] = x.dataset.rs.split('|'); const v = x.value.includes('+') ? x.value.split('+').map(Number) : +x.value; padSetBinding(ctx, act, v); re(); });
+  host.querySelectorAll('[data-ll]').forEach(b => b.onclick = () => { const l = S.layouts[+b.dataset.ll]; S.custom = JSON.parse(JSON.stringify(l.map)); S.preset = 'custom'; SET.save(); toast(`Loaded “${esc(l.name)}”`); re(); });
+  host.querySelectorAll('[data-ld]').forEach(b => b.onclick = () => { S.layouts.splice(+b.dataset.ld, 1); SET.save(); re(); });
+  const sv = host.querySelector('#layoutSave'); if (sv) sv.onclick = () => { const name = (host.querySelector('#layoutName').value || 'Layout').trim().slice(0, 24); S.layouts = S.layouts || []; const ex = S.layouts.find(l => l.name === name); const map = JSON.parse(JSON.stringify(padLayout())); if (ex) ex.map = map; else S.layouts.push({ name, map }); SET.save(); toast(`Saved layout “${esc(name)}”`); re(); };
+  const rb = host.querySelector('#padRestoreBinds'); if (rb) rb.onclick = () => { S.custom = null; S.preset = 'builderpro'; SET.save(); toast('Bindings restored to Builder Pro'); re(); };
+  const ra = host.querySelector('#padRestoreAll'); if (ra) ra.onclick = () => { const keep = { layouts: S.layouts, custom: S.custom, preset: S.preset }; Object.assign(S, JSON.parse(JSON.stringify(PAD_DEFAULTS)), keep); SET.save(); toast('Recommended controller settings restored'); re(); };
 }

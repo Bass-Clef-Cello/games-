@@ -163,7 +163,7 @@ function updateZone(dt) {
 // ---------------------------------------------------------------------------
 const PC = { sprintToggle: false, crouchToggle: false, buildType: 'wall', buildMat: 'wood', buildRot: 0, buildRepeat: 0, prevMode: 'tool', interact: null, holdE: 0, emoteWheel: false };
 function updatePlayer(dt) {
-  const a = PLAYER; if (!a || !a.alive) return;
+  const a = PLAYER; if (a && !a.alive && a.editing) editEnd(a, false); if (!a || !a.alive) return;
   const I = INPUT, g = SET.data.game;
   const mv = I.moveAxis();
   const fx = -Math.sin(a.yaw), fz = -Math.cos(a.yaw), rx = Math.cos(a.yaw), rz = -Math.sin(a.yaw);
@@ -176,23 +176,39 @@ function updatePlayer(dt) {
   // sprint & crouch modes
   if (g.sprintMode === 'toggle' && I.pressed('sprint')) PC.sprintToggle = !PC.sprintToggle;
   if (mv.y <= 0.1) PC.sprintToggle = false;
-  const sprint = g.sprintMode === 'hold' ? I.down('sprint') : g.sprintMode === 'toggle' ? PC.sprintToggle : mv.y > 0.5 && !I.down('sprint');
+  const sprint = I.padActive ? I.down('sprint') : g.sprintMode === 'hold' ? I.down('sprint') : g.sprintMode === 'toggle' ? PC.sprintToggle : mv.y > 0.5 && !I.down('sprint');
   if (g.crouchToggle && I.pressed('crouch')) PC.crouchToggle = !PC.crouchToggle;
-  const crouch = g.crouchToggle ? PC.crouchToggle : I.down('crouch');
+  const crouch = I.padActive ? I.down('crouch') : g.crouchToggle ? PC.crouchToggle : I.down('crouch');
   if (a.state === 'downed') { moveActor(a, wish, {}, dt); return; }
   // emote handling
   if (a.emote && (wl > 0.1 || I.down('fire') || I.pressed('jump'))) a.emote = null;
   // mode switching
   const build = MATCH.mode.build;
   if (I.pressed('build') && build) { if (a.mode === 'build') a.mode = PC.prevMode; else { PC.prevMode = a.mode; a.mode = 'build'; } a.emote = null; }
+  // structure editing (hold B on a controller, or the edit key) takes over until confirmed or left
+  if (a.editing) { updateEdit(a, dt); moveActor(a, wish, { jump: I.pressed('jump'), sprint: false, crouch }, dt); return; }
+  if ((I.pressed('editHold') || (I.pressed('edit') && !I.padActive)) && build && editBegin(a)) return;
   if (a.mode === 'build') {
-    for (const [k, t] of [['wall', 'wall'], ['floor', 'floor'], ['ramp', 'ramp'], ['roof', 'roof']]) if (I.pressed(k)) PC.buildType = t;
-    if (I.padBuild) { for (const [k, t] of [['padWall', 'wall'], ['padFloor', 'floor'], ['padRamp', 'ramp'], ['padRoof', 'roof']]) if (I.pressed(k)) { PC.buildType = t; PC.buildRepeat = 0; tryBuild(a); } }
+    const PIECES = ['wall', 'floor', 'ramp', 'roof'], S = padSettings();
+    if (I.padActive) { // controller: piece buttons build at once (Builder Pro), holding them keeps building as the aim moves (turbo)
+      let want = null; for (const t of PIECES) if (I.down(t)) want = t;
+      if (I.pressed('nextPiece') || I.pressed('prevPiece')) { const i = PIECES.indexOf(PC.buildType); PC.buildType = PIECES[(i + (I.pressed('nextPiece') ? 1 : 3)) % 4]; }
+      if (I.down('place')) want = PC.buildType;
+      if (want) {
+        const fresh = PIECES.some(t => I.pressed(t)) || I.pressed('place'), changed = want !== PC.buildType; PC.buildType = want;
+        if (fresh && !S.buildImmediate && changed && !I.pressed('place')) { PC.padHoldOk = false; } // first press only selects the piece
+        else { if (fresh) PC.padHoldOk = true; const k = BUILD.targetFor(a, PC.buildType, PC.buildRot).key; PC.buildRepeat -= dt;
+          if (PC.padHoldOk && (fresh || (S.turbo && (k !== PC.lastKey || PC.buildRepeat <= 0)))) { tryBuild(a); PC.lastKey = k; PC.buildRepeat = 0.11; } }
+      } else { PC.buildRepeat = 0; PC.lastKey = null; }
+      if (I.pressed('switchWeapon')) { a.mode = PC.prevMode === 'build' ? 'tool' : PC.prevMode; }
+    } else {
+      for (const t of PIECES) if (I.pressed(t)) PC.buildType = t;
+      // hold to keep building: a piece goes down the moment the aim moves to a new grid cell (turbo build), and at a steady beat otherwise
+      if (I.down('fire')) { const k = BUILD.targetFor(a, PC.buildType, PC.buildRot).key; PC.buildRepeat -= dt; if (k !== PC.lastKey || PC.buildRepeat <= 0) { tryBuild(a); PC.lastKey = k; PC.buildRepeat = 0.11; } } else { PC.buildRepeat = 0; PC.lastKey = null; }
+    }
     if (I.pressed('material')) { PC.buildMat = { wood: 'stone', stone: 'metal', metal: 'wood' }[PC.buildMat]; toast(CONFIG.matName[PC.buildMat]); }
     if (I.pressed('rotate')) PC.buildRot = (PC.buildRot + 1) % 4;
     BUILD.showGhost(a, PC.buildType, PC.buildMat, PC.buildRot);
-    // hold to keep building: a piece goes down the moment the aim moves to a new grid cell (turbo build), and at a steady beat otherwise
-    if (I.down('fire') && !I.padBuild) { const k = BUILD.targetFor(a, PC.buildType, PC.buildRot).key; PC.buildRepeat -= dt; if (k !== PC.lastKey || PC.buildRepeat <= 0) { tryBuild(a); PC.lastKey = k; PC.buildRepeat = 0.11; } } else { PC.buildRepeat = 0; PC.lastKey = null; }
     if (I.pressed('harvest')) { a.mode = 'tool'; }
   } else BUILD.hideGhost();
   if (a.mode !== 'build') {
@@ -200,7 +216,7 @@ function updatePlayer(dt) {
     if (I.pressed('harvest')) a.mode = 'tool';
     if (I.pressed('element') && a.element) a.mode = 'element';
     if (I.wheel) cycleSlot(a, I.wheel > 0 ? 1 : -1);
-    if (I.pressed('nextWeapon')) cycleSlot(a, 1); if (I.pressed('prevWeapon')) cycleSlot(a, -1);
+    if (I.pressed('nextWeapon') || I.pressed('switchWeapon')) cycleSlot(a, 1); if (I.pressed('prevWeapon')) cycleSlot(a, -1);
     if (I.pressed('reload')) startReload(a);
   }
   a.ads = a.mode !== 'build' && I.down('aim') && a.onGround !== undefined && !a.emote;
@@ -216,6 +232,7 @@ function updatePlayer(dt) {
   // interaction
   updateInteraction(a, dt);
   if (I.pressed('ping')) placePing(aim);
+  if (I.pressed('comms')) commsPanel(true);
   if (I.pressed('emote')) toggleEmoteWheel();
 }
 function tryBuild(a) {
@@ -233,6 +250,7 @@ function updateInteraction(a, dt) {
   for (const v of VEHICLES) if (v.alive && !v.driver) consider(v.pos, 3.8, v, `Drive ${v.T.name}`);
   for (const n of NPCS) consider(n.pos, 3.2, n, npcPrompt(n));
   for (const d of DROPS) if (d.landed && !d.opened) consider(d.pos, 3, d, 'Open supply drop');
+  const ev = elevInteract(a); if (ev) { const E = ev.elev.elev; if (ev.inside) consider(ev.pos, 3, ev, 'Elevator — choose a floor'); else if (!(E.fl === ev.floor && E.target < 0 && E.door > 0.5)) consider(ev.pos, 2.6, ev, E.target === ev.floor ? 'Elevator on its way…' : 'Call elevator'); }
   for (const t of ACTORS) if (t !== a && t.alive && t.team === a.team && t.state === 'downed') consider(t.pos, 2.6, t, `Hold ${keyName('interact')} to revive ${esc(t.name)}`);
   PC.interact = best;
   const pr = $('#prompt');
@@ -247,6 +265,7 @@ function updateInteraction(a, dt) {
   if (best.kind) { tryPickup(a, best, true) || (best.kind === 'weapon' && toast('Inventory full')); }
   else if (best.door) toggleDoor(best, a);
   else if (best.vehicle) enterVehicle(a, best);
+  else if (best.elev) { if (best.inside) elevPanel(best.elev); else elevCall(best.elev, best.floor); }
   else if (best.def) npcInteract(best, a);
   else if (best.balloon) openDrop(best, a);
   else if (best.pos && 'opened' in best) openChest(best, a);
@@ -268,13 +287,13 @@ function updatePings(dt) { for (let i = PINGS.length - 1; i >= 0; i--) { const p
 // ---------------------------------------------------------------------------
 function onEliminated(t, src) {
   MATCH.elimOrder.push(t);
-  if (t === PLAYER) { const place = teamsAlive().has(PLAYER.team) ? null : teamsAlive().size + 1; setTimeout(() => { if (MATCH && MATCH.phase !== 'ended' && !PLAYER.alive) { if (MATCH.mode.team > 1 && teamsAlive().has(PLAYER.team)) { showSpectatePrompt(); } else finishMatch(false, place); } }, 1800); CAM.specTarget = src && src.alive ? src : null; }
-  if (!MATCH.training) { const ta = teamsAlive(); if (ta.size <= 1 && MATCH.phase === 'live') { const winTeam = [...ta][0]; setTimeout(() => { if (PLAYER && MATCH) finishMatch(winTeam === PLAYER.team, winTeam === PLAYER.team ? 1 : null); }, 1500); } }
+  if (t === PLAYER) { const place = teamsAlive().has(PLAYER.team) ? null : teamsAlive().size + 1; const M0 = MATCH; setTimeout(() => { if (MATCH && MATCH === M0 && MATCH.phase !== 'ended' && !PLAYER.alive) { if (MATCH.mode.team > 1 && teamsAlive().has(PLAYER.team)) { showSpectatePrompt(); } else finishMatch(false, place); } }, 1800); CAM.specTarget = src && src.alive ? src : null; }
+  if (!MATCH.training) { const ta = teamsAlive(); if (ta.size <= 1 && MATCH.phase === 'live') { const winTeam = [...ta][0], M0 = MATCH; setTimeout(() => { if (PLAYER && MATCH && MATCH === M0 && MATCH.phase !== 'ended') finishMatch(winTeam === PLAYER.team, winTeam === PLAYER.team ? 1 : null); }, 1500); } }
 }
 function dummyDown(d, src) {
   feed(`${nameTag(src)} dropped ${esc(d.name)} <span class="muted">(training — doesn't count)</span>`, true);
   FX.burst(d.pos.x, d.pos.y + 1, d.pos.z, 30, { col: 0xffd24a, speed: 4, life: 0.8, size: 0.4 });
-  d.invuln = 1.5; setTimeout(() => { d.hp = MATCH.dummyHp; d.shield = MATCH.dummyShield; }, 1500);
+  d.invuln = 1.5; setTimeout(() => { if (!MATCH) return; d.hp = MATCH.dummyHp; d.shield = MATCH.dummyShield; }, 1500);
 }
 function finishMatch(victory, place) {
   if (!MATCH || MATCH.phase === 'ended') return; MATCH.phase = 'ended';
@@ -298,7 +317,7 @@ function finishMatch(victory, place) {
 }
 function leaveMatch() { endMatchCleanup(); MATCH = null; showMenu(); }
 function endMatchCleanup() {
-  tutorialCleanup();
+  tutorialCleanup(); if (PLAYER && PLAYER.editing) editEnd(PLAYER, false); elevPanel(null); commsPanel(false); lobbyMatchmake(false);
   for (const a of [...ACTORS]) removeActor(a); PLAYER = null; CAM.specTarget = null;
   for (const p of [...PROJ]) { scene.remove(p.mesh); } PROJ.length = 0; WAVES.length = 0; VORTICES.length = 0;
   for (const s of SUPERS) scene.remove(s.warn, s.fill); SUPERS.length = 0; for (const p of SUPER_PROPS) scene.remove(p.mesh); SUPER_PROPS.length = 0;
@@ -312,6 +331,7 @@ function updateMatch(dt) {
   if (!MATCH || MATCH.paused) return;
   MATCH.time += dt;
   if (MATCH.plane) updatePlane(dt);
+  updateElevators(dt);
   if (!MATCH.awakened && MATCH.liveAt != null && MATCH.time - MATCH.liveAt >= (MATCH.mode.chaos ? 10 : CONFIG.elementAwakenDelay)) { MATCH.awakened = true; awakenArtifacts(); }
   updatePlayer(dt);
   for (const a of ACTORS) {
