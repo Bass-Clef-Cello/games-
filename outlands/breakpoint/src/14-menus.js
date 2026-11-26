@@ -71,7 +71,7 @@ function renderTab() {
 }
 function bannerHTML(id) { const it = COSMETICS[id] || COSMETICS.ban_default; return `<div style="width:54px;height:54px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:28px;background:linear-gradient(135deg,${it.c1},${it.c2})">${it.icon}</div>`; }
 let BUILD_ON = true, PLAY_OPEN = { players: true, modes: false };
-const PLAY_MODES = ['solo', 'duos', 'squads', 'chaos'];
+const PLAY_MODES = ['solo', 'duos', 'squads', 'chaos', 'training'];
 function playModeId() { return !BUILD_ON && MODE_SEL === 'solo' ? 'zerobuild' : MODE_SEL; }
 function tabPlay(b) {
   const m = MODES[MODE_SEL], team = m.team, mates = team > 1 ? team - 1 : 0;
@@ -79,7 +79,7 @@ function tabPlay(b) {
     .concat(Array.from({ length: mates }, (_, i) => `<div class="pl-row"><span class="dot bot"></span><b>Bot teammate ${i + 1}</b><span class="botTag">BOT</span></div>`));
   const ch = SAVE.data.challenges.daily;
   b.innerHTML = `<div class="lb-col">
-    <button class="tut" id="tutBtn"><b>TUTORIAL</b><span>Learn to move, build, loot and fight in the Training Grounds</span></button>
+    <button class="tut" id="tutBtn"><b>TUTORIAL</b><span>Learn every control, step by step</span></button>
     <div class="pane pl-pane"><button class="pl-head" id="plToggle"><div><div class="lbl">PLAYERS</div><div class="pl-name">${esc(SAVE.data.name)}</div><div class="muted sm">${team > 1 ? `Party of ${team} · ${mates} bot teammate${mates > 1 ? 's' : ''}` : 'Solo'} · offline</div></div><span class="chev ${PLAY_OPEN.players ? 'up' : ''}"></span></button>
       ${PLAY_OPEN.players ? `<div class="pl-body"><div class="lbl">PARTY · ${team}</div>${party.join('')}
         <div class="lbl" style="margin-top:10px">TODAY</div>${ch.map(c => `<div class="pl-row"><span class="dot ${c.done ? 'on' : ''}"></span><span>${esc(c.text)}</span><span class="muted">${Math.min(c.prog, c.goal)}/${c.goal}</span></div>`).join('')}
@@ -91,9 +91,9 @@ function tabPlay(b) {
     </div>
     <button class="play2" id="playBtn"><b>PLAY</b><small>${esc(m.sub.split(' · ')[0])} · ${BUILD_ON ? 'Build' : 'Zero Build'}</small></button>
   </div>`;
-  $('#tutBtn').onclick = () => { AUDIO.init(); AUDIO.resume(); startMatch('training'); };
+  $('#tutBtn').onclick = () => { AUDIO.init(); AUDIO.resume(); startMatch('tutorial'); };
   $('#plToggle').onclick = () => { PLAY_OPEN.players = !PLAY_OPEN.players; tabPlay(b); };
-  $('#modeBtn').onclick = () => { PLAY_OPEN.modes = !PLAY_OPEN.modes; AUDIO.ui(); tabPlay(b); };
+  $('#modeBtn').onclick = () => { PLAY_OPEN.modes = !PLAY_OPEN.modes; if (PLAY_OPEN.modes) PLAY_OPEN.players = false; /* keep the column clear of the header */ AUDIO.ui(); tabPlay(b); };
   $$('[data-mode]').forEach(x => x.onclick = () => { MODE_SEL = x.dataset.mode; PLAY_OPEN.modes = false; AUDIO.ui(); lobbyMates(Math.min(2, MODES[MODE_SEL].team - 1)); tabPlay(b); });
   $$('[data-bz]').forEach(x => x.onclick = () => { BUILD_ON = x.dataset.bz === '1'; AUDIO.ui(); tabPlay(b); });
   $('#playBtn').onclick = () => { AUDIO.init(); AUDIO.resume(); startMatch(playModeId(), { build: BUILD_ON }); };

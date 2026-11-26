@@ -26,7 +26,7 @@ function updateHUD(dt) {
   $('#stBar i').style.width = (a.stamina / CONFIG.stamina.max * 100) + '%'; $('#stBar').style.opacity = a.stamina < CONFIG.stamina.max ? 1 : 0.25;
   // counts
   $('#aliveChip').textContent = `👤 ${MATCH.training ? '—' : matchAliveCount()}`; $('#elimChip').textContent = `✖ ${a.stats.elims}`;
-  const poi = nearestPOI(a.pos.x, a.pos.z); $('#locName').textContent = a.state === 'plane' ? 'The Vanguard Skybus' : poi ? poi.name : 'The Frontier';
+  const poi = nearestPOI(a.pos.x, a.pos.z); $('#locName').textContent = a.state === 'plane' ? 'The Vanguard' : poi ? poi.name : 'The Frontier';
   const z = MATCH.zone; let si = '';
   if (MATCH.training) si = 'Training — no storm';
   else if (MATCH.phase === 'plane') si = `Rear door opens in ${fmtTime((MATCH.plane.doorsAt - MATCH.plane.t) * MATCH.plane.dur)}`;

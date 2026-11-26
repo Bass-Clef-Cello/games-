@@ -14,7 +14,7 @@ function frame() {
       const n = Math.max(1, Math.ceil(step / 0.034)); for (let i = 0; i < n; i++) { updateMatch(step / n); if (i === 0) INPUT.prev = new Map(INPUT.cur); /* presses count once */ }
     }
     if (!MATCH.paused || MATCH.phase === 'ended') { FX.updateParticles(dt); FX.updateTracers(dt); FX.updateDebris(dt); updateRings(dt); }
-    updateCamera(dt); updateDamageNumbers(dt); updateHUD(dt); updateInventory(dt);
+    updateCamera(dt); updateDamageNumbers(dt); updateHUD(dt); updateInventory(dt); updateTutorial(dt);
     ART.uCam.value.copy(camera.position); updateSkyArt(dt, camera.position); GROUND.update(camera.position); updatePropWobble(dt); updateTerrain(); updateWeather(MATCH.paused ? 0 : dt); updateGrassPush(); updateAuras(MATCH.paused ? 0 : dt); updateWaterBodies(dt); if (!MATCH.paused) GFXQ.watch(dt);
     sun.position.copy(camera.position).addScaledVector(SUN_DIR, 200); sun.target.position.copy(camera.position); sky.position.copy(camera.position);
     renderer.render(scene, camera);

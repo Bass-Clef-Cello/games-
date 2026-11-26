@@ -11,7 +11,7 @@ STORM_MESH.visible = false; scene.add(STORM_MESH);
 const NEXT_RING = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 700, 72, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false, fog: false }));
 NEXT_RING.visible = false; scene.add(NEXT_RING);
 // The Vanguard — an original transport aircraft with a rear cargo ramp
-function buildVanguard() { return buildSkybus(); } // the Vanguard Skybus (11b-skybus)
+function buildVanguard() { return buildBomber(); } // the Vanguard Skybus (11b-skybus)
 const VANGUARD = buildVanguard();
 
 function makeTeams(total, size) { const teams = []; for (let i = 0; i < total; i++) teams.push(Math.floor(i / size)); return teams; }
@@ -60,7 +60,7 @@ function startMatch(modeId, opt = {}) {
   AUDIO.loop('plane', 'vehicles', 55, 0.3, 'sawtooth'); AUDIO.setLoop('plane', 0.12);
   PLAYER.yaw = Math.atan2(-dir.x, -dir.z) + Math.PI;
   enterHUD();
-  skybusStart(); announce('BOARDING THE SKYBUS', `${mode.name} · ${mode.sub} — offline match: you + ${total - 1} bots`, 4);
+  skybusStart(); announce('BOARDING THE VANGUARD', `${mode.name} · ${mode.sub} — offline match: you + ${total - 1} bots`, 4);
 }
 function startTraining() {
   const s = WORLD.trainingSpot;
@@ -68,6 +68,11 @@ function startTraining() {
   PLAYER.mats = { wood: 999, stone: 999, metal: 999 }; for (const k in PLAYER.ammo) PLAYER.ammo[k] = 999;
   MATCH.zone = { cur: { x: 0, z: 0, r: 2000 }, next: null, phase: -1, timer: 0, state: 'off', acc: new Map() };
   MATCH.infinite = true; MATCH.dummyHp = 100; MATCH.dummyShield = 100;
+  if (MATCH.mode.tutorial) { // the tutorial hands things out step by step
+    PLAYER.mats = { wood: 0, stone: 0, metal: 0 }; for (const k in PLAYER.ammo) PLAYER.ammo[k] = 0; MATCH.infinite = false;
+    for (let i = 0; i < 5; i++) { const d = createActor({ name: 'Target Dummy ' + (i + 1), team: 500 + i, skinId: 'recruit', dummy: true }); scene.remove(d.model); d.rig = buildCharacter(O(0xd8c8a0, 0xd8a83a, 'armor', 0xd83a3a, 0x8a6a3a, 'pants', 0x5a3a22, 'boot', 0x5a3a22, 'bald')); d.model = d.rig.root; scene.add(d.model); d.state = 'ground'; d.onGround = true; d.yaw = 0; d.hp = 100; d.shield = 100; const x = s.x - 10 + i * 5, z = s.z - 20; d.pos.set(x, groundAt(x, z, 999), z); d.home = d.pos.clone(); }
+    enterHUD(); announce('TUTORIAL', 'Follow the steps at the top of the screen', 3); tutorialStart(); return;
+  }
   // weapon rack: every weapon in the game, Epic rarity
   const list = Object.values(WEAPONS).filter(w => !w.noLoot); const cols = 8;
   list.forEach((w, i) => { const x = s.x - 21 + (i % cols) * 6, z = s.z - 18 + Math.floor(i / cols) * 3.2; spawnPickup('weapon', { kind: 'weapon', wid: w.id, rarity: w.event ? 'legendary' : 'epic', mag: w.mag }, new THREE.Vector3(x, groundAt(x, z, 999) + 0.4, z)); });
@@ -76,7 +81,7 @@ function startTraining() {
   for (let i = 0; i < 5; i++) { const d = createActor({ name: 'Target Dummy ' + (i + 1), team: 500 + i, skinId: 'recruit', dummy: true }); scene.remove(d.model); d.rig = buildCharacter(O(0xd8c8a0, 0xd8a83a, 'armor', 0xd83a3a, 0x8a6a3a, 'pants', 0x5a3a22, 'boot', 0x5a3a22, 'bald')); d.model = d.rig.root; scene.add(d.model); const x = s.x - 16 + i * 8, z = s.z + 16; d.pos.set(x, groundAt(x, z, 999), z); d.yaw = 0; d.state = 'ground'; d.onGround = true; d.hp = MATCH.dummyHp; d.shield = MATCH.dummyShield; }
   spawnVehicle('sports', s.x + 30, s.z + 25); spawnVehicle('truck', s.x + 36, s.z + 25);
   enterHUD(); $('#trainPanel').classList.remove('hidden'); renderTrainPanel();
-  announce('TRAINING GROUNDS', 'Grand Stadium · nothing here counts toward progression', 3);
+  announce('PLAYGROUND', 'Grand Stadium · free practice · nothing here counts toward progression', 3);
 }
 function aliveParticipants() { return ACTORS.filter(a => a.alive && !a.isBoss && !a.dummy); }
 function teamsAlive() { const s = new Set(); for (const a of aliveParticipants()) s.add(a.team); return s; }
@@ -287,6 +292,7 @@ function finishMatch(victory, place) {
 }
 function leaveMatch() { endMatchCleanup(); MATCH = null; showMenu(); }
 function endMatchCleanup() {
+  tutorialCleanup();
   for (const a of [...ACTORS]) removeActor(a); PLAYER = null; CAM.specTarget = null;
   for (const p of [...PROJ]) { scene.remove(p.mesh); } PROJ.length = 0; WAVES.length = 0; VORTICES.length = 0;
   for (const s of SUPERS) scene.remove(s.warn, s.fill); SUPERS.length = 0; for (const p of SUPER_PROPS) scene.remove(p.mesh); SUPER_PROPS.length = 0;

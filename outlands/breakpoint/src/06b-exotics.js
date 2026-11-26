@@ -102,7 +102,7 @@ function fireWeaponProjectile(a, it, m, dir) {
 function dressWeaponModel(g, w, rarity) {
   const R = RARITY[rarity] || RARITY.common, ord = R.order, L = w.cat === 'sniper' ? 1 : w.cat === 'pistol' ? 0.4 : w.cat === 'melee' ? 0.6 : 0.75;
   if (w.exotic) { // copper shell, a glowing core, spinning rings and fins in the weapon's signature colour
-    const X = w.exotic, glow = new THREE.MeshBasicMaterial({ color: X.col }), copper = getMat(0xb8642a, { metal: 0.85, rough: 0.3, emissive: 0x401800, ei: 0.4 });
+    const X = w.exotic, glow = new THREE.MeshBasicMaterial({ color: X.col }), copper = getMat(0x2a6a78, { metal: 0.85, rough: 0.3, emissive: 0x003848, ei: 0.4 });
     const core = new THREE.Mesh(geo('exCore', () => new THREE.CylinderGeometry(0.035, 0.035, 0.32, 8)), glow); core.rotation.x = Math.PI / 2; core.position.set(0, 0.05, L * 0.25); g.add(core);
     for (let i = 0; i < 2; i++) { const r = new THREE.Mesh(geo('exRing', () => new THREE.TorusGeometry(0.09, 0.012, 6, 20)), i ? glow : copper); r.position.set(0, 0.02, L * (0.45 + i * 0.12)); r.onBeforeRender = () => { r.rotation.z = ART.uTime.value * (i ? -3 : 2); }; g.add(r); }
     for (const s of [-1, 1]) { const fin = new THREE.Mesh(geo('exFin', () => { const q = new THREE.BoxGeometry(0.012, 0.09, 0.22); q.translate(0, 0.04, 0); return q; }), copper); fin.position.set(s * 0.05, 0.06, L * 0.1); fin.rotation.z = s * 0.5; g.add(fin); }
@@ -114,7 +114,7 @@ function dressWeaponModel(g, w, rarity) {
 }
 // loot presentation: exotics get a thick copper beam with a white core, a spiral of embers and a pulsing ring
 function exoticLootFx(g, p) {
-  const X = WEAPONS[p.data.wid].exotic, col = X ? 0xff7a2a : 0;
+  const X = WEAPONS[p.data.wid].exotic, col = X ? 0x1fe8ff : 0;
   const beam = new THREE.Mesh(geo('exBeam', () => new THREE.CylinderGeometry(0.22, 0.5, 14, 12, 1, true)), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = 7; g.add(beam);
   const core = new THREE.Mesh(geo('exBeamC', () => new THREE.CylinderGeometry(0.06, 0.06, 14, 6, 1, true)), new THREE.MeshBasicMaterial({ color: 0xfff2e0, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false })); core.position.y = 7; g.add(core);
   g.userData.exotic = X;

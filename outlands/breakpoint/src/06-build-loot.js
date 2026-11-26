@@ -326,7 +326,7 @@ function updateLootVisuals(dt, t) {
         else FX.emit(c.pos.x + Math.cos(an) * 0.5, c.pos.y + rand(0.1, 0.6), c.pos.z + Math.sin(an) * 0.35, { col: pick([0xffc23a, 0xffe08a, 0xffa020]), vx: Math.cos(an) * 0.8, vz: Math.sin(an) * 0.8, vy: 0.15, speed: 0.1, life: 1.4, size: rand(0.25, 0.45), grow: 2.2, drag: 1.5 }); } }
     else if (c.openT != null && c.openT < 1) { c.openT = Math.min(1, c.openT + dt / 0.45); const e = c.openT, sp = 1 - Math.cos(e * Math.PI * 2.2) * Math.exp(-e * 4.5); c.mesh.userData.lid.rotation.x = -1.75 * sp; const U = c.mesh.userData; if (U.seam) { U.seam.visible = false; U.pool.visible = false; } } }
   // rarity glow rings and sparkles on good weapons
-  for (const p of PICKUPS) if (p.mesh && p.mesh.userData.exotic && dist2(p.pos.x, p.pos.z, cam.x, cam.z) < 80 * 80) { const X = p.mesh.userData.exotic, an = t * 3 + p.id; if (Math.random() < dt * 24 * GFXQ.q.particles) FX.emit(p.pos.x + Math.cos(an) * 0.6, p.pos.y + ((t * 2 + p.id) % 4), p.pos.z + Math.sin(an) * 0.6, { col: pick([0xff7a2a, 0xffc070, X.col]), speed: 0.1, vy: 1.4, life: 0.9, size: 0.14 }); if (Math.random() < dt * 0.8) shockRing(p.pos.clone().setY(p.pos.y - 0.3), 1.6, 0xff7a2a, 0.6); }
+  for (const p of PICKUPS) if (p.mesh && p.mesh.userData.exotic && dist2(p.pos.x, p.pos.z, cam.x, cam.z) < 80 * 80) { const X = p.mesh.userData.exotic, an = t * 3 + p.id; if (Math.random() < dt * 24 * GFXQ.q.particles) FX.emit(p.pos.x + Math.cos(an) * 0.6, p.pos.y + ((t * 2 + p.id) % 4), p.pos.z + Math.sin(an) * 0.6, { col: pick([0x1fe8ff, 0x9ff8ff, X.col]), speed: 0.1, vy: 1.4, life: 0.9, size: 0.14 }); if (Math.random() < dt * 0.8) shockRing(p.pos.clone().setY(p.pos.y - 0.3), 1.6, 0x1fe8ff, 0.6); }
   for (const p of PICKUPS) if (p.mesh && p.kind === 'weapon' && p.mesh.userData.ring) { p.mesh.userData.ring.material.opacity = 0.35 + Math.sin(t * 3 + p.id) * 0.15; if (RARITY[p.data.rarity].order >= 3 && Math.random() < dt * 3) FX.emit(p.pos.x + rand(-0.4, 0.4), p.pos.y + rand(0, 0.8), p.pos.z + rand(-0.4, 0.4), { col: RARITY[p.data.rarity].hex, speed: 0.2, vy: 0.6, life: 0.8, size: 0.14 }); }
   updateFlying(dt);
 }
@@ -339,5 +339,5 @@ function onPlayerGotItem(d) {
   if (!w.exotic || d.found) return; d.found = true;
   announce('EXOTIC WEAPON DISCOVERED!', `<span style="color:${RARITY.exotic.color}">${RARITY.exotic.sym} ${esc(w.name)}</span> · ${esc(w.exotic.ability)} — open your inventory (${keyName('inventory')}) to inspect it`, 4.5);
   [523, 659, 784, 1047, 1319].forEach((f, i) => AUDIO.tone('ui', { f, dur: 0.4, vol: 0.18, type: 'triangle', delay: i * 0.09 })); AUDIO.tone('ui', { f: 131, fEnd: 262, dur: 1.2, vol: 0.2, type: 'sawtooth' });
-  const p = PLAYER.pos; shockRing(p, 6, 0xff7a2a, 0.8); FX.burst(p.x, p.y + 1.2, p.z, 60, { col: pick([0xff7a2a, 0xffc070, w.exotic.col]), speed: 6, vy: 3, life: 1.1, size: 0.3 });
+  const p = PLAYER.pos; shockRing(p, 6, 0x1fe8ff, 0.8); FX.burst(p.x, p.y + 1.2, p.z, 60, { col: pick([0x1fe8ff, 0x9ff8ff, w.exotic.col]), speed: 6, vy: 3, life: 1.1, size: 0.3 });
 }

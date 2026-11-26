@@ -11,7 +11,7 @@
 :root{
   --bg:#0a0e13; --panel:rgba(14,20,28,.88); --panel2:rgba(24,32,44,.94); --line:rgba(255,255,255,.10);
   --ink:#f2f5f7; --dim:#93a1b0; --amber:#ffb020; --teal:#2ee6c5; --red:#ff4d5e; --blue:#4da3ff; --violet:#b06bff;
-  --c-common:#a3abb6; --c-uncommon:#5fd36e; --c-rare:#43a0ff; --c-epic:#b85cff; --c-legendary:#ffc23a; --c-exotic:#ff7a2a; --c-mythic:#7fe8ff;
+  --c-common:#a3abb6; --c-uncommon:#5fd36e; --c-rare:#43a0ff; --c-epic:#b85cff; --c-legendary:#ffc23a; --c-exotic:#1fe8ff; --c-mythic:#ffe04a;
   --head:'Teko',system-ui,sans-serif; --body:'Inter',system-ui,sans-serif; --hud-scale:1; --text-scale:1;
 }
 *{box-sizing:border-box;margin:0;padding:0}
@@ -267,7 +267,7 @@ h1,h2,h3,.head{font-family:var(--head);font-weight:800;font-style:italic;letter-
 .chip.cr{color:#ffe07a}
 .setb{cursor:pointer;border:1px solid var(--line);color:var(--ink)}.setb.on{background:#1f4fb8!important}
 .gear{display:inline-block;width:14px;height:14px;border-radius:50%;border:3px dotted #fff;margin-right:8px;vertical-align:-2px}
-.lb-col{position:absolute;right:16px;top:76px;bottom:16px;width:min(400px,94vw);display:flex;flex-direction:column;gap:10px}
+.lb-col{position:absolute;right:16px;top:122px;bottom:16px;width:min(400px,94vw);display:flex;flex-direction:column;gap:10px}
 .tut{display:flex;gap:12px;align-items:center;text-align:left;background:linear-gradient(90deg,rgba(60,50,20,.85),rgba(20,30,60,.85));border:1px solid #c9a23a;border-radius:12px;padding:10px 14px;cursor:pointer;transition:transform .15s var(--ease)}
 .tut:hover{transform:translateY(-2px)}.tut b{font-family:var(--head);font-style:italic;font-weight:900;color:#ffd24a;font-size:17px}.tut span{font-size:13px;color:#e8f0ff}
 .pl-pane{padding:0;overflow:hidden;display:flex;flex-direction:column;min-height:0;flex:1}
@@ -314,29 +314,34 @@ h1,h2,h3,.head{font-family:var(--head);font-weight:800;font-style:italic;letter-
 .ic{display:flex;align-items:center;gap:10px;padding:8px 10px;margin:5px 0;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-left:5px solid var(--rc,#556);cursor:pointer}
 .ic.on{outline:2px solid var(--rc);background:rgba(255,255,255,.1)} .ic.empty{opacity:.5;cursor:default;border-left-color:#445}
 .ic .k{font-weight:800;opacity:.6;width:14px} .ic .am{margin-left:auto;font-weight:700} .ic .eq{color:#7fe8a0}
-.ic.exotic{box-shadow:0 0 14px rgba(255,122,42,.45) inset}
+.ic.exotic{box-shadow:0 0 14px rgba(31,232,255,.45) inset}
 .row2{display:flex;gap:8px;align-items:center;padding:3px 2px} .row2 b{margin-left:auto} .row2.dim{opacity:.5}
 .mini{font-size:11px;padding:2px 6px;border-radius:6px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:inherit;cursor:pointer}
 .small{font-size:12px} .acts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px} .btn.red{border-color:#ff5a6a;color:#ffb0b8}
 .insp{display:grid;grid-template-columns:minmax(300px,430px) 1fr;gap:18px}
 .insp .prev{width:100%;aspect-ratio:420/260;border-radius:12px;background:radial-gradient(circle at 50% 60%,color-mix(in srgb,var(--rc) 35%,transparent),rgba(0,0,0,.25) 70%);overflow:hidden}
 .insp .prev canvas{width:100%!important;height:100%!important}
-.insp.exotic .prev{box-shadow:0 0 30px rgba(255,122,42,.5)} .insp .nm{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:34px;margin:8px 0 4px;text-transform:uppercase} .insp .desc{opacity:.85}
+.insp.exotic .prev{box-shadow:0 0 30px rgba(31,232,255,.5)} .insp .nm{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:34px;margin:8px 0 4px;text-transform:uppercase} .insp .desc{opacity:.85}
 .bars{margin-bottom:10px} .sbar{display:grid;grid-template-columns:96px 1fr 110px;gap:8px;align-items:center;margin:4px 0;font-size:13px}
 .sbar i{height:9px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden} .sbar i b{display:block;height:100%;background:linear-gradient(90deg,var(--rc),#fff)} .sbar em{font-style:normal;text-align:right;font-weight:700}
-.exbox{border:1px solid #ff7a2a;background:linear-gradient(135deg,rgba(255,122,42,.22),rgba(120,40,0,.2));border-radius:10px;padding:10px 12px;margin:10px 0}
-.exh{font-weight:900;letter-spacing:.06em;color:#ffb070} .exc{color:#ffb070}
+.exbox{border:1px solid #1fe8ff;background:linear-gradient(135deg,rgba(31,232,255,.22),rgba(0,60,80,.25));border-radius:10px;padding:10px 12px;margin:10px 0}
+.exh{font-weight:900;letter-spacing:.06em;color:#8ff4ff} .exc{color:#8ff4ff}
 .attach{margin-top:10px;font-size:12px}
 .cmp td.win{color:#7fe8a0;font-weight:800} .cmp td.win::after{content:' ▲'}
 #pickCard{position:absolute;left:calc(50% + 230px);top:50%;width:260px;background:rgba(8,18,44,.9);border:1px solid var(--line);border-top:4px solid var(--rc);border-radius:10px;padding:10px 12px;font-size:13px}
-#pickCard.exotic{box-shadow:0 0 22px rgba(255,122,42,.6)} #pickCard .pcH{color:var(--rc);font-weight:800;font-size:11px;letter-spacing:.08em} #pickCard .pcN{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:22px;text-transform:uppercase}
+#pickCard.exotic{box-shadow:0 0 22px rgba(31,232,255,.6)} #pickCard .pcH{color:var(--rc);font-weight:800;font-size:11px;letter-spacing:.08em} #pickCard .pcN{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:22px;text-transform:uppercase}
 #pickCard table{width:100%} #pickCard td:nth-child(2){text-align:right;font-weight:700} #pickCard td:nth-child(3){text-align:right;width:52px}
-#pickCard i{font-style:normal;font-size:12px} #pickCard i.up{color:#7fe8a0} #pickCard i.dn{color:#ff8a95} #pickCard i.eqv{opacity:.5} #pickCard .pcX{color:#ffb070;margin-top:6px}
+#pickCard i{font-style:normal;font-size:12px} #pickCard i.up{color:#7fe8a0} #pickCard i.dn{color:#ff8a95} #pickCard i.eqv{opacity:.5} #pickCard .pcX{color:#8ff4ff;margin-top:6px}
 .agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-top:8px}
 .acard{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-bottom:4px solid var(--rc);border-radius:10px;padding:8px;cursor:pointer}
 .acard img{width:100%;aspect-ratio:420/260;object-fit:cover;border-radius:8px;background:radial-gradient(circle,color-mix(in srgb,var(--rc) 30%,transparent),transparent 70%)}
-.acard.unk img{filter:brightness(0) opacity(.55)} .acard.unk b{opacity:.7} .acard.exotic{box-shadow:0 0 14px rgba(255,122,42,.35)}
+.acard.unk img{filter:brightness(0) opacity(.55)} .acard.unk b{opacity:.7} .acard.exotic{box-shadow:0 0 14px rgba(31,232,255,.35)}
 @media (max-width:820px){#inv .invBox,.insp{grid-template-columns:1fr} #pickCard{left:50%;transform:translateX(-50%);top:auto;bottom:150px}}
+
+#tutPanel{position:absolute;left:50%;top:70px;transform:translateX(-50%);width:min(560px,92vw);background:rgba(8,20,50,.9);border:1px solid var(--line);border-top:4px solid #2fb8ff;border-radius:12px;padding:12px 16px;pointer-events:auto;text-align:center;transition:border-color .2s}
+#tutPanel.ok{border-top-color:#5fd36e} #tutPanel .tpH{font-size:11px;font-weight:800;letter-spacing:.14em;color:#8fc8ff} #tutPanel .ok{color:#7fe8a0}
+#tutPanel .tpT{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:28px;text-transform:uppercase;margin:2px 0}
+#tutPanel p{margin:4px 0 8px} #tutPanel .tpP{font-weight:800;color:#ffd84a;margin-bottom:6px} #tutPanel .tpBar{height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden;margin-bottom:8px} #tutPanel .tpBar i{display:block;height:100%;background:linear-gradient(90deg,#2fb8ff,#5fd36e)}
 </style>
 </head>
 <body>
@@ -455,8 +460,8 @@ const RARITY = {
   rare: { name: 'Rare', color: '#43a0ff', hex: 0x43a0ff, mult: 1.14, order: 2 },
   epic: { name: 'Epic', color: '#b85cff', hex: 0xb85cff, mult: 1.22, order: 3 },
   legendary: { name: 'Legendary', color: '#ffc23a', hex: 0xffc23a, mult: 1.3, order: 4 },
-  exotic: { name: 'Exotic', color: '#ff7a2a', hex: 0xff7a2a, mult: 1.0, order: 5 }, // exotic weapons carry their own tuned stats (no multiplier)
-  mythic: { name: 'Mythical', color: '#7fe8ff', hex: 0x7fe8ff, mult: 1.5, order: 6 }, // reserved for the elemental artifacts
+  exotic: { name: 'Exotic', color: '#1fe8ff', hex: 0x1fe8ff, mult: 1.0, order: 5 }, // exotic weapons carry their own tuned stats (no multiplier)
+  mythic: { name: 'Mythical', color: '#ffe04a', hex: 0xffe04a, mult: 1.5, order: 6 }, // reserved for the elemental artifacts
 };
 const RARITY_IDS = Object.keys(RARITY);
 // rarity symbols, so rarity never depends on colour alone
@@ -935,7 +940,8 @@ const MODES = {
   squads: { name: 'Battle Royale', sub: 'Squads', team: 4, build: true, br: true },
   zerobuild: { name: 'Zero Build', sub: 'Solo · no building', team: 1, build: false, br: true },
   chaos: { name: 'Elemental Chaos', sub: 'All five artifacts, awake at once', team: 1, build: true, br: true, chaos: true },
-  training: { name: 'Training Grounds', sub: 'Practice everything', team: 1, build: true, br: false, training: true },
+  training: { name: 'Playground', sub: 'Free practice', team: 1, build: true, br: false, training: true },
+  tutorial: { name: 'Tutorial', sub: 'Learn every control, step by step', team: 1, build: true, br: false, training: true, tutorial: true },
 };
 // ============================================================================
 // 02 — Synthesised audio (no audio files needed) and the local save system.
@@ -4486,7 +4492,7 @@ function updateLootVisuals(dt, t) {
         else FX.emit(c.pos.x + Math.cos(an) * 0.5, c.pos.y + rand(0.1, 0.6), c.pos.z + Math.sin(an) * 0.35, { col: pick([0xffc23a, 0xffe08a, 0xffa020]), vx: Math.cos(an) * 0.8, vz: Math.sin(an) * 0.8, vy: 0.15, speed: 0.1, life: 1.4, size: rand(0.25, 0.45), grow: 2.2, drag: 1.5 }); } }
     else if (c.openT != null && c.openT < 1) { c.openT = Math.min(1, c.openT + dt / 0.45); const e = c.openT, sp = 1 - Math.cos(e * Math.PI * 2.2) * Math.exp(-e * 4.5); c.mesh.userData.lid.rotation.x = -1.75 * sp; const U = c.mesh.userData; if (U.seam) { U.seam.visible = false; U.pool.visible = false; } } }
   // rarity glow rings and sparkles on good weapons
-  for (const p of PICKUPS) if (p.mesh && p.mesh.userData.exotic && dist2(p.pos.x, p.pos.z, cam.x, cam.z) < 80 * 80) { const X = p.mesh.userData.exotic, an = t * 3 + p.id; if (Math.random() < dt * 24 * GFXQ.q.particles) FX.emit(p.pos.x + Math.cos(an) * 0.6, p.pos.y + ((t * 2 + p.id) % 4), p.pos.z + Math.sin(an) * 0.6, { col: pick([0xff7a2a, 0xffc070, X.col]), speed: 0.1, vy: 1.4, life: 0.9, size: 0.14 }); if (Math.random() < dt * 0.8) shockRing(p.pos.clone().setY(p.pos.y - 0.3), 1.6, 0xff7a2a, 0.6); }
+  for (const p of PICKUPS) if (p.mesh && p.mesh.userData.exotic && dist2(p.pos.x, p.pos.z, cam.x, cam.z) < 80 * 80) { const X = p.mesh.userData.exotic, an = t * 3 + p.id; if (Math.random() < dt * 24 * GFXQ.q.particles) FX.emit(p.pos.x + Math.cos(an) * 0.6, p.pos.y + ((t * 2 + p.id) % 4), p.pos.z + Math.sin(an) * 0.6, { col: pick([0x1fe8ff, 0x9ff8ff, X.col]), speed: 0.1, vy: 1.4, life: 0.9, size: 0.14 }); if (Math.random() < dt * 0.8) shockRing(p.pos.clone().setY(p.pos.y - 0.3), 1.6, 0x1fe8ff, 0.6); }
   for (const p of PICKUPS) if (p.mesh && p.kind === 'weapon' && p.mesh.userData.ring) { p.mesh.userData.ring.material.opacity = 0.35 + Math.sin(t * 3 + p.id) * 0.15; if (RARITY[p.data.rarity].order >= 3 && Math.random() < dt * 3) FX.emit(p.pos.x + rand(-0.4, 0.4), p.pos.y + rand(0, 0.8), p.pos.z + rand(-0.4, 0.4), { col: RARITY[p.data.rarity].hex, speed: 0.2, vy: 0.6, life: 0.8, size: 0.14 }); }
   updateFlying(dt);
 }
@@ -4499,7 +4505,7 @@ function onPlayerGotItem(d) {
   if (!w.exotic || d.found) return; d.found = true;
   announce('EXOTIC WEAPON DISCOVERED!', `<span style="color:${RARITY.exotic.color}">${RARITY.exotic.sym} ${esc(w.name)}</span> · ${esc(w.exotic.ability)} — open your inventory (${keyName('inventory')}) to inspect it`, 4.5);
   [523, 659, 784, 1047, 1319].forEach((f, i) => AUDIO.tone('ui', { f, dur: 0.4, vol: 0.18, type: 'triangle', delay: i * 0.09 })); AUDIO.tone('ui', { f: 131, fEnd: 262, dur: 1.2, vol: 0.2, type: 'sawtooth' });
-  const p = PLAYER.pos; shockRing(p, 6, 0xff7a2a, 0.8); FX.burst(p.x, p.y + 1.2, p.z, 60, { col: pick([0xff7a2a, 0xffc070, w.exotic.col]), speed: 6, vy: 3, life: 1.1, size: 0.3 });
+  const p = PLAYER.pos; shockRing(p, 6, 0x1fe8ff, 0.8); FX.burst(p.x, p.y + 1.2, p.z, 60, { col: pick([0x1fe8ff, 0x9ff8ff, w.exotic.col]), speed: 6, vy: 3, life: 1.1, size: 0.3 });
 }
 // ============================================================================
 // 06b-exotics — the one weapon database every screen reads (weaponStats), the
@@ -4605,7 +4611,7 @@ function fireWeaponProjectile(a, it, m, dir) {
 function dressWeaponModel(g, w, rarity) {
   const R = RARITY[rarity] || RARITY.common, ord = R.order, L = w.cat === 'sniper' ? 1 : w.cat === 'pistol' ? 0.4 : w.cat === 'melee' ? 0.6 : 0.75;
   if (w.exotic) { // copper shell, a glowing core, spinning rings and fins in the weapon's signature colour
-    const X = w.exotic, glow = new THREE.MeshBasicMaterial({ color: X.col }), copper = getMat(0xb8642a, { metal: 0.85, rough: 0.3, emissive: 0x401800, ei: 0.4 });
+    const X = w.exotic, glow = new THREE.MeshBasicMaterial({ color: X.col }), copper = getMat(0x2a6a78, { metal: 0.85, rough: 0.3, emissive: 0x003848, ei: 0.4 });
     const core = new THREE.Mesh(geo('exCore', () => new THREE.CylinderGeometry(0.035, 0.035, 0.32, 8)), glow); core.rotation.x = Math.PI / 2; core.position.set(0, 0.05, L * 0.25); g.add(core);
     for (let i = 0; i < 2; i++) { const r = new THREE.Mesh(geo('exRing', () => new THREE.TorusGeometry(0.09, 0.012, 6, 20)), i ? glow : copper); r.position.set(0, 0.02, L * (0.45 + i * 0.12)); r.onBeforeRender = () => { r.rotation.z = ART.uTime.value * (i ? -3 : 2); }; g.add(r); }
     for (const s of [-1, 1]) { const fin = new THREE.Mesh(geo('exFin', () => { const q = new THREE.BoxGeometry(0.012, 0.09, 0.22); q.translate(0, 0.04, 0); return q; }), copper); fin.position.set(s * 0.05, 0.06, L * 0.1); fin.rotation.z = s * 0.5; g.add(fin); }
@@ -4617,7 +4623,7 @@ function dressWeaponModel(g, w, rarity) {
 }
 // loot presentation: exotics get a thick copper beam with a white core, a spiral of embers and a pulsing ring
 function exoticLootFx(g, p) {
-  const X = WEAPONS[p.data.wid].exotic, col = X ? 0xff7a2a : 0;
+  const X = WEAPONS[p.data.wid].exotic, col = X ? 0x1fe8ff : 0;
   const beam = new THREE.Mesh(geo('exBeam', () => new THREE.CylinderGeometry(0.22, 0.5, 14, 12, 1, true)), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = 7; g.add(beam);
   const core = new THREE.Mesh(geo('exBeamC', () => new THREE.CylinderGeometry(0.06, 0.06, 14, 6, 1, true)), new THREE.MeshBasicMaterial({ color: 0xfff2e0, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false })); core.position.y = 7; g.add(core);
   g.userData.exotic = X;
@@ -6202,7 +6208,7 @@ STORM_MESH.visible = false; scene.add(STORM_MESH);
 const NEXT_RING = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 700, 72, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false, fog: false }));
 NEXT_RING.visible = false; scene.add(NEXT_RING);
 // The Vanguard — an original transport aircraft with a rear cargo ramp
-function buildVanguard() { return buildSkybus(); } // the Vanguard Skybus (11b-skybus)
+function buildVanguard() { return buildBomber(); } // the Vanguard Skybus (11b-skybus)
 const VANGUARD = buildVanguard();
 
 function makeTeams(total, size) { const teams = []; for (let i = 0; i < total; i++) teams.push(Math.floor(i / size)); return teams; }
@@ -6251,7 +6257,7 @@ function startMatch(modeId, opt = {}) {
   AUDIO.loop('plane', 'vehicles', 55, 0.3, 'sawtooth'); AUDIO.setLoop('plane', 0.12);
   PLAYER.yaw = Math.atan2(-dir.x, -dir.z) + Math.PI;
   enterHUD();
-  skybusStart(); announce('BOARDING THE SKYBUS', `${mode.name} · ${mode.sub} — offline match: you + ${total - 1} bots`, 4);
+  skybusStart(); announce('BOARDING THE VANGUARD', `${mode.name} · ${mode.sub} — offline match: you + ${total - 1} bots`, 4);
 }
 function startTraining() {
   const s = WORLD.trainingSpot;
@@ -6259,6 +6265,11 @@ function startTraining() {
   PLAYER.mats = { wood: 999, stone: 999, metal: 999 }; for (const k in PLAYER.ammo) PLAYER.ammo[k] = 999;
   MATCH.zone = { cur: { x: 0, z: 0, r: 2000 }, next: null, phase: -1, timer: 0, state: 'off', acc: new Map() };
   MATCH.infinite = true; MATCH.dummyHp = 100; MATCH.dummyShield = 100;
+  if (MATCH.mode.tutorial) { // the tutorial hands things out step by step
+    PLAYER.mats = { wood: 0, stone: 0, metal: 0 }; for (const k in PLAYER.ammo) PLAYER.ammo[k] = 0; MATCH.infinite = false;
+    for (let i = 0; i < 5; i++) { const d = createActor({ name: 'Target Dummy ' + (i + 1), team: 500 + i, skinId: 'recruit', dummy: true }); scene.remove(d.model); d.rig = buildCharacter(O(0xd8c8a0, 0xd8a83a, 'armor', 0xd83a3a, 0x8a6a3a, 'pants', 0x5a3a22, 'boot', 0x5a3a22, 'bald')); d.model = d.rig.root; scene.add(d.model); d.state = 'ground'; d.onGround = true; d.yaw = 0; d.hp = 100; d.shield = 100; const x = s.x - 10 + i * 5, z = s.z - 20; d.pos.set(x, groundAt(x, z, 999), z); d.home = d.pos.clone(); }
+    enterHUD(); announce('TUTORIAL', 'Follow the steps at the top of the screen', 3); tutorialStart(); return;
+  }
   // weapon rack: every weapon in the game, Epic rarity
   const list = Object.values(WEAPONS).filter(w => !w.noLoot); const cols = 8;
   list.forEach((w, i) => { const x = s.x - 21 + (i % cols) * 6, z = s.z - 18 + Math.floor(i / cols) * 3.2; spawnPickup('weapon', { kind: 'weapon', wid: w.id, rarity: w.event ? 'legendary' : 'epic', mag: w.mag }, new THREE.Vector3(x, groundAt(x, z, 999) + 0.4, z)); });
@@ -6267,7 +6278,7 @@ function startTraining() {
   for (let i = 0; i < 5; i++) { const d = createActor({ name: 'Target Dummy ' + (i + 1), team: 500 + i, skinId: 'recruit', dummy: true }); scene.remove(d.model); d.rig = buildCharacter(O(0xd8c8a0, 0xd8a83a, 'armor', 0xd83a3a, 0x8a6a3a, 'pants', 0x5a3a22, 'boot', 0x5a3a22, 'bald')); d.model = d.rig.root; scene.add(d.model); const x = s.x - 16 + i * 8, z = s.z + 16; d.pos.set(x, groundAt(x, z, 999), z); d.yaw = 0; d.state = 'ground'; d.onGround = true; d.hp = MATCH.dummyHp; d.shield = MATCH.dummyShield; }
   spawnVehicle('sports', s.x + 30, s.z + 25); spawnVehicle('truck', s.x + 36, s.z + 25);
   enterHUD(); $('#trainPanel').classList.remove('hidden'); renderTrainPanel();
-  announce('TRAINING GROUNDS', 'Grand Stadium · nothing here counts toward progression', 3);
+  announce('PLAYGROUND', 'Grand Stadium · free practice · nothing here counts toward progression', 3);
 }
 function aliveParticipants() { return ACTORS.filter(a => a.alive && !a.isBoss && !a.dummy); }
 function teamsAlive() { const s = new Set(); for (const a of aliveParticipants()) s.add(a.team); return s; }
@@ -6478,6 +6489,7 @@ function finishMatch(victory, place) {
 }
 function leaveMatch() { endMatchCleanup(); MATCH = null; showMenu(); }
 function endMatchCleanup() {
+  tutorialCleanup();
   for (const a of [...ACTORS]) removeActor(a); PLAYER = null; CAM.specTarget = null;
   for (const p of [...PROJ]) { scene.remove(p.mesh); } PROJ.length = 0; WAVES.length = 0; VORTICES.length = 0;
   for (const s of SUPERS) scene.remove(s.warn, s.fill); SUPERS.length = 0; for (const p of SUPER_PROPS) scene.remove(p.mesh); SUPER_PROPS.length = 0;
@@ -6595,13 +6607,13 @@ function skybusMusic(on) { // a short, bright intro theme on loop while aboard
 }
 function updateSkybus(dt) { // called from updatePlane
   const g = VANGUARD, v = MATCH.plane, t = ART.uTime.value, U = g.userData;
-  for (const h of U.props) h.rotation.z += dt * 30; U.beacon.material.emissiveIntensity = Math.sin(t * 6) > 0.6 ? 3 : 0.2;
+  for (const h of U.props) h.rotation.z += dt * (U.bomber ? 22 : 30); U.beacon.material.emissiveIntensity = Math.sin(t * 6) > 0.6 ? 3 : 0.2;
   // the coach swings like a pendulum under the airship, more in wind
   const wind = WEATHER.cur ? WEATHER.cur.wind : 0.3; SKYBUS.sway = Math.sin(t * 0.9) * 0.035 * (1 + wind) + Math.sin(t * 2.3) * 0.01;
-  U.bus.rotation.set(Math.sin(t * 0.7) * 0.015, 0, SKYBUS.sway); U.bus.position.set(Math.sin(t * 0.9) * 0.4 * (1 + wind), Math.sin(t * 1.3) * 0.15, 0);
-  U.ship.position.y = 15 + Math.sin(t * 0.5) * 0.4; U.ship.rotation.z = -SKYBUS.sway * 0.3;
+  if (U.bomber) { U.ship.position.y = Math.sin(t * 0.5) * 0.6; U.ship.rotation.set(Math.sin(t * 0.37) * 0.012, 0, SKYBUS.sway * 0.6); } // the plane rides gentle turbulence
+  else { U.bus.rotation.set(Math.sin(t * 0.7) * 0.015, 0, SKYBUS.sway); U.bus.position.set(Math.sin(t * 0.9) * 0.4 * (1 + wind), Math.sin(t * 1.3) * 0.15, 0); U.ship.position.y = 15 + Math.sin(t * 0.5) * 0.4; U.ship.rotation.z = -SKYBUS.sway * 0.3; }
   for (const cb of U.cables) { const top = _bv.set(cb.x * 1.3, U.ship.position.y - 6.6, cb.z * 1.1), bot = _bw2.set(cb.x, 3.6, cb.z); U.bus.localToWorld(bot); g.worldToLocal(bot); cb.c.position.copy(bot); const d = top.clone().sub(bot); cb.c.scale.set(1, d.length(), 1); cb.c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); }
-  const doorsOpen = v.t >= v.doorsAt; U.door.position.y = lerp(U.door.position.y, doorsOpen ? 3.2 : 1.6, dt * 3); U.lamp.intensity = 14;
+  const doorsOpen = v.t >= v.doorsAt; if (U.ramp) U.ramp.rotation.x = lerp(U.ramp.rotation.x, doorsOpen ? -0.75 : 0, dt * 2); else U.door.position.y = lerp(U.door.position.y, doorsOpen ? 3.2 : 1.6, dt * 3); U.lamp.intensity = 14;
   // clouds fade as you get close so flying through one is a soft white-out, not a hard edge
   const cp = camera.position; for (const c of SKYBUS.clouds) { const d = c.position.distanceTo(cp), s = c.userData.base; c.material.opacity = 0.85 * clamp((d - s * 0.12) / (s * 0.5), 0.12, 1); c.visible = d < 1400; }
   if (!VANGUARD.visible && SKYBUS.clouds.length && PLAYER.state !== 'fall' && PLAYER.state !== 'glide' && PLAYER.state !== 'plane') { for (const c of SKYBUS.clouds) scene.remove(c); SKYBUS.clouds = []; }
@@ -6631,18 +6643,18 @@ function skybusCamera(a, dt) {
   const want = new THREE.Vector3(), look = new THREE.Vector3();
   let fov = SET.data.game.fov;
   if (SKYBUS.view === 'pov') { // third person, pulled far back: the whole Skybus small in frame with the map spread out below; the mouse swings the camera around it
-    const yaw = a.yaw, el = clamp(0.42 - clamp(a.pitch, -1.45, 0.9) * 0.55, 0.08, 1.25), d = 95;
+    const yaw = a.yaw, el = clamp(0.42 - clamp(a.pitch, -1.45, 0.9) * 0.55, 0.08, 1.25), d = U.bomber ? 190 : 95;
     want.set(g.position.x + Math.sin(yaw) * Math.cos(el) * d, g.position.y + 8 + Math.sin(el) * d, g.position.z + Math.cos(yaw) * Math.cos(el) * d);
     look.set(g.position.x - Math.sin(yaw) * 40, g.position.y - 10, g.position.z - Math.cos(yaw) * 40); fov = Math.max(SET.data.game.fov, 90);
   } else if (SKYBUS.view === 'cabin') {
     const i = SKYBUS.riders.get(a) ?? 0, slot = U.slots[i];
     const base = a.busExit != null ? _bv.copy(slot.p).lerp(U.doorPos, clamp(a.busExit / 0.7, 0, 1)) : _bv.copy(slot.p);
     const yawL = SKYBUS.camYaw - SKYBUS.busYaw, dir = new THREE.Vector3(-Math.sin(yawL), 0, -Math.cos(yawL));
-    want.copy(base).add(new THREE.Vector3(0, 1.32, 0)).addScaledVector(dir, a.busExit != null ? -1.5 : -1.0); want.x = clamp(want.x, -1.35, 1.35); want.z = clamp(want.z, -6.1, 6.3); want.y = Math.min(want.y, 2.78);
+    want.copy(base).add(new THREE.Vector3(0, 1.32, 0)).addScaledVector(dir, a.busExit != null ? -1.5 : -1.0); want.x = clamp(want.x, U.bomber ? -2.6 : -1.35, U.bomber ? 2.6 : 1.35); want.z = clamp(want.z, -6.1, U.bomber ? 7 : 6.3); want.y = Math.min(want.y, U.bomber ? 4.6 : 2.78);
     look.copy(want).add(new THREE.Vector3(dir.x, Math.sin(SKYBUS.camPitch), dir.z));
     U.bus.localToWorld(want); U.bus.localToWorld(look);
   } else {
-    const d = 34, yaw = SKYBUS.camYaw; want.set(g.position.x + Math.sin(yaw) * d * Math.cos(SKYBUS.camPitch), g.position.y + 8 - Math.sin(SKYBUS.camPitch) * d, g.position.z + Math.cos(yaw) * d * Math.cos(SKYBUS.camPitch)); look.copy(g.position).y += 6;
+    const d = U.bomber ? 85 : 34, yaw = SKYBUS.camYaw; want.set(g.position.x + Math.sin(yaw) * d * Math.cos(SKYBUS.camPitch), g.position.y + 8 - Math.sin(SKYBUS.camPitch) * d, g.position.z + Math.cos(yaw) * d * Math.cos(SKYBUS.camPitch)); look.copy(g.position).y += 6;
   }
   if (SKYBUS.view === 'pov') camera.position.lerp(want, Math.min(1, dt * 5)); else camera.position.lerp(want, Math.min(1, dt * (SKYBUS.view === 'cabin' ? 14 : 4))); camera.lookAt(look);
   camera.fov = lerp(camera.fov, fov, Math.min(1, dt * 6)); camera.near = 0.05; camera.updateProjectionMatrix();
@@ -6655,6 +6667,76 @@ function cameraBlendApply(dt) { if (CAMBLEND.t <= 0) return; CAMBLEND.t -= dt; c
 function skydiveFx(a, dt) {
   if (a !== PLAYER || (a.state !== 'fall' && a.state !== 'glide')) return; const q = GFXQ.q.particles, sp = a.vel.length();
   if (Math.random() < dt * (a.state === 'fall' ? 40 : 14) * q) { const c = camera.position, d = new THREE.Vector3(rand(-6, 6), rand(-8, 2), rand(-6, 6)); FX.emit(c.x + d.x, c.y + d.y, c.z + d.z, { col: 0xffffff, speed: 0.1, vy: Math.min(30, sp) * 0.9, life: 0.35, size: 0.06 }); }
+}
+// ============================================================================
+// 11c-bomber — the Vanguard: an original four-engine propeller bomber that
+// carries everyone across the map (it replaced the Skybus, and is about twice
+// its size). Riders stand in a lit cabin amidships, seen through a band of
+// windows; they leave by a rear belly ramp. It keeps the Skybus's interface
+// (userData.bus = the cabin, slots, doorPos, outPos, props, beacon, lamp), so
+// cameras, riders and the jump all work unchanged. Livery is the game's own:
+// polished aluminium with orange and blue — no real-world markings.
+// ============================================================================
+function buildBomber() {
+  const g = new THREE.Group(), ship = new THREE.Group(); g.add(ship);
+  const alu = getMat(0xc9ced4, { metal: 0.75, rough: 0.32 }), dark = getMat(0x2a2f36, { metal: 0.6, rough: 0.4 }), orange = getMat(0xffb020, { emissive: 0xffb020, ei: 0.08 }), blue = getMat(0x2f6fd0, { metal: 0.3, rough: 0.4 });
+  const M = (geo2, m, x = 0, y = 0, z = 0, parent = ship) => { const o = new THREE.Mesh(geo2, m); o.position.set(x, y, z); parent.add(o); return o; };
+  const Rf = 4.6, axisZ = q => { q.rotateX(Math.PI / 2); return q; };
+  // fuselage: solid nose and tail sections, and an open-sided cabin section with a window band
+  const sideOf = (r, len, t0, tl, mat) => { const q = axisZ(new THREE.CylinderGeometry(r, r, len, 40, 1, true, t0, tl)); const o = new THREE.Mesh(q, mat); return o; };
+  M(axisZ(new THREE.CylinderGeometry(Rf, Rf, 30, 40, 1, true)), alu, 0, 0, -17).material.side = THREE.DoubleSide;   // forward fuselage (z -32..-2)
+  const a = Math.acos(1.6 / Rf), bb = Math.acos(0.4 / Rf), cabZ = 6, cabL = 16; // cabin section z -2..14
+  const cabMat = getMat(0xc9ced4, { metal: 0.75, rough: 0.32 }); cabMat.side = THREE.DoubleSide;
+  for (const [t0, tl] of [[Math.PI - a, 2 * a], [-bb, 2 * bb]]) { const o = sideOf(Rf, cabL, t0, tl, cabMat); o.position.z = cabZ; ship.add(o); }
+  const glass = new THREE.MeshStandardMaterial({ color: 0x9fd0ff, transparent: true, opacity: 0.2, roughness: 0.05, metalness: 0.3, depthWrite: false, side: THREE.DoubleSide });
+  for (const [t0, tl] of [[bb, Math.PI - a - bb], [Math.PI + a, Math.PI - a - bb]]) { const o = sideOf(Rf, cabL, t0, tl, glass); o.position.z = cabZ; o.renderOrder = 6; ship.add(o); }
+  for (let i = 0; i <= 8; i++) for (const s of [-1, 1]) { const f = M(new THREE.BoxGeometry(0.25, 2.1, 0.3), dark, s * (Rf - 0.05), 0.6, -2 + i * 2); } // window frames
+  const tail = axisZ(new THREE.CylinderGeometry(Rf, 1.3, 20, 32, 1, true)); tail.rotateX(Math.PI); M(tail, alu, 0, 0.9, 24).material.side = THREE.DoubleSide; // tapering tail cone (z 14..34)
+  M(new THREE.SphereGeometry(1.32, 16, 10), alu, 0, 0.9, 34);
+  // glazed nose: a glass dome with framing ribs
+  const nose = M(new THREE.SphereGeometry(Rf, 32, 18, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8fc8ee, transparent: true, opacity: 0.55, roughness: 0.05, metalness: 0.4 }), 0, 0, -32); nose.rotation.x = -Math.PI / 2;
+  for (let i = 0; i < 6; i++) { const r = M(new THREE.TorusGeometry(Rf * Math.sin((i + 1) / 7 * Math.PI / 2) + 0.03, 0.06, 4, 32), dark, 0, 0, -32 - Rf * Math.cos((i + 1) / 7 * Math.PI / 2)); }
+  for (let i = 0; i < 6; i++) { const r = M(new THREE.TorusGeometry(Rf + 0.02, 0.07, 4, 24, Math.PI / 2), dark, 0, 0, -32); r.rotation.set(0, Math.PI / 2, i / 6 * Math.PI * 2); }
+  // livery: an orange cheat line, a blue belly, panel lines
+  for (const s of [-1, 1]) M(new THREE.BoxGeometry(0.1, 0.5, 46), orange, s * (Rf + 0.02), -0.9, -6);
+  for (let i = 0; i < 12; i++) M(axisZ(new THREE.TorusGeometry(Rf + 0.01, 0.03, 4, 40)), dark, 0, 0, -30 + i * 2.6 * (i < 11 ? 1 : 0.5)).rotation.x = 0;
+  // wings: long, straight-tapered, with four engines
+  const wingShape = new THREE.Shape(); wingShape.moveTo(0, -6.5); wingShape.lineTo(52, -2.6); wingShape.lineTo(52, 1.2); wingShape.lineTo(0, 5.5); wingShape.lineTo(-52, 1.2); wingShape.lineTo(-52, -2.6); wingShape.lineTo(0, -6.5);
+  const wg = new THREE.ExtrudeGeometry(wingShape, { depth: 1.1, bevelEnabled: true, bevelSize: 0.35, bevelThickness: 0.35, bevelSegments: 2 }); wg.rotateX(Math.PI / 2); wg.translate(0, 0.5, 0);
+  M(wg, alu, 0, 1.6, -9.5);
+  for (const s of [-1, 1]) { M(new THREE.BoxGeometry(3, 1.3, 4), orange, s * 51, 1.6, -10.1); const nav = M(new THREE.SphereGeometry(0.5, 8, 6), getMat(s < 0 ? 0xff3a3a : 0x3aff6a, { emissive: s < 0 ? 0xff3a3a : 0x3aff6a, ei: 2.5 }), s * 52.6, 1.6, -10.1); }
+  g.userData.props = [];
+  for (const x of [-34, -16, 16, 34]) {
+    const nac = M(axisZ(new THREE.CylinderGeometry(1.9, 1.5, 11, 20)), alu, x, 1.1, -14.5); const cowl = M(axisZ(new THREE.CylinderGeometry(2.05, 2.05, 2.2, 24)), dark, x, 1.1, -19.9);
+    M(new THREE.CylinderGeometry(0.5, 0.5, 2.4, 8), dark, x + 1.2, -0.6, -16.5).rotation.z = 0.4; // exhaust stack
+    const hub = new THREE.Group(); hub.position.set(x, 1.1, -21.3); ship.add(hub); g.userData.props.push(hub);
+    M(new THREE.SphereGeometry(0.75, 12, 8), orange, 0, 0, -0.3, hub).scale.z = 1.6;
+    for (let k = 0; k < 4; k++) { const bl = M(new THREE.BoxGeometry(0.7, 7.4, 0.18), dark, 0, 0, 0, hub); bl.geometry.translate(0, 3.7, 0); bl.rotation.z = k / 4 * Math.PI * 2; bl.rotation.y = 0.25; const tip = M(new THREE.BoxGeometry(0.72, 0.6, 0.2), orange, 0, 0, 0, hub); tip.geometry.translate(0, 7.1, 0); tip.rotation.copy(bl.rotation); }
+  }
+  // tail: a tall rounded fin in blue with an orange chevron, and wide stabilisers
+  const fin = new THREE.Shape(); fin.moveTo(0, 0); fin.lineTo(11, 0); fin.quadraticCurveTo(12, 9, 9.5, 16); fin.quadraticCurveTo(7.5, 18, 5.5, 16.5); fin.lineTo(0, 0);
+  const fg = new THREE.ExtrudeGeometry(fin, { depth: 0.7, bevelEnabled: true, bevelSize: 0.2, bevelThickness: 0.2, bevelSegments: 2 }); fg.translate(0, 0, -0.35); fg.rotateY(-Math.PI / 2); M(fg, blue, 0, 2.6, 23);
+  for (const s of [-1, 1]) { const ch = M(new THREE.BoxGeometry(0.12, 1.2, 5), orange, s * 0.5, 11, 30); ch.rotation.x = 0.6; const ch2 = M(new THREE.BoxGeometry(0.12, 1.2, 5), orange, s * 0.5, 11, 30); ch2.rotation.x = -0.6; ch2.position.y = 8.4; }
+  const stab = new THREE.Shape(); stab.moveTo(0, -3); stab.lineTo(17, -1); stab.lineTo(17, 2); stab.lineTo(0, 4); stab.lineTo(-17, 2); stab.lineTo(-17, -1); stab.lineTo(0, -3);
+  const sg = new THREE.ExtrudeGeometry(stab, { depth: 0.5, bevelEnabled: true, bevelSize: 0.15, bevelThickness: 0.15 }); sg.rotateX(Math.PI / 2); M(sg, alu, 0, 1.9, 29);
+  // gun-turret-shaped observation blisters (decor only) and the flashing beacon
+  M(new THREE.SphereGeometry(1.5, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), glass, 0, Rf - 0.4, -20);
+  const beacon = M(new THREE.SphereGeometry(0.45, 8, 6), getMat(0xffffff, { emissive: 0xffffff, ei: 2 }), 0, Rf + 0.3, 2); g.userData.beacon = beacon;
+  // the cabin: same layout the riders and cameras already know (floor, seats, rails, warm lights)
+  const bus = new THREE.Group(); bus.position.set(0, -2.45, cabZ); ship.add(bus); g.userData.bus = bus;
+  const L = 13, W = 3.6, P = (geo2, m, x, y, z) => M(geo2, m, x, y, z, bus);
+  P(new THREE.BoxGeometry(6.4, 0.12, L + 2.4), getMat(0x4a4a52, { rough: 0.9 }), 0, 1.32, 0);
+  for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { P(new THREE.BoxGeometry(0.6, 0.5, 0.9), getMat(0x2f5a9a), s * (W / 2 + 0.6), 1.63, -L / 2 + 1.6 + i * 1.7); P(new THREE.BoxGeometry(0.12, 0.8, 0.9), getMat(0x2f5a9a), s * (W / 2 + 0.85), 2.05, -L / 2 + 1.6 + i * 1.7); }
+  for (const s of [-1, 1]) { const rail = P(new THREE.CylinderGeometry(0.03, 0.03, L, 6), getMat(0xc8ccd0, { metal: 0.9, rough: 0.2 }), s * 0.7, 3.9, 0); rail.rotation.x = Math.PI / 2; }
+  const lamp = new THREE.PointLight(0xffd8a0, 22, 18, 1.6); lamp.position.set(0, 4.5, 0); bus.add(lamp); g.userData.lamp = lamp;
+  for (let i = 0; i < 4; i++) P(new THREE.BoxGeometry(0.6, 0.05, 1.4), getMat(0xfff2d8, { emissive: 0xffe8c0, ei: 1.2 }), 0, 5.6, -L / 2 + 2 + i * 3);
+  // rear belly ramp (hinged at its front edge) — riders walk aft and drop out through it
+  const ramp = new THREE.Group(); ramp.position.set(0, -Rf + 0.5, cabZ + cabL / 2); ship.add(ramp); M(new THREE.BoxGeometry(3.4, 0.25, 6), dark, 0, 0, 3, ramp); g.userData.ramp = ramp;
+  g.userData.slots = []; for (let i = 0; i < 16; i++) { const row = Math.floor(i / 2), s = i % 2 ? 1 : -1; g.userData.slots.push({ p: new THREE.Vector3(s * 0.9 + rand(-0.1, 0.1), 1.38, -L / 2 + 1.6 + row * 1.45), yaw: s > 0 ? -Math.PI / 2 + rand(-0.6, 0.6) : Math.PI / 2 + rand(-0.6, 0.6) }); }
+  g.userData.doorPos = new THREE.Vector3(0, 1.38, L / 2 + 0.6); g.userData.outPos = new THREE.Vector3(0, -3.5, L / 2 + 4.5);
+  g.userData.ship = ship; g.userData.cables = []; g.userData.bomber = true; g.userData.door = null;
+  g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+  g.visible = false; scene.add(g); return g;
 }
 // ============================================================================
 // 12-input — keyboard & mouse, gamepads (Xbox / PlayStation / standard) via the
@@ -6774,7 +6856,7 @@ function updateHUD(dt) {
   $('#stBar i').style.width = (a.stamina / CONFIG.stamina.max * 100) + '%'; $('#stBar').style.opacity = a.stamina < CONFIG.stamina.max ? 1 : 0.25;
   // counts
   $('#aliveChip').textContent = `👤 ${MATCH.training ? '—' : matchAliveCount()}`; $('#elimChip').textContent = `✖ ${a.stats.elims}`;
-  const poi = nearestPOI(a.pos.x, a.pos.z); $('#locName').textContent = a.state === 'plane' ? 'The Vanguard Skybus' : poi ? poi.name : 'The Frontier';
+  const poi = nearestPOI(a.pos.x, a.pos.z); $('#locName').textContent = a.state === 'plane' ? 'The Vanguard' : poi ? poi.name : 'The Frontier';
   const z = MATCH.zone; let si = '';
   if (MATCH.training) si = 'Training — no storm';
   else if (MATCH.phase === 'plane') si = `Rear door opens in ${fmtTime((MATCH.plane.doorsAt - MATCH.plane.t) * MATCH.plane.dur)}`;
@@ -7066,6 +7148,70 @@ function tabArmory(b) {
     overlay(`<div class="spread"><div class="head">${esc(w.name)}</div><button class="btn small" onclick="closeOverlay()">Close</button></div>${inspectHTML(item, null)}`); $('#overlay .box').style.width = 'min(1100px,96vw)'; previewMount($('#prevHost'), item); });
 }
 // ============================================================================
+// 13c-tutorial — a step-by-step tutorial. Each step names the real key bound
+// to the action (rebinds included), waits until you actually do it, then moves
+// on. Finishing every step returns you to the lobby. The old free-roam
+// Training Grounds is now the Playground mode.
+// ============================================================================
+const kb = act => `<span class="kbd">${keyName(act)}</span>`;
+const TUT = { i: 0, t: 0, done: false, wait: 0, d: {}, extra: [] };
+const TUT_STEPS = [
+  { title: 'Look around', text: () => `Move the mouse to look around. (Click the game first if the mouse isn't captured.)`, prog: d => `${Math.min(100, Math.round(d.look / 3 * 100))}%`, start: d => { d.look = 0; d.yaw = PLAYER.yaw; d.pitch = PLAYER.pitch; },
+    check: (a, d) => { d.look += Math.abs(angDiff(d.yaw, a.yaw)) + Math.abs(a.pitch - d.pitch); d.yaw = a.yaw; d.pitch = a.pitch; return d.look > 3; } },
+  { title: 'Move', text: () => `Walk with ${kb('forward')} ${kb('left')} ${kb('back')} ${kb('right')}.`, prog: d => `${Math.min(10, Math.round(d.dist))} / 10 m`, start: d => { d.dist = 0; d.p = PLAYER.pos.clone(); },
+    check: (a, d) => { d.dist += Math.hypot(a.pos.x - d.p.x, a.pos.z - d.p.z); d.p.copy(a.pos); return d.dist >= 10; } },
+  { title: 'Sprint', text: () => `Hold ${kb('sprint')} while moving to sprint. Sprinting uses stamina (the thin bar under your health).`, prog: d => `${Math.min(1.5, d.t).toFixed(1)} / 1.5 s`, start: d => { d.t = 0; }, check: (a, d, dt) => { if (a.sprinting && Math.hypot(a.vel.x, a.vel.z) > 6) d.t += dt; return d.t >= 1.5; } },
+  { title: 'Jump', text: () => `Press ${kb('jump')} to jump.`, check: a => !a.onGround && a.vel.y > 4 && a.state === 'ground' },
+  { title: 'Crouch and slide', text: () => `Press ${kb('crouch')} to crouch. Press it while sprinting to slide.`, check: a => a.crouch || a.slide },
+  { title: 'Harvest materials', text: () => `Press ${kb('harvest')} to take out your harvesting tool, then hold <span class="kbd">Left click</span> to hit the wooden crates and collect wood.`, prog: () => `${PLAYER.mats.wood} / 30 wood`,
+    start: () => { const a = PLAYER; a.mats.wood = 0; MATCH.infinite = false; for (let k = -1; k <= 1; k++) { const x = a.pos.x - Math.sin(a.yaw) * 6 + Math.cos(a.yaw) * k * 2.4, z = a.pos.z - Math.cos(a.yaw) * 6 - Math.sin(a.yaw) * k * 2.4; TUT.extra.push(envPiece(x, groundAt(x, z, 999), z, 1.6, 1.6, 1.6, 'wood', 0xb8874a, { hp: 260 })); } },
+    check: a => a.mats.wood >= 30 },
+  { title: 'Build a wall', text: () => `Press ${kb('build')} for build mode, ${kb('wall')} for a wall, then <span class="kbd">Left click</span> to place it. The blue preview shows where it goes.`, start: () => { const a = PLAYER; a.mats.wood = Math.max(a.mats.wood, 120); a.mats.stone = 60; a.mats.metal = 30; },
+    check: a => BUILD.list.some(p => p.owner === a && p.type === 'wall') },
+  { title: 'Build a ramp and climb it', text: () => `Press ${kb('ramp')} for a ramp, place it, and walk up it. Hold <span class="kbd">Left click</span> while moving to build quickly.`, check: a => a.groundRef && a.groundRef.building && a.groundRef.type === 'ramp' },
+  { title: 'Floors, roofs and materials', text: () => `Place a floor ${kb('floor')} or roof ${kb('roof')}. Press ${kb('material')} to switch between wood, brick and metal (stronger, but slower to build), and place a brick or metal piece.`, check: a => BUILD.list.some(p => p.owner === a && (p.type === 'floor' || p.type === 'roof')) && BUILD.list.some(p => p.owner === a && p.mat !== 'wood') },
+  { title: 'Open a chest', text: () => `Press ${kb('build')} to leave build mode. A chest has appeared nearby (follow the gold glow). Look at it and press ${kb('interact')}.`,
+    start: d => { const a = PLAYER, x = a.pos.x - Math.sin(a.yaw + 0.6) * 9, z = a.pos.z - Math.cos(a.yaw + 0.6) * 9; d.ch = { pos: new THREE.Vector3(x, groundAt(x, z, 999), z), opened: false, rot: a.yaw }; CHESTS.push(d.ch); }, check: (a, d) => d.ch.opened },
+  { title: 'Pick up a weapon', text: () => `Walk over the weapon that came out and press ${kb('interact')} to pick it up. Ammo and materials are picked up automatically.`, check: a => a.slots.some(s => s && s.kind === 'weapon') },
+  { title: 'Shoot the target dummies', text: () => `Select your weapon with ${kb('slot1')}–${kb('slot5')} or the mouse wheel, then <span class="kbd">Left click</span> to fire at the target dummies ahead.`, prog: () => `${Math.round(Math.min(100, PLAYER.stats.damage - TUT.d.dmg0))} / 100 damage`,
+    start: d => { d.dmg0 = PLAYER.stats.damage; const a = PLAYER; ACTORS.filter(t => t.dummy).forEach((t, i) => { const x = a.pos.x - Math.sin(a.yaw) * 14 + Math.cos(a.yaw) * (i - 2) * 3, z = a.pos.z - Math.cos(a.yaw) * 14 - Math.sin(a.yaw) * (i - 2) * 3; t.pos.set(x, groundAt(x, z, 999), z); t.home = t.pos.clone(); }); for (const t in a.ammo) a.ammo[t] = Math.max(a.ammo[t], 90); },
+    check: (a, d) => a.stats.damage - d.dmg0 >= 100 },
+  { title: 'Aim down sights', text: () => `Hold <span class="kbd">Right click</span> to aim down sights. Your shots get far more accurate.`, prog: d => `${Math.min(1, d.t).toFixed(1)} / 1 s`, start: d => { d.t = 0; }, check: (a, d, dt) => { if (a.ads) d.t += dt; return d.t >= 1; } },
+  { title: 'Reload', text: () => `Press ${kb('reload')} to reload your weapon.`, start: () => { for (const s of PLAYER.slots) if (s && s.kind === 'weapon' && WEAPONS[s.wid].mag > 1) s.mag = Math.floor(WEAPONS[s.wid].mag / 2); }, check: a => a.reloadT > 0 },
+  { title: 'Heal your shield', text: () => `You've been given Shield Cells and your shield is empty. Select them with their number key, then hold <span class="kbd">Left click</span> to use them.`,
+    start: () => { const a = PLAYER, i = a.slots.indexOf(null); a.slots[i >= 0 ? i : 4] = { kind: 'heal', hid: 'shieldcell', count: 3 }; a.shield = 0; }, check: a => a.shield > 0 },
+  { title: 'Open your inventory', text: () => `Press ${kb('inventory')} to open your inventory: inspect your weapons' stats, compare them, rearrange or drop items. Close it with ${kb('inventory')} or <span class="kbd">Esc</span>.`, check: (a, d) => { const inv = invRoot(); if (!inv.classList.contains('hidden')) d.open = true; return d.open && inv.classList.contains('hidden'); } },
+  { title: 'Check the map', text: () => `Press ${kb('map')} to open the map. In a match it shows the storm, the flight path and your squad. Click to place a marker, then close it with ${kb('map')} or <span class="kbd">Esc</span>.`, check: (a, d) => { if (!$('#bigmap').classList.contains('hidden')) d.open = true; return d.open && $('#bigmap').classList.contains('hidden'); } },
+  { title: 'Use an elemental power', text: () => `A Fire artifact has appeared in front of you. Pick it up with ${kb('interact')}, then use an ability with ${kb('ability1')}, ${kb('ability2')} or ${kb('ability3')}. <span class="kbd">Left click</span> fires its basic attack.`,
+    start: () => { const a = PLAYER; ARTS.length = 0; a.element = null; placeArtifact('fire', new THREE.Vector3(a.pos.x - Math.sin(a.yaw) * 4, a.pos.y, a.pos.z - Math.cos(a.yaw) * 4), false); }, check: a => a.element && a.abCd.some(c => c > 0) },
+];
+function tutorialStart() {
+  TUT.i = 0; TUT.done = false; TUT.wait = 0; TUT.extra = []; $('#trainPanel').classList.add('hidden');
+  let el = $('#tutPanel'); if (!el) { el = document.createElement('div'); el.id = 'tutPanel'; $('#hud').appendChild(el); }
+  el.classList.remove('hidden'); tutorialEnter();
+}
+function tutorialEnter() { const S = TUT_STEPS[TUT.i]; TUT.d = {}; if (S.start) S.start(TUT.d); tutorialRender(); }
+function tutorialRender(ok = false) {
+  const el = $('#tutPanel'); if (!el) return; const S = TUT_STEPS[TUT.i], n = TUT_STEPS.length;
+  el.innerHTML = TUT.done ? `<div class="tpH">TUTORIAL COMPLETE</div><div class="tpT">You know the basics!</div><p>Returning you to the lobby…</p>`
+    : `<div class="tpH">STEP ${TUT.i + 1} OF ${n}${ok ? ' · <b class="ok">DONE ✓</b>' : ''}</div><div class="tpT">${S.title}</div><p>${S.text()}</p>${S.prog ? `<div class="tpP">${S.prog(TUT.d)}</div>` : ''}<div class="tpBar"><i style="width:${(TUT.i + (ok ? 1 : 0)) / n * 100}%"></i></div><button class="mini" id="tutSkip">Skip step</button> <button class="mini" id="tutQuit">Leave tutorial</button>`;
+  el.classList.toggle('ok', !!ok);
+  const sk = $('#tutSkip'); if (sk) sk.onclick = () => tutorialNext(); const q = $('#tutQuit'); if (q) q.onclick = () => leaveMatch();
+}
+function tutorialNext() { if (TUT.done) return; TUT.i++; if (TUT.i >= TUT_STEPS.length) return tutorialFinish(); tutorialEnter(); }
+function tutorialFinish() {
+  TUT.done = true; tutorialRender(); announce('TUTORIAL COMPLETE', 'Head to the lobby and press PLAY when you are ready', 3.5); AUDIO.jingle(true);
+  SAVE.data.flags.tutorialDone = true; SAVE.save();
+  setTimeout(() => { if (MATCH && MATCH.mode.tutorial) leaveMatch(); }, 3800);
+}
+function updateTutorial(dt) {
+  if (!MATCH || !MATCH.mode.tutorial || TUT.done || !PLAYER) return; const S = TUT_STEPS[TUT.i];
+  if (TUT.wait > 0) { TUT.wait -= dt; if (TUT.wait <= 0) tutorialNext(); return; }
+  if (S.check(PLAYER, TUT.d, dt)) { TUT.wait = 1.1; tutorialRender(true); AUDIO.tone('ui', { f: 880, dur: 0.12, vol: 0.2, type: 'triangle' }); AUDIO.tone('ui', { f: 1320, dur: 0.18, vol: 0.18, type: 'triangle', delay: 0.1 }); return; }
+  TUT.rt = (TUT.rt || 0) - dt; if (TUT.rt <= 0 && S.prog) { TUT.rt = 0.2; const p = $('#tutPanel .tpP'); if (p) p.innerHTML = S.prog(TUT.d); }
+}
+function tutorialCleanup() { for (const p of TUT.extra) if (p.alive) destroyPiece(p, null, true); TUT.extra = []; const el = $('#tutPanel'); if (el) el.classList.add('hidden'); }
+// ============================================================================
 // 14-menus — lobby, locker, two passes, challenges, Credit shop, The Vault,
 // career, settings. All Credits here are earned in-game.
 // ============================================================================
@@ -7138,7 +7284,7 @@ function renderTab() {
 }
 function bannerHTML(id) { const it = COSMETICS[id] || COSMETICS.ban_default; return `<div style="width:54px;height:54px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:28px;background:linear-gradient(135deg,${it.c1},${it.c2})">${it.icon}</div>`; }
 let BUILD_ON = true, PLAY_OPEN = { players: true, modes: false };
-const PLAY_MODES = ['solo', 'duos', 'squads', 'chaos'];
+const PLAY_MODES = ['solo', 'duos', 'squads', 'chaos', 'training'];
 function playModeId() { return !BUILD_ON && MODE_SEL === 'solo' ? 'zerobuild' : MODE_SEL; }
 function tabPlay(b) {
   const m = MODES[MODE_SEL], team = m.team, mates = team > 1 ? team - 1 : 0;
@@ -7146,7 +7292,7 @@ function tabPlay(b) {
     .concat(Array.from({ length: mates }, (_, i) => `<div class="pl-row"><span class="dot bot"></span><b>Bot teammate ${i + 1}</b><span class="botTag">BOT</span></div>`));
   const ch = SAVE.data.challenges.daily;
   b.innerHTML = `<div class="lb-col">
-    <button class="tut" id="tutBtn"><b>TUTORIAL</b><span>Learn to move, build, loot and fight in the Training Grounds</span></button>
+    <button class="tut" id="tutBtn"><b>TUTORIAL</b><span>Learn every control, step by step</span></button>
     <div class="pane pl-pane"><button class="pl-head" id="plToggle"><div><div class="lbl">PLAYERS</div><div class="pl-name">${esc(SAVE.data.name)}</div><div class="muted sm">${team > 1 ? `Party of ${team} · ${mates} bot teammate${mates > 1 ? 's' : ''}` : 'Solo'} · offline</div></div><span class="chev ${PLAY_OPEN.players ? 'up' : ''}"></span></button>
       ${PLAY_OPEN.players ? `<div class="pl-body"><div class="lbl">PARTY · ${team}</div>${party.join('')}
         <div class="lbl" style="margin-top:10px">TODAY</div>${ch.map(c => `<div class="pl-row"><span class="dot ${c.done ? 'on' : ''}"></span><span>${esc(c.text)}</span><span class="muted">${Math.min(c.prog, c.goal)}/${c.goal}</span></div>`).join('')}
@@ -7158,9 +7304,9 @@ function tabPlay(b) {
     </div>
     <button class="play2" id="playBtn"><b>PLAY</b><small>${esc(m.sub.split(' · ')[0])} · ${BUILD_ON ? 'Build' : 'Zero Build'}</small></button>
   </div>`;
-  $('#tutBtn').onclick = () => { AUDIO.init(); AUDIO.resume(); startMatch('training'); };
+  $('#tutBtn').onclick = () => { AUDIO.init(); AUDIO.resume(); startMatch('tutorial'); };
   $('#plToggle').onclick = () => { PLAY_OPEN.players = !PLAY_OPEN.players; tabPlay(b); };
-  $('#modeBtn').onclick = () => { PLAY_OPEN.modes = !PLAY_OPEN.modes; AUDIO.ui(); tabPlay(b); };
+  $('#modeBtn').onclick = () => { PLAY_OPEN.modes = !PLAY_OPEN.modes; if (PLAY_OPEN.modes) PLAY_OPEN.players = false; /* keep the column clear of the header */ AUDIO.ui(); tabPlay(b); };
   $$('[data-mode]').forEach(x => x.onclick = () => { MODE_SEL = x.dataset.mode; PLAY_OPEN.modes = false; AUDIO.ui(); lobbyMates(Math.min(2, MODES[MODE_SEL].team - 1)); tabPlay(b); });
   $$('[data-bz]').forEach(x => x.onclick = () => { BUILD_ON = x.dataset.bz === '1'; AUDIO.ui(); tabPlay(b); });
   $('#playBtn').onclick = () => { AUDIO.init(); AUDIO.resume(); startMatch(playModeId(), { build: BUILD_ON }); };
@@ -7326,7 +7472,7 @@ function frame() {
       const n = Math.max(1, Math.ceil(step / 0.034)); for (let i = 0; i < n; i++) { updateMatch(step / n); if (i === 0) INPUT.prev = new Map(INPUT.cur); /* presses count once */ }
     }
     if (!MATCH.paused || MATCH.phase === 'ended') { FX.updateParticles(dt); FX.updateTracers(dt); FX.updateDebris(dt); updateRings(dt); }
-    updateCamera(dt); updateDamageNumbers(dt); updateHUD(dt); updateInventory(dt);
+    updateCamera(dt); updateDamageNumbers(dt); updateHUD(dt); updateInventory(dt); updateTutorial(dt);
     ART.uCam.value.copy(camera.position); updateSkyArt(dt, camera.position); GROUND.update(camera.position); updatePropWobble(dt); updateTerrain(); updateWeather(MATCH.paused ? 0 : dt); updateGrassPush(); updateAuras(MATCH.paused ? 0 : dt); updateWaterBodies(dt); if (!MATCH.paused) GFXQ.watch(dt);
     sun.position.copy(camera.position).addScaledVector(SUN_DIR, 200); sun.target.position.copy(camera.position); sky.position.copy(camera.position);
     renderer.render(scene, camera);

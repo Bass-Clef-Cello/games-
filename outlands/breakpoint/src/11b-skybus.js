@@ -84,13 +84,13 @@ function skybusMusic(on) { // a short, bright intro theme on loop while aboard
 }
 function updateSkybus(dt) { // called from updatePlane
   const g = VANGUARD, v = MATCH.plane, t = ART.uTime.value, U = g.userData;
-  for (const h of U.props) h.rotation.z += dt * 30; U.beacon.material.emissiveIntensity = Math.sin(t * 6) > 0.6 ? 3 : 0.2;
+  for (const h of U.props) h.rotation.z += dt * (U.bomber ? 22 : 30); U.beacon.material.emissiveIntensity = Math.sin(t * 6) > 0.6 ? 3 : 0.2;
   // the coach swings like a pendulum under the airship, more in wind
   const wind = WEATHER.cur ? WEATHER.cur.wind : 0.3; SKYBUS.sway = Math.sin(t * 0.9) * 0.035 * (1 + wind) + Math.sin(t * 2.3) * 0.01;
-  U.bus.rotation.set(Math.sin(t * 0.7) * 0.015, 0, SKYBUS.sway); U.bus.position.set(Math.sin(t * 0.9) * 0.4 * (1 + wind), Math.sin(t * 1.3) * 0.15, 0);
-  U.ship.position.y = 15 + Math.sin(t * 0.5) * 0.4; U.ship.rotation.z = -SKYBUS.sway * 0.3;
+  if (U.bomber) { U.ship.position.y = Math.sin(t * 0.5) * 0.6; U.ship.rotation.set(Math.sin(t * 0.37) * 0.012, 0, SKYBUS.sway * 0.6); } // the plane rides gentle turbulence
+  else { U.bus.rotation.set(Math.sin(t * 0.7) * 0.015, 0, SKYBUS.sway); U.bus.position.set(Math.sin(t * 0.9) * 0.4 * (1 + wind), Math.sin(t * 1.3) * 0.15, 0); U.ship.position.y = 15 + Math.sin(t * 0.5) * 0.4; U.ship.rotation.z = -SKYBUS.sway * 0.3; }
   for (const cb of U.cables) { const top = _bv.set(cb.x * 1.3, U.ship.position.y - 6.6, cb.z * 1.1), bot = _bw2.set(cb.x, 3.6, cb.z); U.bus.localToWorld(bot); g.worldToLocal(bot); cb.c.position.copy(bot); const d = top.clone().sub(bot); cb.c.scale.set(1, d.length(), 1); cb.c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); }
-  const doorsOpen = v.t >= v.doorsAt; U.door.position.y = lerp(U.door.position.y, doorsOpen ? 3.2 : 1.6, dt * 3); U.lamp.intensity = 14;
+  const doorsOpen = v.t >= v.doorsAt; if (U.ramp) U.ramp.rotation.x = lerp(U.ramp.rotation.x, doorsOpen ? -0.75 : 0, dt * 2); else U.door.position.y = lerp(U.door.position.y, doorsOpen ? 3.2 : 1.6, dt * 3); U.lamp.intensity = 14;
   // clouds fade as you get close so flying through one is a soft white-out, not a hard edge
   const cp = camera.position; for (const c of SKYBUS.clouds) { const d = c.position.distanceTo(cp), s = c.userData.base; c.material.opacity = 0.85 * clamp((d - s * 0.12) / (s * 0.5), 0.12, 1); c.visible = d < 1400; }
   if (!VANGUARD.visible && SKYBUS.clouds.length && PLAYER.state !== 'fall' && PLAYER.state !== 'glide' && PLAYER.state !== 'plane') { for (const c of SKYBUS.clouds) scene.remove(c); SKYBUS.clouds = []; }
@@ -120,18 +120,18 @@ function skybusCamera(a, dt) {
   const want = new THREE.Vector3(), look = new THREE.Vector3();
   let fov = SET.data.game.fov;
   if (SKYBUS.view === 'pov') { // third person, pulled far back: the whole Skybus small in frame with the map spread out below; the mouse swings the camera around it
-    const yaw = a.yaw, el = clamp(0.42 - clamp(a.pitch, -1.45, 0.9) * 0.55, 0.08, 1.25), d = 95;
+    const yaw = a.yaw, el = clamp(0.42 - clamp(a.pitch, -1.45, 0.9) * 0.55, 0.08, 1.25), d = U.bomber ? 190 : 95;
     want.set(g.position.x + Math.sin(yaw) * Math.cos(el) * d, g.position.y + 8 + Math.sin(el) * d, g.position.z + Math.cos(yaw) * Math.cos(el) * d);
     look.set(g.position.x - Math.sin(yaw) * 40, g.position.y - 10, g.position.z - Math.cos(yaw) * 40); fov = Math.max(SET.data.game.fov, 90);
   } else if (SKYBUS.view === 'cabin') {
     const i = SKYBUS.riders.get(a) ?? 0, slot = U.slots[i];
     const base = a.busExit != null ? _bv.copy(slot.p).lerp(U.doorPos, clamp(a.busExit / 0.7, 0, 1)) : _bv.copy(slot.p);
     const yawL = SKYBUS.camYaw - SKYBUS.busYaw, dir = new THREE.Vector3(-Math.sin(yawL), 0, -Math.cos(yawL));
-    want.copy(base).add(new THREE.Vector3(0, 1.32, 0)).addScaledVector(dir, a.busExit != null ? -1.5 : -1.0); want.x = clamp(want.x, -1.35, 1.35); want.z = clamp(want.z, -6.1, 6.3); want.y = Math.min(want.y, 2.78);
+    want.copy(base).add(new THREE.Vector3(0, 1.32, 0)).addScaledVector(dir, a.busExit != null ? -1.5 : -1.0); want.x = clamp(want.x, U.bomber ? -2.6 : -1.35, U.bomber ? 2.6 : 1.35); want.z = clamp(want.z, -6.1, U.bomber ? 7 : 6.3); want.y = Math.min(want.y, U.bomber ? 4.6 : 2.78);
     look.copy(want).add(new THREE.Vector3(dir.x, Math.sin(SKYBUS.camPitch), dir.z));
     U.bus.localToWorld(want); U.bus.localToWorld(look);
   } else {
-    const d = 34, yaw = SKYBUS.camYaw; want.set(g.position.x + Math.sin(yaw) * d * Math.cos(SKYBUS.camPitch), g.position.y + 8 - Math.sin(SKYBUS.camPitch) * d, g.position.z + Math.cos(yaw) * d * Math.cos(SKYBUS.camPitch)); look.copy(g.position).y += 6;
+    const d = U.bomber ? 85 : 34, yaw = SKYBUS.camYaw; want.set(g.position.x + Math.sin(yaw) * d * Math.cos(SKYBUS.camPitch), g.position.y + 8 - Math.sin(SKYBUS.camPitch) * d, g.position.z + Math.cos(yaw) * d * Math.cos(SKYBUS.camPitch)); look.copy(g.position).y += 6;
   }
   if (SKYBUS.view === 'pov') camera.position.lerp(want, Math.min(1, dt * 5)); else camera.position.lerp(want, Math.min(1, dt * (SKYBUS.view === 'cabin' ? 14 : 4))); camera.lookAt(look);
   camera.fov = lerp(camera.fov, fov, Math.min(1, dt * 6)); camera.near = 0.05; camera.updateProjectionMatrix();

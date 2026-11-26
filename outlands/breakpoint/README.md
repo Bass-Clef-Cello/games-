@@ -44,13 +44,13 @@ Every key and controller button can be remapped in **Settings**.
 - **A living world:** grass parts around anyone running through it, flocks of birds circle over every biome, and each biome has its own sounds (birdsong, frogs, howling wind, volcanic rumbles, rushing water near rivers and falls).
 - **Movement:** walk, sprint with the spec's stamina numbers (100 max, 14/s drain, 1.2 s delay, 20/s regen, 20 to start), jump, crouch, slide, swim, mantle onto ledges, fall damage. Hold, toggle and auto sprint are all supported.
 - **Weapons:** all 35 named weapons across seven categories, plus the six seasonal ones. Rarities run from Common to Exotic using the spec's drop rates. Includes hitscan and projectile weapons, scopes, damage fall-off, headshots, reloading and ammo types.
-- **Rarities:** Common ●, Uncommon ◆, Rare ▲, Epic ★, Legendary ♛ (gold), Exotic ✦ (glowing orange-copper) and Mythical ☀ (elemental artifacts only). Rarity always shows a name and symbol, not just a colour. Epic weapons get a glowing sight, and Legendary weapons get polished gold trim.
+- **Rarities:** Common ●, Uncommon ◆, Rare ▲, Epic ★, Legendary ♛ (gold), Exotic ✦ (glowing cyan) and Mythical ☀ (gold, elemental artifacts only). Rarity always shows a name and symbol, not just a colour. Epic weapons get a glowing sight, and Legendary weapons get polished gold trim.
 - **Exotic weapons (14):** Solar Vengeance, Riftbreaker AR, Aegis Carbine, Voltage-9, Ghostfire SMG, Earthshatter, Frostbite-12, Horizon Zero, Phantom Sight, Reaper's Touch, Starfall Magnum, Singularity Cannon, Tempest Launcher and Cinderfang.
   - Each one has its own working mechanic with limits: charge counters that reset, per-target cooldowns, caps on stacking, and diminishing slows. Bots use the same mechanics.
-  - Each has its own look (copper shell, glowing core, spinning rings and fins in its colour), tracer, firing sound and description.
+  - Each has its own look (teal-chrome shell, glowing core, spinning rings and fins in its colour), tracer, firing sound and description.
   - Their damage is close to Legendary level. The advantage comes from the mechanic, not raw damage.
   - **Where to find them:** a rolled 0.5% "Exotic" is always a real Exotic. Every Legendary chest holds one, supply drops have a 20% chance, and the seasonal bosses always drop one.
-  - On the ground an Exotic shows a thick copper beam with a white core, rising embers and a pulsing ring. Picking it up plays "EXOTIC WEAPON DISCOVERED!" with its own fanfare.
+  - On the ground an Exotic shows a thick cyan beam with a white core, rising embers and a pulsing ring. Picking it up plays "EXOTIC WEAPON DISCOVERED!" with its own fanfare.
 - **Chests:** about twice as many as before (about 250 a match). Normal chests are gold-painted plank chests bound in dark iron, with light leaking from the lid and golden mist rolling out. **Legendary chests** (blue steel framed in silver, a glowing sigil lock and drifting blue wisps) replace 5% of chests, or 35% of the hidden cave caches. They always contain an Exotic plus a Legendary-or-better weapon, a shield battery, ammo and metal. The odds live in `CONFIG.chests`.
 - **Inventory (I):** sections for weapons, ammunition, healing, shields, utility, building materials, the elemental artifact and special equipment.
   - **Actions:** inspect, equip, move slots left or right, drop items or ammo, and compare two weapons side by side. The comparison shows the better value on each line and the numeric difference, with no overall verdict.
@@ -66,13 +66,13 @@ Every key and controller button can be remapped in **Settings**.
   - **Hold to build:** a new piece goes down the instant your aim moves to a new grid cell, otherwise at a steady quick beat. Build while running and jumping. The preview glides between cells.
   - Each material has its own look, construction, hit effects and sound. Wood planks spring up. Brick rises course by course from the ground in a puff of dust. Metal panels unfold sideways in a shower of sparks. Hits throw splinters, brick chips and dust, or sparks.
   - Support checks and collapse are unchanged.
-- **The Vanguard Skybus:** a full-size coach hung on swaying cables beneath a twin-engine airship. It is an original design rather than a copy of another game's bus.
-  - It crosses the whole expanded map on a new random route every match (the route is drawn on the map), climbing through a bank of clouds.
-  - The match opens in a **zoomed-out third-person view**. The camera sits about 95 m behind and above the Skybus with a 90° field of view, so the airship is small in frame and the map is spread out below. The mouse swings the camera around it and up or down.
-  - R or right mouse cycles to the cabin view (you ride inside with up to 15 other players in their outfits, idling) and to an orbiting outside view.
-  - The rear door opens a few seconds in. Jumping walks you to the door, you leap out, and the camera eases into the skydive.
-  - Freefall has wind streaks and falls through the clouds, and the whole map is visible below.
-  - Engines, propellers, wind and a short intro theme play on board.
+- **The Vanguard:** an original four-engine propeller bomber, about twice the size of the old Skybus. It has a glazed nose, a long straight wing, a tall blue tail with an orange chevron and polished aluminium in the game's colours, with no real-world aircraft markings.
+  - It crosses the whole expanded map at 530 m on a new random route every match (drawn on the map) and takes 45 seconds. It climbs through a bank of clouds.
+  - The match opens in a zoomed-out third-person view: the camera sits about 190 m behind and above the plane with the map spread out below. The mouse swings it around the plane.
+  - R or right mouse cycles to the cabin view (you ride in a lit cabin amidships with up to 15 other players in their outfits, seen through a band of windows) and to a close outside orbit.
+  - The rear belly ramp opens a few seconds in. Jumping walks you aft and you drop out through it, and the camera eases into the skydive.
+  - Freefall has wind streaks, and you fall through the clouds with the whole map visible below.
+  - Four propellers, engine drone, wind and a short intro theme.
 - **The storm:** six shrinking phases. A supply drop arrives with each of phases 2–5.
 - **Bots:** 59 per match, five skill tiers drawn with the spec's odds (30/30/22/15/3%). Bots obey line of sight, view cones, reaction time, range, ammo, fire rate and projectile travel. In testing, measured accuracy was roughly 15–25%, 30–35%, 40–50% and 55–65% for the lower four tiers, and about 90% for elite bots (from a smaller sample). Bots loot, open doors, heal, build cover, follow the storm, revive teammates, chase artifacts and use elemental powers.
 - **Elemental powers:**
@@ -103,7 +103,9 @@ Every key and controller button can be remapped in **Settings**.
   - Mechanics hand out metal and repair vehicles.
   - Explorers give location quests worth XP and shield.
   - There's also a security chief and seasonal characters.
-- **Modes:** Solo, Duos, Squads, Zero Build, Elemental Chaos, and Training Grounds. Training has target dummies with adjustable health and shields, every weapon on a rack, all seven powers, and nothing counts toward progression.
+- **Modes:** Solo, Duos, Squads, Zero Build, Elemental Chaos, Playground and Tutorial.
+  - **Tutorial** (the button above the party panel): 18 steps covering looking, moving, sprinting, jumping, crouching and sliding, harvesting, building walls, ramps, floors and roofs, switching materials, opening a chest, picking up and firing a weapon, aiming, reloading, healing, the inventory, the map and an elemental power. Each step shows the key it's bound to (rebinds included), waits until you actually do it, and shows your progress. You can skip any step. Finishing returns you to the lobby.
+  - **Playground** (in the mode list) is the old free-practice Training Grounds. It has target dummies with adjustable health and shields, every weapon on a rack, all seven powers, and nothing counts toward progression.
 - **Progression:**
   - Levels, XP and earned Credits, three daily and three weekly challenges, and a career page with bot eliminations counted separately.
   - **The Outbreak Pass** (20 tiers) and **The Elemental Pass** (200 tiers). They share XP, every tier has a real reward, and tier 200 is The Primordial.

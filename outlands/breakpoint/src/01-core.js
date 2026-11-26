@@ -72,8 +72,8 @@ const RARITY = {
   rare: { name: 'Rare', color: '#43a0ff', hex: 0x43a0ff, mult: 1.14, order: 2 },
   epic: { name: 'Epic', color: '#b85cff', hex: 0xb85cff, mult: 1.22, order: 3 },
   legendary: { name: 'Legendary', color: '#ffc23a', hex: 0xffc23a, mult: 1.3, order: 4 },
-  exotic: { name: 'Exotic', color: '#ff7a2a', hex: 0xff7a2a, mult: 1.0, order: 5 }, // exotic weapons carry their own tuned stats (no multiplier)
-  mythic: { name: 'Mythical', color: '#7fe8ff', hex: 0x7fe8ff, mult: 1.5, order: 6 }, // reserved for the elemental artifacts
+  exotic: { name: 'Exotic', color: '#1fe8ff', hex: 0x1fe8ff, mult: 1.0, order: 5 }, // exotic weapons carry their own tuned stats (no multiplier)
+  mythic: { name: 'Mythical', color: '#ffe04a', hex: 0xffe04a, mult: 1.5, order: 6 }, // reserved for the elemental artifacts
 };
 const RARITY_IDS = Object.keys(RARITY);
 // rarity symbols, so rarity never depends on colour alone
@@ -552,5 +552,6 @@ const MODES = {
   squads: { name: 'Battle Royale', sub: 'Squads', team: 4, build: true, br: true },
   zerobuild: { name: 'Zero Build', sub: 'Solo · no building', team: 1, build: false, br: true },
   chaos: { name: 'Elemental Chaos', sub: 'All five artifacts, awake at once', team: 1, build: true, br: true, chaos: true },
-  training: { name: 'Training Grounds', sub: 'Practice everything', team: 1, build: true, br: false, training: true },
+  training: { name: 'Playground', sub: 'Free practice', team: 1, build: true, br: false, training: true },
+  tutorial: { name: 'Tutorial', sub: 'Learn every control, step by step', team: 1, build: true, br: false, training: true, tutorial: true },
 };
