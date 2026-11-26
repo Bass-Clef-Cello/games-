@@ -335,7 +335,7 @@ function buildCharacter(outfit, opt = {}) {
     const handM = o.gloves ? clothMat('leather', o.gloves) : skin;
     const hRelax = M(handGeo(s, 'relax', fem), handM, 0, 0.012, 0, wrist), hGrip = M(handGeo(s, 'grip', fem), handM, 0, 0.012, 0, wrist); hGrip.visible = false;
     const hLo = M(mittenGeo(), handM, 0, 0.012, 0, wrist); hLo.visible = false;
-    return { sh, el, grip, side: s, hRelax, hGrip, hLo };
+    return { sh, el, grip, side: s, hRelax, hGrip, hLo, wr: wrist, shBase: sh.position.clone() };
   });
   R.legs = [-1, 1].map(s => {
     const hp = new THREE.Group(); hp.position.set(s * (bt.hip * 0.6), -0.05, 0); hips.add(hp);

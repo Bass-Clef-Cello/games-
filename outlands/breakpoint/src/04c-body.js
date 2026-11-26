@@ -178,14 +178,14 @@ function bodyGeo(bk, lod) {
       fold[v] = Math.max(0, 1 - Math.abs(y - 1.13) / 0.06) * 0.8;
     } else if (L <= 4) {
       const sh = J.sh[si], el = J.el[si], d = J.aDir[si], de = dot3([x - el[0], y - el[1], z - el[2]], d), dsh = dot3([x - sh[0], y - sh[1], z - sh[2]], d);
-      const wF = sstep(-0.035, 0.035, de), wArm = 0.5 + 0.5 * sstep(-0.02, 0.1, dsh);
+      const wF = sstep(-0.035, 0.035, de), wArm = 0.5 + 0.5 * sstep(-0.07, 0.035, dsh); // the deltoid moves with the arm, so swings pivot at the shoulder
       W[4 + si * 2] = (1 - wF) * wArm; W[5 + si * 2] = wF; W[1] = (1 - wF) * (1 - wArm);
       tp[v] = L === 3 ? dsh / 0.31 : 1 + de / 0.265;
       const ax = sh[0] + d[0] * dsh, ay = sh[1] + d[1] * dsh; uv[v * 2] = Math.atan2((x - ax) * (si ? 1 : -1), z) * 0.05; uv[v * 2 + 1] = -dsh;
       fold[v] = Math.max(0, 1 - Math.abs(de) / 0.07) * (z > 0 ? 1 : 0.5) + Math.max(0, 1 - Math.abs(dsh) / 0.05) * 0.4;
     } else {
       const hp = J.hip[si], kn = J.kn[si], d = J.lDir[si], dk = dot3([x - kn[0], y - kn[1], z - kn[2]], d), dh = dot3([x - hp[0], y - hp[1], z - hp[2]], d);
-      const wS = sstep(-0.04, 0.04, dk), wLeg = 0.5 + 0.5 * sstep(-0.03, 0.12, dh);
+      const wS = sstep(-0.04, 0.04, dk), wLeg = 0.5 + 0.5 * sstep(-0.06, 0.07, dh); // hip joint pivots cleanly at the top of the thigh
       W[8 + si * 2] = (1 - wS) * wLeg; W[9 + si * 2] = wS; W[0] = (1 - wS) * (1 - wLeg);
       tp[v] = L === 5 ? dh / 0.42 : 1 + dk / 0.44;
       const ax = hp[0] + d[0] * dh; uv[v * 2] = Math.atan2((x - ax) * (si ? 1 : -1), z) * 0.07; uv[v * 2 + 1] = -dh;

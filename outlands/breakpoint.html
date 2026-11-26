@@ -2649,15 +2649,25 @@ function animateRig(R, s, dt) {
     armL = [0.06 + Math.sin(t * 2.1) * 0.02 * idleW, 0, 0.09]; armR = [0.06 + Math.sin(t * 2.1 + 0.4) * 0.02 * idleW, 0, -0.09];
     // walk / run / sprint cycle
     const amp = lerp(0.42, 0.72, runW) + 0.2 * A.spr, k = walkW;
+    // legs: the hip swings the thigh; the knee folds as the leg swings through (most just after it passes under the body),
+    // stays nearly straight in stance with a small give as the heel lands; the ankle lifts the toe for the heel strike and pushes off behind
     legL += sw * amp * k; legR -= sw * amp * k;
-    knL += (Math.max(0, -cs) * lerp(0.6, 1.3, runW) + Math.max(0, sw) * 0.25 + 0.06 * runW) * k;
-    knR += (Math.max(0, cs) * lerp(0.6, 1.3, runW) + Math.max(0, -sw) * 0.25 + 0.06 * runW) * k;
-    const armAmp = lerp(0.35, 0.85, runW) + 0.25 * A.spr;
-    armL[0] -= sw * armAmp * k; armR[0] += sw * armAmp * k; elL = lerp(-0.18, -lerp(0.35, 1.25, runW) - 0.2 * A.spr, k); elR = elL;
+    const swingK = lerp(0.85, 1.55, runW) + 0.2 * A.spr, loadK = lerp(0.12, 0.3, runW);
+    const kneeCurve = (c, s2) => Math.max(0, Math.sin(Math.atan2(s2, c) + 0.5)) ** 1.5; // peaks early in the swing
+    knL += (kneeCurve(cs, -sw) * swingK + Math.max(0, sw) * Math.max(0, -cs) * loadK + 0.05 * runW) * k;
+    knR += (kneeCurve(-cs, sw) * swingK + Math.max(0, -sw) * Math.max(0, cs) * loadK + 0.05 * runW) * k;
+    // arms: the opposite arm swings with each leg, from the shoulder; the elbow bends more on the forward swing and lags a little behind
+    const armAmp = lerp(0.32, 0.8, runW) + 0.25 * A.spr, armPh = Math.sin(ph - 0.25);
+    armL[0] += armPh * armAmp * k; armR[0] -= armPh * armAmp * k;
+    const elBase = lerp(0.22, lerp(0.45, 1.3, runW) + 0.2 * A.spr, k), elSwing = lerp(0.25, 0.4, runW) * k;
+    elL = -(elBase + Math.max(0, -armPh) * elSwing); elR = -(elBase + Math.max(0, armPh) * elSwing);
+    A.wrL = 0.12 + Math.sin(ph - 0.9) * 0.25 * k; A.wrR = 0.12 - Math.sin(ph - 0.9) * 0.25 * k;
+    // the pelvis drops toward the swinging leg and the chest counters it
+    hipRoll += cs * lerp(0.05, 0.03, runW) * k; torsoZ -= cs * 0.03 * k;
     armL[2] += 0.06 * runW; armR[2] -= 0.06 * runW;
     hipY -= Math.abs(cs) * lerp(0.025, 0.06, runW) * k - 0.015 * runW * k; hipYaw = -sw * 0.1 * k; torsoY = sw * lerp(0.08, 0.22, runW) * k;
     torsoX = (0.03 + 0.1 * runW + 0.14 * A.spr) * k + A.accL * 0.5 * k; headX = -torsoX * 0.6;
-    footL = (Math.max(0, sw) * 0.3 - Math.max(0, -cs) * 0.25) * k; footR = (Math.max(0, -sw) * 0.3 - Math.max(0, cs) * 0.25) * k;
+    footL = (Math.max(0, sw) * Math.max(0, -cs) * 0.35 - Math.max(0, -sw) * Math.max(0, cs) * 0.55) * k; footR = (Math.max(0, -sw) * Math.max(0, cs) * 0.35 - Math.max(0, sw) * Math.max(0, -cs) * 0.55) * k;
     // directional movement: legs point where the body travels, chest keeps facing the aim
     const fw = s.fwd ?? 1, sd = s.side ?? 0; let dYaw = 0;
     if (k > 0.05) { const back = fw < -0.25; dYaw = back ? Math.atan2(-sd, -fw) : Math.atan2(sd, Math.max(fw, 0.05)); dYaw = clamp(dYaw, -1.05, 1.05); if (back) { torsoX -= (0.12 + 0.1 * runW) * k; legL *= 0.8; legR *= 0.8; } }
@@ -2719,6 +2729,10 @@ function animateRig(R, s, dt) {
   sm(R.head.rotation, 'x', headX, kh); sm(R.head.rotation, 'y', headY - torsoY * 0.6, kh);
   sm(R.hips.rotation, 'x', rootRot, kh);
   R.torso.scale.set(1 + breathe * 0.6, 1 + breathe, 1 + breathe);
+  // the shoulder girdle moves with the arm: the shoulder rolls forward as the arm reaches forward, back as it swings behind, and lifts as the arm raises
+  for (const Ar of R.arms) if (Ar.shBase) { const rx = -Ar.sh.rotation.x; Ar.sh.position.z = Ar.shBase.z + clamp(rx, -0.7, 2.6) * 0.03; Ar.sh.position.y = Ar.shBase.y + clamp(rx - 1.1, 0, 1.8) * 0.028 + Math.abs(Ar.sh.rotation.z) * 0.015; }
+  // wrists follow through a beat behind the swing (and hold steady when gripping)
+  R.arms.forEach((Ar, i) => { if (!Ar.wr) return; const w = Ar.gripping || st !== 'run' && st !== 'sprint' && st !== 'crouch' ? 0 : (i ? A.wrR : A.wrL) || 0; Ar.wr.rotation.x += (w - Ar.wr.rotation.x) * Math.min(1, dt * 12); });
   if (R.cape) R.cape.rotation.x = 0.15 + clamp(sp / 11, 0, 1) * 0.8 + Math.sin(t * 7 + sp) * 0.06 * (0.3 + clamp(sp / 11, 0, 1)) + (st === 'fall' || st === 'glide' ? 0.9 : 0);
   if (R.orbs) R.orbs.children.forEach((o, i) => { o.position.y = 0.1 + Math.sin(t * 2 + i * 2) * 0.08 + (i % 2) * 0.12; });
   if (R.halo) R.halo.rotation.z = t;
@@ -3084,7 +3098,7 @@ function buildCharacter(outfit, opt = {}) {
     const handM = o.gloves ? clothMat('leather', o.gloves) : skin;
     const hRelax = M(handGeo(s, 'relax', fem), handM, 0, 0.012, 0, wrist), hGrip = M(handGeo(s, 'grip', fem), handM, 0, 0.012, 0, wrist); hGrip.visible = false;
     const hLo = M(mittenGeo(), handM, 0, 0.012, 0, wrist); hLo.visible = false;
-    return { sh, el, grip, side: s, hRelax, hGrip, hLo };
+    return { sh, el, grip, side: s, hRelax, hGrip, hLo, wr: wrist, shBase: sh.position.clone() };
   });
   R.legs = [-1, 1].map(s => {
     const hp = new THREE.Group(); hp.position.set(s * (bt.hip * 0.6), -0.05, 0); hips.add(hp);
@@ -3387,14 +3401,14 @@ function bodyGeo(bk, lod) {
       fold[v] = Math.max(0, 1 - Math.abs(y - 1.13) / 0.06) * 0.8;
     } else if (L <= 4) {
       const sh = J.sh[si], el = J.el[si], d = J.aDir[si], de = dot3([x - el[0], y - el[1], z - el[2]], d), dsh = dot3([x - sh[0], y - sh[1], z - sh[2]], d);
-      const wF = sstep(-0.035, 0.035, de), wArm = 0.5 + 0.5 * sstep(-0.02, 0.1, dsh);
+      const wF = sstep(-0.035, 0.035, de), wArm = 0.5 + 0.5 * sstep(-0.07, 0.035, dsh); // the deltoid moves with the arm, so swings pivot at the shoulder
       W[4 + si * 2] = (1 - wF) * wArm; W[5 + si * 2] = wF; W[1] = (1 - wF) * (1 - wArm);
       tp[v] = L === 3 ? dsh / 0.31 : 1 + de / 0.265;
       const ax = sh[0] + d[0] * dsh, ay = sh[1] + d[1] * dsh; uv[v * 2] = Math.atan2((x - ax) * (si ? 1 : -1), z) * 0.05; uv[v * 2 + 1] = -dsh;
       fold[v] = Math.max(0, 1 - Math.abs(de) / 0.07) * (z > 0 ? 1 : 0.5) + Math.max(0, 1 - Math.abs(dsh) / 0.05) * 0.4;
     } else {
       const hp = J.hip[si], kn = J.kn[si], d = J.lDir[si], dk = dot3([x - kn[0], y - kn[1], z - kn[2]], d), dh = dot3([x - hp[0], y - hp[1], z - hp[2]], d);
-      const wS = sstep(-0.04, 0.04, dk), wLeg = 0.5 + 0.5 * sstep(-0.03, 0.12, dh);
+      const wS = sstep(-0.04, 0.04, dk), wLeg = 0.5 + 0.5 * sstep(-0.06, 0.07, dh); // hip joint pivots cleanly at the top of the thigh
       W[8 + si * 2] = (1 - wS) * wLeg; W[9 + si * 2] = wS; W[0] = (1 - wS) * (1 - wLeg);
       tp[v] = L === 5 ? dh / 0.42 : 1 + dk / 0.44;
       const ax = hp[0] + d[0] * dh; uv[v * 2] = Math.atan2((x - ax) * (si ? 1 : -1), z) * 0.07; uv[v * 2 + 1] = -dh;
