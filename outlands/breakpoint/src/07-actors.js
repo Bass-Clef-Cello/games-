@@ -26,7 +26,7 @@ function refreshHeldModel(a) {
   if (key === a.heldKey) return; a.heldKey = key; a.rig.weapon.clear();
   const wrap = a.wrap ? COSMETICS[a.wrap] : null;
   if (a.mode === 'tool') a.rig.weapon.add(buildWeaponModel(WEAPONS.harvester, 'common', wrap));
-  else if (a.mode === 'element' && a.element) { const e = ELEMENTS[a.element.id]; const orb = new THREE.Mesh(geo('handOrb', () => new THREE.SphereGeometry(0.14, 12, 10)), new THREE.MeshBasicMaterial({ color: e.color })); orb.position.z = 0.1; a.rig.weapon.add(orb); }
+  else if (a.mode === 'element' && a.element) { /* the power shows as an aura around the body (08b-auras), not as something held */ }
   else if (it && it.kind === 'weapon') a.rig.weapon.add(buildWeaponModel(WEAPONS[it.wid], it.rarity, wrap));
   else if (it && it.kind === 'heal') { const m = part(geo('healHand', () => new THREE.BoxGeometry(0.22, 0.16, 0.16)), it.hid.startsWith('shield') ? 0x3d8bff : 0xe8e8e8); a.rig.weapon.add(m); }
 }
@@ -65,7 +65,7 @@ function collideActor(a, height) {
   }
   return blockedTop;
 }
-function isWater(a) { return H(a.pos.x, a.pos.z) < WORLD.water - 1.4 && a.pos.y < WORLD.water - 0.6; }
+function isWater(a) { const wl = waterAt(a.pos.x, a.pos.z); a.wl = wl; return H(a.pos.x, a.pos.z) < wl - 1.4 && a.pos.y < wl - 0.6; }
 
 // wish: {x, z} world-space direction scaled 0..1; flags: {jump, sprint, crouch}
 function moveActor(a, wish, flags, dt) {
@@ -95,7 +95,7 @@ function moveActor(a, wish, flags, dt) {
   } else if (a.slide) { a.vel.x *= Math.exp(-dt * 1.1); a.vel.z *= Math.exp(-dt * 1.1); }
   if (a.knockT > 0) a.knockT -= dt;
   // vertical
-  if (swimming) { a.state = a.state === 'ground' ? 'ground' : a.state; a.swim = true; const target = WORLD.water - 1.35; a.vel.y += (target - a.pos.y) * 6 * dt - a.vel.y * 3 * dt; if (flags.jump) a.vel.y = 3; }
+  if (swimming) { a.state = a.state === 'ground' ? 'ground' : a.state; a.swim = true; const target = (a.wl ?? WORLD.water) - 1.35; a.vel.y += (target - a.pos.y) * 6 * dt - a.vel.y * 3 * dt; if (flags.jump) a.vel.y = 3; }
   else { a.swim = false; a.vel.y -= M.gravity * dt; if (flags.jump && a.onGround && a.state === 'ground' && !a.crouch) { a.vel.y = M.jump; a.onGround = false; } }
   if (a.vel.y < a.fallVy) a.fallVy = a.vel.y;
   const ox = a.pos.x, oz = a.pos.z;
@@ -114,7 +114,7 @@ function moveActor(a, wish, flags, dt) {
   } else if (a.pos.y > g + 0.25) a.onGround = false;
   if (a.pos.y < g - 0.5) { a.pos.y = g; } // never fall through the world
   // world bounds
-  const r = Math.hypot(a.pos.x, a.pos.z); if (r > 640) { a.pos.x *= 640 / r; a.pos.z *= 640 / r; }
+  const r = Math.hypot(a.pos.x, a.pos.z), RB = WORLD.half - 50; if (r > RB) { a.pos.x *= RB / r; a.pos.z *= RB / r; }
   a.stats.distance += Math.hypot(a.pos.x - ox, a.pos.z - oz) * (a.state === 'ground' ? 1 : 0);
 }
 
@@ -201,6 +201,7 @@ function cycleSlot(a, dir) {
 // Model sync
 // ---------------------------------------------------------------------------
 function syncModel(a, dt) {
+  if (a.state === 'plane') { syncBusRider(a, dt); return; }
   const m = a.model; m.visible = a.state !== 'plane' && (a.alive || MATCH.time - a.deathT < 2.5) && !(a.invisT > 0 && a !== PLAYER);
   if (a.invisT > 0) a.invisT -= dt;
   if (!m.visible) { if (a.gliderMesh) a.gliderMesh.visible = false; return; }
@@ -221,7 +222,8 @@ function syncModel(a, dt) {
   if (a.state === 'glide') a.glideT = Math.min(1, (a.glideT || 0) + dt / 0.45); else a.glideT = 0;
   const fy = a.visYaw + Math.PI, fx2 = Math.sin(fy), fz2 = Math.cos(fy), fwd = sp > 0.3 ? (a.vel.x * fx2 + a.vel.z * fz2) / sp : 1, side = sp > 0.3 ? (a.vel.x * fz2 - a.vel.z * fx2) / sp : 0;
   setCharLOD(a.rig, a === PLAYER || cd2 < 11 * 11 ? 0 : cd2 < 38 * 38 ? 1 : 2);
-  animateRig(a.rig, { fwd, side, hurt: a.lastHit && MATCH ? 0.35 - (MATCH.time - a.lastHit.t) : 0, interact: a.interactT > 0, speed: sp, state: st, crouch: a.crouch && a.state === 'ground', slide: a.slide, aim: aim === null && (a.mode === 'tool') ? null : aim, pitch: a.pitch, kick: a.kick, swing: a.swinging > 0 ? 1 - a.swinging / 0.25 : 0, building: a.mode === 'build', vy: a.vel.y, turn: a.turnRate, glideT: a.glideT }, dt);
+  if (a.castT > 0) a.castT -= dt;
+  animateRig(a.rig, { castT: a.castT, castKind: a.castKind, fwd, side, hurt: a.lastHit && MATCH ? 0.35 - (MATCH.time - a.lastHit.t) : 0, interact: a.interactT > 0, speed: sp, state: st, crouch: a.crouch && a.state === 'ground', slide: a.slide, aim: aim === null && (a.mode === 'tool') ? null : aim, pitch: a.pitch, kick: a.kick, swing: a.swinging > 0 ? 1 - a.swinging / 0.25 : 0, building: a.mode === 'build', vy: a.vel.y, turn: a.turnRate, glideT: a.glideT }, dt);
   actorFX(a, st, sp, cd2, dt);
   refreshHeldModel(a); a.rig.weapon.visible = !a.emote && a.state === 'ground';
   // glider
@@ -236,7 +238,7 @@ function syncModel(a, dt) {
 }
 
 // Footstep dust on dry ground, landing puffs, water splashes and wakes
-function dustColor(x, z) { const h = GROUND.habitat(x, z); return h === 1 ? 0xe8d6a8 : h === 4 ? (inZone(ZONES.snow, x, z) > 0.4 ? 0xffffff : inZone(ZONES.sand, x, z) > 0.4 ? 0xe2b880 : 0xb8b0a4) : h === 3 ? 0xc8c0b0 : h === 2 ? 0x9ac46a : 0; }
+function dustColor(x, z) { const h = GROUND.habitat(x, z), b = biomeAt(x, z); return h === 7 ? 0xd8803a : h === 1 ? 0xe8d6a8 : h === 4 ? (b === 'snow' ? 0xffffff : b === 'desert' ? 0xe2b880 : b === 'volcanic' ? 0x3a3432 : 0xb8b0a4) : h === 3 ? 0xc8c0b0 : h === 2 ? 0x9ac46a : 0; }
 function actorFX(a, st, sp, cd2, dt) {
   if (cd2 > 45 * 45) return; const q = GFXQ.q.particles; const A = a.rig.anim;
   if ((st === 'run' || st === 'sprint') && sp > 3) {
@@ -247,8 +249,8 @@ function actorFX(a, st, sp, cd2, dt) {
     }
   }
   if (a.landFx) { const v = a.landFx; a.landFx = 0; const c = dustColor(a.pos.x, a.pos.z) || 0xd8d0c0; for (let i = 0; i < Math.round(14 * q); i++) { const ang = i / 14 * 6.28; FX.emit(a.pos.x, a.pos.y + 0.1, a.pos.z, { col: c, vx: Math.cos(ang) * v * 0.35, vz: Math.sin(ang) * v * 0.35, vy: 0.6, speed: 0.4, life: 0.7, size: 0.45, grow: 1.2, solid: true, drag: 4 }); } }
-  if (a.swim !== a.wasSwim) { if (a.swim) { FX.burst(a.pos.x, WORLD.water + 0.2, a.pos.z, Math.round(24 * q), { col: 0xe8fbff, speed: 3, vy: 5, life: 0.8, size: 0.35, grav: 14, solid: true }); AUDIO.noise('sfx', { dur: 0.4, vol: 0.3, f: 1200, fEnd: 300, pos: a === PLAYER ? null : a.pos }); } a.wasSwim = a.swim; }
-  if (a.swim && sp > 1 && Math.random() < 0.5 * q) FX.emit(a.pos.x - a.vel.x * 0.1, WORLD.water + 0.08, a.pos.z - a.vel.z * 0.1, { col: 0xf4feff, speed: 0.4, vy: 0.2, life: 1.1, size: 0.5, grow: 0.8, solid: true, flat: true });
+  if (a.swim !== a.wasSwim) { if (a.swim) { FX.burst(a.pos.x, (a.wl ?? WORLD.water) + 0.2, a.pos.z, Math.round(24 * q), { col: 0xe8fbff, speed: 3, vy: 5, life: 0.8, size: 0.35, grav: 14, solid: true }); AUDIO.noise('sfx', { dur: 0.4, vol: 0.3, f: 1200, fEnd: 300, pos: a === PLAYER ? null : a.pos }); } a.wasSwim = a.swim; }
+  if (a.swim && sp > 1 && Math.random() < 0.5 * q) FX.emit(a.pos.x - a.vel.x * 0.1, (a.wl ?? WORLD.water) + 0.08, a.pos.z - a.vel.z * 0.1, { col: 0xf4feff, speed: 0.4, vy: 0.2, life: 1.1, size: 0.5, grow: 0.8, solid: true, flat: true });
   if (a.vehicle && Math.abs(a.vehicle.speed) > 8 && Math.random() < 0.6 * q) { const v = a.vehicle, c = v.T.boat ? 0xf4feff : dustColor(v.pos.x, v.pos.z); if (c) FX.emit(v.pos.x + Math.sin(v.yaw) * v.T.size[2] * 0.5, (v.T.boat ? WORLD.water : v.pos.y) + 0.2, v.pos.z + Math.cos(v.yaw) * v.T.size[2] * 0.5, { col: c, speed: 0.8, vy: 1.2, life: 0.8, size: 0.7, grow: 1.5, solid: true, drag: 2 }); }
 }
 
@@ -259,11 +261,13 @@ const CAM = { shake: 0, recoilP: 0, recoilY: 0, dist: 3.6, fov: 75, specTarget: 
 function addShake(n) { if (SET.data.acc.shake) CAM.shake = Math.min(1, CAM.shake + n); }
 function addRecoil(w) { const k = { ar: 0.012, smg: 0.008, shotgun: 0.05, sniper: 0.06, pistol: 0.018, special: 0.03 }[w.cat] || 0.01; PLAYER.pitch += k * (PLAYER.ads ? 0.6 : 1); PLAYER.yaw += rand(-k, k) * 0.4; }
 const _cp = new THREE.Vector3(), _cd = new THREE.Vector3();
-function updateCamera(dt) {
+function updateCamera(dt) { updateCameraInner(dt); if (!window.__CAMO) cameraBlendApply(dt); }
+function updateCameraInner(dt) {
   if (window.__CAMO) { camera.position.copy(window.__CAMO.p); camera.lookAt(window.__CAMO.l); return; } // fixed shot for screenshots/tests
   const g = SET.data.game; let a = PLAYER;
   if ((!a || !a.alive) && CAM.specTarget && CAM.specTarget.alive) a = CAM.specTarget;
   if (!a) return;
+  if (a.state === 'plane' && VANGUARD.visible) { skybusCamera(a, dt); return; }
   if (a.state === 'plane') { // view from the Vanguard
     const v = MATCH.plane; CAM.orbit += dt * 0.08;
     _cp.set(v.pos.x + Math.sin(a.yaw) * 26, v.pos.y + 8 - a.pitch * 10, v.pos.z + Math.cos(a.yaw) * 26);

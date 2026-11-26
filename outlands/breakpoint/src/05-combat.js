@@ -182,6 +182,7 @@ const PROJ_LOOK = {
   water: { col: 0x3ab0ff, size: 0.5, trail: 0x6ad0ff, glow: 0x2fa8ff },
   wraith: { col: 0x8a3dff, size: 0.45, trail: 0x5a1a9a, glow: 0xb07aff },
   frost: { col: 0xdff6ff, size: 0.42, trail: 0xffffff, glow: 0x9ff3ff, crystal: true },
+  spark: { col: 0xf2f6ff, size: 0.3, trail: 0x9fb8ff, glow: 0xb08aff, streak: true },
   blast_fire: { col: 0xffa030, size: 0.9, trail: 0xff4a10, glow: 0xff6a1a },
   blast_air: { col: 0xffffff, size: 0.5, trail: 0xbff6ff, glow: 0xbff6ff },
   blast_aurora: { col: 0xbff4ff, size: 0.55, trail: 0xffffff, glow: 0x9ff3ff, crystal: true },
@@ -192,6 +193,7 @@ function projMesh(kind, size) {
   let g;
   if (L.rock) g = geo('pRock', () => new THREE.DodecahedronGeometry(1, 0));
   else if (L.crystal) g = geo('pCrystal', () => { const q = new THREE.OctahedronGeometry(1, 0); q.scale(0.6, 0.6, 1.6); return q; });
+  else if (L.streak) g = geo('pStreak', () => { const q = new THREE.CylinderGeometry(0.25, 0.25, 6, 6); q.rotateX(Math.PI / 2); return q; });
   else if (L.crescent) g = geo('pCres', () => { const q = new THREE.TorusGeometry(1, 0.18, 6, 16, Math.PI); q.rotateX(Math.PI / 2); return q; });
   else g = geo('pSph', () => new THREE.SphereGeometry(1, 12, 10));
   const m = new THREE.Mesh(g, L.rock ? getMat(L.col, { flat: true, emissive: L.glow, ei: 0.25 }) : new THREE.MeshBasicMaterial({ color: L.col }));
@@ -217,6 +219,7 @@ function updateProjectiles(dt) {
       const hp = _v2.copy(p.prev).addScaledVector(seg, ah.t);
       if (p.root) ah.a.rootT = Math.max(ah.a.rootT || 0, p.root);
       damageActor(ah.a, p.dmg * (ah.head && p.headMult ? p.headMult : 1), p.owner, { head: ah.head, weapon: p.name, elem: p.elem, kind: 'proj', slow: p.slow, burn: p.burn, knock: p.knock ? _v3.copy(seg).multiplyScalar(p.knock) : null, from: p.prev });
+      sparkChain(p, ah.a);
       if (p.pierce) p.hitSet.add(ah.a); else { p.pos.copy(hp); done = true; }
       if (p.aoe && !p.pierce) explode(hp, p.aoe, p.dmg * 0.5, p.owner, { struct: p.struct, knock: p.knock, elem: p.elem, slow: p.slow, burn: p.burn, col: L.glow, skip: ah.a, name: p.name });
     } else if (wh) {
@@ -264,6 +267,7 @@ function damageActor(t, amount, src, info = {}) {
   if (!t.alive || amount <= 0 || t.invuln > 0) return 0;
   if (src && src !== t && src.team === t.team && t.team != null) return 0;
   if (MATCH && MATCH.phase !== 'live' && !MATCH.training) return 0;
+  amount = elementalDefense(t, amount, src, info); if (amount <= 0) return 0;
   amount = Math.round(amount);
   let dealt = 0;
   if (t.state === 'downed') { t.downHp -= amount; dealt = amount; if (t.downHp <= 0) eliminate(t, src, info); }
@@ -333,7 +337,7 @@ function damageRef(ref, dmg, src, harvest, at) {
     if (!ref.building && ref.mat !== 'glass') { const m = ref.mat === 'ice' ? 'stone' : ref.mat; src.mats[m] = Math.min(999, src.mats[m] + per); src.stats.mats += per; if (src === PLAYER) toastMat(m, per); }
     AUDIO.harvest(ref.mat, pos);
   }
-  if (pos) FX.burst(pos.x, pos.y, pos.z, 5, { col: MAT_COLORS[ref.mat] || 0xaaaaaa, speed: 3, life: 0.5, size: 0.3, solid: true, grav: 10 });
+  if (pos) { if (ref.building && ref.mat === 'metal') FX.burst(pos.x, pos.y, pos.z, 7, { col: pick([0xffe08a, 0xffffff]), speed: 6, life: 0.25, size: 0.1, grav: 12 }); else if (ref.building && ref.mat === 'stone') { FX.burst(pos.x, pos.y, pos.z, 5, { col: 0xb04a32, speed: 3, life: 0.6, size: 0.3, solid: true, grav: 12 }); FX.burst(pos.x, pos.y, pos.z, 3, { col: 0xd8ccb8, speed: 1, life: 0.8, size: 0.6, grow: 1.4, drag: 3 }); } else FX.burst(pos.x, pos.y, pos.z, 5, { col: ref.building && ref.mat === 'wood' ? 0xb07a40 : MAT_COLORS[ref.mat] || 0xaaaaaa, speed: 3, life: 0.5, size: ref.building ? 0.22 : 0.3, solid: true, grav: 10 }); }
   if (ref.prop) { if (ref.hp <= 0) destroyProp(ref, src); else wobbleProp(ref); return; }
   if (ref.mesh && !ref.door) { const r = ref.hp / ref.maxHp; const base = ref.hex ?? MAT_COLORS[ref.mat]; ref.mesh.material = surfaceMat(new THREE.Color(base).multiplyScalar(r > 0.6 ? 1 : r > 0.3 ? 0.8 : 0.62).getHex(), ref.surf || SURF_OF[ref.mat] || 'plain'); if (ref.building) { ref.hitT = 0.15; } }
   if (ref.hp <= 0) destroyPiece(ref, src);

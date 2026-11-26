@@ -15,7 +15,7 @@ function frame() {
     }
     if (!MATCH.paused || MATCH.phase === 'ended') { FX.updateParticles(dt); FX.updateTracers(dt); FX.updateDebris(dt); updateRings(dt); }
     updateCamera(dt); updateDamageNumbers(dt); updateHUD(dt);
-    ART.uCam.value.copy(camera.position); updateSkyArt(dt, camera.position); GROUND.update(camera.position); updatePropWobble(dt); if (!MATCH.paused) GFXQ.watch(dt);
+    ART.uCam.value.copy(camera.position); updateSkyArt(dt, camera.position); GROUND.update(camera.position); updatePropWobble(dt); updateTerrain(); updateWeather(MATCH.paused ? 0 : dt); updateGrassPush(); updateAuras(MATCH.paused ? 0 : dt); updateWaterBodies(dt); if (!MATCH.paused) GFXQ.watch(dt);
     sun.position.copy(camera.position).addScaledVector(SUN_DIR, 200); sun.target.position.copy(camera.position); sky.position.copy(camera.position);
     renderer.render(scene, camera);
   } else renderLobby(dt);

@@ -2,7 +2,14 @@
 // 06 — Player construction (grid snapping, validation, support graph and
 // structural collapse) and the loot / inventory / pickup systems.
 // ============================================================================
-const GS = CONFIG.build.grid;
+const GS = CONFIG.build.grid, _gp = new THREE.Vector3();
+// construction: wood springs up plank by plank, brick rises course by course from the ground, metal panels unfold sideways in a shower of sparks
+function growPose(p, f) {
+  const m = p.mesh; if (f >= 1) { m.scale.setScalar(1); m.position.y = p.baseY; return; }
+  if (p.mat === 'stone') { const e = 1 - Math.pow(1 - f, 2), sy = Math.max(0.04, Math.floor(e * 8 + 1) / 8 * 0.98 + e * 0.02); m.scale.set(1, sy, 1); m.position.y = p.baseY - (1 - sy) * p.hgt / 2; if (Math.random() < 0.25) FX.emit(m.position.x + rand(-1.5, 1.5), p.baseY - p.hgt / 2 + 0.2, m.position.z + rand(-1.5, 1.5), { col: 0xc8b8a0, speed: 1, vy: 0.6, life: 0.6, size: 0.5, grow: 1, solid: true, drag: 3 }); }
+  else if (p.mat === 'metal') { const e = 1 - Math.pow(1 - f, 3) + Math.sin(f * Math.PI) * 0.05, w = 0.06 + e * 0.94; m.scale.set(p.type === 'wall' && p.dir === 0 ? 1 : w, 1, p.type === 'wall' && p.dir === 1 ? 1 : w); m.position.y = p.baseY; if (Math.random() < 0.5) FX.emit(m.position.x + rand(-GS / 2, GS / 2) * w, m.position.y + rand(-GS / 2, GS / 2) * (p.type === 'floor' ? 0 : 1), m.position.z + rand(-GS / 2, GS / 2) * w, { col: pick([0xffe08a, 0xffb040, 0xffffff]), speed: 4, vy: 2, life: 0.35, size: 0.12, grav: 14 }); }
+  else { const e = 1 - Math.pow(1 - f, 3) + Math.sin(f * Math.PI) * 0.07; m.scale.setScalar(0.3 + e * 0.7); m.position.y = p.baseY; }
+}
 const _EDGE = new Map(); function edgeMat(hex) { let m = _EDGE.get(hex); if (!m) _EDGE.set(hex, m = new THREE.LineBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(0.42), transparent: true, opacity: 0.85 })); return m; }
 const BUILD = {
   byKey: new Map(), nodes: new Map(), ghost: null, ghostMats: null, list: [],
@@ -50,27 +57,27 @@ const BUILD = {
   edges(type, dir) { return geo('bedge' + type + dir, () => new THREE.EdgesGeometry(this.mesh(type, 'wood', dir), 30)); },
   mesh(type, mat, dir) {
     let g;
-    if (type === 'wall') g = geo('bw' + dir, () => dir === 0 ? new THREE.BoxGeometry(0.3, GS, GS) : new THREE.BoxGeometry(GS, GS, 0.3));
-    else if (type === 'floor') g = geo('bf', () => new THREE.BoxGeometry(GS, 0.3, GS));
-    else if (type === 'roof') g = geo('bc', () => { const q = new THREE.ConeGeometry(GS * 0.72, 1.8, 4); q.rotateY(Math.PI / 4); return q; });
+    if (type === 'wall') g = geo('bw' + dir, () => dir === 0 ? new THREE.BoxGeometry(0.34, GS, GS) : new THREE.BoxGeometry(GS, GS, 0.34));
+    else if (type === 'floor') g = geo('bf', () => new THREE.BoxGeometry(GS, 0.34, GS));
+    else if (type === 'roof') g = geo('bc', () => { const q = new THREE.ConeGeometry(GS * 0.72, GS * 0.42, 4); q.rotateY(Math.PI / 4); return q; });
     else g = geo('br' + dir, () => { const L = GS * Math.SQRT2; const q = dir < 2 ? new THREE.BoxGeometry(L, 0.3, GS) : new THREE.BoxGeometry(GS, 0.3, L); if (dir === 0) q.rotateZ(Math.PI / 4); if (dir === 1) q.rotateZ(-Math.PI / 4); if (dir === 2) q.rotateX(-Math.PI / 4); if (dir === 3) q.rotateX(Math.PI / 4); return q; });
     return g;
   },
   placeSpec(s, owner, mat, o = {}) {
     if (this.byKey.has(s.key)) return null;
-    const hex = o.hex ?? (mat === 'ice' ? 0xbfefff : MAT_COLORS[mat]);
-    const surf = SURF_OF[mat] || 'plain', m = new THREE.Mesh(this.mesh(s.type, mat, s.dir), surfaceMat(hex, surf));
+    const hex = o.hex ?? (mat === 'ice' ? 0xbfefff : mat === 'stone' ? 0xb8674c : MAT_COLORS[mat]);
+    const surf = mat === 'stone' ? 'brick' : SURF_OF[mat] || 'plain', m = new THREE.Mesh(this.mesh(s.type, mat, s.dir), surfaceMat(hex, surf));
     // framed edges: every piece gets a darker structural rim so walls, floors and ramps read clearly
     const frame = new THREE.LineSegments(this.edges(s.type, s.dir), edgeMat(hex)); m.add(frame);
-    const [x0, y0, z0, x1, y1, z1] = s.box; m.position.set((x0 + x1) / 2, s.type === 'roof' ? s.gy * GS + 0.9 : (y0 + y1) / 2, (z0 + z1) / 2); m.castShadow = m.receiveShadow = true;
+    const [x0, y0, z0, x1, y1, z1] = s.box; m.position.set((x0 + x1) / 2, s.type === 'roof' ? s.gy * GS + GS * 0.21 : (y0 + y1) / 2, (z0 + z1) / 2); m.castShadow = m.receiveShadow = true;
     WORLD.dynRoot.add(m);
     const max = o.hp || CONFIG.build.hp[mat] || 300, bt = o.instant ? 0 : CONFIG.build.buildTime[mat] || 0.5;
     const p = Object.assign({ id: PIECE_ID++, building: true, alive: true, mat, hex, surf, owner, mesh: m, maxHp: max, hp: o.instant ? max : max * 0.15, growT: bt, growMax: bt, life: o.life || 0, noSupport: !!o.noSupport }, s);
     p.collider = s.type === 'ramp' ? addCollider({ kind: 'ramp', x0, y0, z0, x1, y1, z1, dir: s.dir, ref: p, mat }) : boxCollider(x0, y0, z0, x1, y1, z1, p, { mat });
-    if (bt > 0) m.scale.setScalar(0.3);
+    p.baseY = m.position.y; p.hgt = s.type === 'wall' || s.type === 'ramp' ? GS : 0.4; if (bt > 0) growPose(p, 0);
     this.byKey.set(s.key, p); WORLD.pieces.set(p.id, p); this.list.push(p);
     for (const n of s.nodes) { const k = this.nodeKey(n); let set = this.nodes.get(k); if (!set) this.nodes.set(k, set = new Set()); set.add(p); }
-    AUDIO.build(m.position); if (owner) owner.stats.built++;
+    AUDIO.build(m.position, mat); if (owner) owner.stats.built++;
     if (!o.instant || o.life) { const c = mat === 'ice' ? 0xdff6ff : MAT_COLORS[mat]; FX.burst(m.position.x, m.position.y, m.position.z, 8, { col: c, speed: 2.2, life: 0.5, size: 0.3, solid: true, grav: 6 }); FX.burst(m.position.x, y0 + 0.2, m.position.z, 6, { col: 0xe8e0d0, speed: 1.5, vy: 0.5, life: 0.7, size: 0.6, grow: 1, solid: true, drag: 3 }); }
     return p;
   },
@@ -124,7 +131,7 @@ const BUILD = {
   },
   update(dt) {
     for (const p of this.list) {
-      if (p.growT > 0) { p.growT -= dt; const f = 1 - Math.max(0, p.growT) / p.growMax, e = f >= 1 ? 1 : 1 - Math.pow(1 - f, 3) + Math.sin(f * Math.PI) * 0.06; p.mesh.scale.setScalar(0.3 + e * 0.7); if (p.growT <= 0) p.mesh.scale.setScalar(1); if (p.hp > 0) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.85 * dt / p.growMax); }
+      if (p.growT > 0) { p.growT -= dt; const f = 1 - Math.max(0, p.growT) / p.growMax; growPose(p, f); if (p.hp > 0) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.85 * dt / p.growMax); }
       if (p.hitT > 0) { p.hitT -= dt; const k = 1 + Math.sin(p.hitT * 60) * 0.015 * (p.hitT / 0.15); p.mesh.scale.set(k, k, k); if (p.hitT <= 0) p.mesh.scale.setScalar(1); }
       if (p.life > 0) { p.life -= dt; if (p.life <= 0) destroyPiece(p, null); }
     }
@@ -135,7 +142,7 @@ const BUILD = {
     const s = this.targetFor(a, type, rot), ok = this.canPlace(a, s, mat);
     this.ghost.geometry = this.mesh(type, mat, s.dir); this.ghostLine.geometry = this.edges(type, s.dir); const [x0, y0, z0, x1, y1, z1] = s.box;
     this.ghost.material.opacity = 0.22 + Math.sin(ART.uTime.value * 6) * 0.06;
-    this.ghost.position.set((x0 + x1) / 2, type === 'roof' ? s.gy * GS + 0.9 : (y0 + y1) / 2, (z0 + z1) / 2);
+    _gp.set((x0 + x1) / 2, type === 'roof' ? s.gy * GS + GS * 0.21 : (y0 + y1) / 2, (z0 + z1) / 2); if (this.ghostKey !== type + s.dir || this.ghost.position.distanceTo(_gp) > GS * 2.5) this.ghost.position.copy(_gp); else this.ghost.position.lerp(_gp, 0.55); this.ghostKey = type + s.dir; // glides between grid cells
     this.ghost.material.color.set(ok === 'ok' ? 0x4fb8ff : 0xff4d5e); this.ghostLine.material.color.set(ok === 'ok' ? 0xffffff : 0xff8a95); this.ghost.visible = SET.data.game.buildPreview; return ok;
   },
   hideGhost() { if (this.ghost) this.ghost.visible = false; },

@@ -1,3 +1,4 @@
+const ZONE_R0 = 1100; // the first storm circle covers the whole expanded map
 // ============================================================================
 // 11-match — match lifecycle: setup, the Vanguard transport aircraft,
 // skydiving & gliders, the storm, supply drops, the player controller,
@@ -10,24 +11,7 @@ STORM_MESH.visible = false; scene.add(STORM_MESH);
 const NEXT_RING = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 700, 72, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false, fog: false }));
 NEXT_RING.visible = false; scene.add(NEXT_RING);
 // The Vanguard — an original transport aircraft with a rear cargo ramp
-function buildVanguard() {
-  const g = new THREE.Group(), body = 0xe9eef3, acc = 0xffb020, blue = 0x2f86ff;
-  const fus = part(new THREE.CylinderGeometry(3.2, 3.2, 26, 16), body, { metal: 0.4, rough: 0.5 }); fus.rotation.x = Math.PI / 2; g.add(fus);
-  const nose = part(new THREE.SphereGeometry(3.2, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), body); nose.rotation.x = Math.PI / 2; nose.position.z = -13; g.add(nose);
-  const cockpit = part(new THREE.BoxGeometry(3.4, 1.2, 2.2), 0x1a3a5a, { metal: 0.5, rough: 0.1 }); cockpit.position.set(0, 1.8, -13.5); g.add(cockpit);
-  for (const s of [-1, 1]) { for (let i = 0; i < 7; i++) { const w = part(geo('vwin', () => new THREE.BoxGeometry(0.1, 0.55, 0.8)), 0x1a3a5a, { metal: 0.5, rough: 0.1 }); w.position.set(s * 3.17, 1.2, -8 + i * 2.4); g.add(w); } const band = part(geo('vband', () => new THREE.BoxGeometry(0.08, 0.35, 24)), blue); band.position.set(s * 3.18, 0.3, 0); g.add(band); }
-  const wing = part(new THREE.BoxGeometry(38, 0.6, 6), 0xd8dfe6); wing.position.set(0, 2.6, -2); g.add(wing);
-  for (const s of [-1, 1]) { const tip = part(geo('wtip', () => new THREE.BoxGeometry(2, 0.62, 6.02)), acc); tip.position.set(s * 18, 2.6, -2); g.add(tip); }
-  for (const s of [-1, 1]) { const eng = part(new THREE.CylinderGeometry(1.1, 1.3, 4.5, 12), 0x3a424a, { metal: 0.6 }); eng.rotation.x = Math.PI / 2; eng.position.set(s * 9, 1.3, -3.2); g.add(eng); const prop = part(new THREE.BoxGeometry(5, 0.3, 0.2), 0x222222); prop.position.set(s * 9, 1.3, -5.6); g.add(prop); g.userData['prop' + s] = prop; }
-  const tail = part(new THREE.BoxGeometry(0.5, 7, 4), blue); tail.position.set(0, 5, 11); g.add(tail);
-  const stab = part(new THREE.BoxGeometry(14, 0.4, 3), body); stab.position.set(0, 7.5, 11.5); g.add(stab);
-  const stripe = part(new THREE.BoxGeometry(6.5, 0.4, 20), acc, { emissive: acc, ei: 0.3 }); stripe.position.set(0, 3.1, 0); g.add(stripe);
-  const rampPivot = new THREE.Group(); rampPivot.position.set(0, -2.4, 13); g.add(rampPivot);
-  const ramp = part(new THREE.BoxGeometry(5, 0.3, 5), 0x3a424a); ramp.position.set(0, 0, 2.5); rampPivot.add(ramp); g.userData.ramp = rampPivot;
-  const lightL = part(geo('navL', () => new THREE.SphereGeometry(0.3, 6, 4)), 0xff3a3a, { emissive: 0xff3a3a, ei: 2 }); lightL.position.set(-19, 2.6, -2); g.add(lightL);
-  const lightR = part(geo('navL', () => new THREE.SphereGeometry(0.3, 6, 4)), 0x3aff6a, { emissive: 0x3aff6a, ei: 2 }); lightR.position.set(19, 2.6, -2); g.add(lightR);
-  g.visible = false; scene.add(g); return g;
-}
+function buildVanguard() { return buildSkybus(); } // the Vanguard Skybus (11b-skybus)
 const VANGUARD = buildVanguard();
 
 function makeTeams(total, size) { const teams = []; for (let i = 0; i < total; i++) teams.push(Math.floor(i / size)); return teams; }
@@ -49,8 +33,8 @@ function startMatch(modeId, opt = {}) {
   // vehicles
   const landTypes = ['sedan', 'sports', 'truck', 'armored', 'moto', 'dirtbike', 'atv', 'hover'];
   WORLD.vehicleSpots.forEach(([x, z], i) => spawnVehicle(landTypes[i % landTypes.length], x, z));
-  for (const [x, z] of [[-330, 190], [-445, 110], [455, 50], [375, 290], ...WORLD.boatSpots]) if (H(x, z) < WORLD.water - 1) spawnVehicle(Math.random() < 0.5 ? 'speedboat' : 'motorboat', x, z);
-  spawnWildlife(); spawnNPCs(ev);
+  for (const [x, z] of [[-330, 190], [-445, 110], [455, 50], [375, 290], [620, 120], [-620, 300], [300, -640], [-200, 640], ...WORLD.boatSpots]) if (H(x, z) < waterAt(x, z) - 1) spawnVehicle(Math.random() < 0.5 ? 'speedboat' : 'motorboat', x, z);
+  spawnWildlife(); spawnBirdFlocks(); spawnNPCs(ev); weatherInit();
   // the human player
   PLAYER = createActor({ name: SAVE.data.name, team: 0, skinId: SAVE.data.equipped.skin });
   cosmeticFor(PLAYER, SAVE.data.equipped); scene.remove(PLAYER.model); PLAYER.rig = buildCharacter(outfitFor(PLAYER.skinId)); PLAYER.model = PLAYER.rig.root; scene.add(PLAYER.model); if (PLAYER.back) setBack(PLAYER.rig, COSMETICS[PLAYER.back]);
@@ -68,15 +52,15 @@ function startMatch(modeId, opt = {}) {
   for (const id of ids) placeArtifact(id, pick(WORLD.shrines[id]).clone(), true);
   if (ev === 'halloween' || ev === 'christmas') MATCH.boss = spawnBoss(ev);
   // the Vanguard's flight path
-  const ang = rand(0, Math.PI * 2), off = rand(-160, 160), dir = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)), side = new THREE.Vector3(-dir.z, 0, dir.x);
-  const start = side.clone().multiplyScalar(off).addScaledVector(dir, -620), end = side.clone().multiplyScalar(off).addScaledVector(dir, 620);
-  MATCH.plane = { start: start.setY(190), end: end.setY(190), pos: start.clone(), t: 0, dur: 32, doorsAt: 0.07, dropBy: 0.93, dir };
+  const ang = rand(0, Math.PI * 2), off = rand(-380, 380), dir = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)), side = new THREE.Vector3(-dir.z, 0, dir.x);
+  const start = side.clone().multiplyScalar(off).addScaledVector(dir, -1250), end = side.clone().multiplyScalar(off).addScaledVector(dir, 1250);
+  MATCH.plane = { start: start.setY(265), end: end.setY(265), pos: start.clone(), t: 0, dur: 68, doorsAt: 0.1, dropBy: 0.93, dir };
   VANGUARD.visible = true; VANGUARD.position.copy(start); VANGUARD.lookAt(end); VANGUARD.rotateY(Math.PI);
-  MATCH.zone = { cur: { x: 0, z: 0, r: 600 }, from: null, next: null, phase: -1, timer: 0, state: 'idle', acc: new Map() };
+  MATCH.zone = { cur: { x: 0, z: 0, r: ZONE_R0 }, from: null, next: null, phase: -1, timer: 0, state: 'idle', acc: new Map() };
   AUDIO.loop('plane', 'vehicles', 55, 0.3, 'sawtooth'); AUDIO.setLoop('plane', 0.12);
   PLAYER.yaw = Math.atan2(-dir.x, -dir.z) + Math.PI;
   enterHUD();
-  announce('BOARDING THE VANGUARD', `${mode.name} · ${mode.sub} — offline match: you + ${total - 1} bots`, 4);
+  skybusStart(); announce('BOARDING THE SKYBUS', `${mode.name} · ${mode.sub} — offline match: you + ${total - 1} bots`, 4);
 }
 function startTraining() {
   const s = WORLD.trainingSpot;
@@ -104,25 +88,25 @@ function teamAliveCount(team, except) { return ACTORS.filter(a => a.alive && a.t
 // ---------------------------------------------------------------------------
 function jumpFromPlane(a) {
   if (a.state !== 'plane') return; const v = MATCH.plane;
-  a.state = 'fall'; a.pos.copy(v.pos).add(new THREE.Vector3(rand(-2, 2), -4, rand(-2, 2))).addScaledVector(v.dir, -14); a.vel.copy(v.dir).multiplyScalar(12);
-  if (a === PLAYER) { AUDIO.noise('sfx', { dur: 0.6, vol: 0.3, f: 800, fEnd: 200 }); a.pitch = -0.6; }
+  a.state = 'fall'; a.busExit = null; SKYBUS.riders.delete(a); const U = VANGUARD.userData; VANGUARD.updateMatrixWorld(true); a.pos.copy(U.outPos).add(new THREE.Vector3(rand(-0.4, 0.4), 0, 0)); U.bus.localToWorld(a.pos); a.vel.copy(v.dir).multiplyScalar(14); a.vel.y = 3;
+  if (a === PLAYER) { cameraBlendStart(1.1); camera.near = 0.1; camera.updateProjectionMatrix(); AUDIO.noise('sfx', { dur: 0.9, vol: 0.35, f: 1400, fEnd: 200 }); a.pitch = -0.75; a.yaw = Math.atan2(-v.dir.x, -v.dir.z); }
 }
 function skydive(a, wish, dt, deploy) {
   const g = groundAt(a.pos.x, a.pos.z, a.pos.y), h = a.pos.y - g;
   if (a.state === 'fall') { if (h < 70 || (deploy && h > 15 && h < 160)) { a.state = 'glide'; if (a === PLAYER) AUDIO.noise('sfx', { dur: 0.4, vol: 0.25, f: 1200 }); } a.vel.y = lerp(a.vel.y, -40, dt * 2); const s = 22; a.vel.x = lerp(a.vel.x, wish.x * s, dt * 2); a.vel.z = lerp(a.vel.z, wish.z * s, dt * 2); }
-  else { a.vel.y = lerp(a.vel.y, -9, dt * 4); const s = 19; a.vel.x = lerp(a.vel.x, wish.x * s, dt * 3); a.vel.z = lerp(a.vel.z, wish.z * s, dt * 3); }
-  a.pos.addScaledVector(a.vel, dt);
-  const r = Math.hypot(a.pos.x, a.pos.z); if (r > 600) { a.pos.x *= 600 / r; a.pos.z *= 600 / r; }
+  else { a.vel.y = lerp(a.vel.y, -9, dt * 4); const s = a.element && a.element.id === 'air' ? 26 : 19; /* Air: the best glider */ a.vel.x = lerp(a.vel.x, wish.x * s, dt * 3); a.vel.z = lerp(a.vel.z, wish.z * s, dt * 3); }
+  a.pos.addScaledVector(a.vel, dt); skydiveFx(a, dt);
+  const r = Math.hypot(a.pos.x, a.pos.z), RB = WORLD.half - 60; if (r > RB) { a.pos.x *= RB / r; a.pos.z *= RB / r; }
   const g2 = groundAt(a.pos.x, a.pos.z, a.pos.y + 1);
   if (a.pos.y <= g2) { a.pos.y = g2; a.state = 'ground'; a.landedAt = MATCH.time; a.landFx = 7; if (a === PLAYER) CAM.dip = 0.25; a.vel.set(0, 0, 0); a.onGround = true; a.fallVy = 0; if (a === PLAYER) { AUDIO.noise('sfx', { dur: 0.2, vol: 0.3, f: 300 }); a.pitch = 0; } }
 }
 function updatePlane(dt) {
   const v = MATCH.plane; if (!v || !VANGUARD.visible) return;
   v.t = Math.min(1.08, v.t + dt / v.dur); v.pos.lerpVectors(v.start, v.end, v.t);
-  VANGUARD.position.copy(v.pos); VANGUARD.userData['prop-1'].rotation.z += dt * 40; VANGUARD.userData.prop1.rotation.z += dt * 40;
-  const doors = v.t >= v.doorsAt; VANGUARD.userData.ramp.rotation.x = lerp(VANGUARD.userData.ramp.rotation.x, doors ? 0.6 : 0, dt * 2);
-  if (doors && MATCH.phase === 'plane') { MATCH.phase = 'live'; MATCH.liveAt = MATCH.time; announce('CARGO RAMP OPEN', `Press ${keyName('jump')} to jump`, 2.5); startZone(); }
-  if (v.t >= v.dropBy) for (const a of ACTORS) if (a.state === 'plane') jumpFromPlane(a); // everyone is out before the end of the route
+  VANGUARD.position.copy(v.pos); VANGUARD.rotation.set(0, SKYBUS.busYaw, 0); updateSkybus(dt);
+  const doors = v.t >= v.doorsAt;
+  if (doors && MATCH.phase === 'plane') { MATCH.phase = 'live'; MATCH.liveAt = MATCH.time; announce('REAR DOOR OPEN', `Press ${keyName('jump')} to jump · ${keyName('rotate')} switches cabin / outside view`, 3); startZone(); }
+  if (v.t >= v.dropBy) for (const a of ACTORS) if (a.state === 'plane') { if (a === PLAYER) { skybusBeginExit(a); if (skybusTickExit(a, dt)) jumpFromPlane(a); } else jumpFromPlane(a); } // everyone is out before the end of the route
   if (v.t >= 1.08) { VANGUARD.visible = false; AUDIO.setLoop('plane', 0); }
   else { const near = PLAYER.state === 'plane' ? 0.25 : clamp(1 - camera.position.distanceTo(v.pos) / 400, 0, 1) * 0.2; AUDIO.setLoop('plane', near); }
 }
@@ -133,7 +117,7 @@ function updatePlane(dt) {
 function startZone() { const z = MATCH.zone; z.phase = 0; beginWait(); }
 function beginWait() {
   const z = MATCH.zone, P = CONFIG.storm[z.phase]; if (!P) { z.state = 'final'; return; }
-  const r = 600 * P.frac, c = z.cur, maxOff = Math.max(0, c.r - r);
+  const r = ZONE_R0 * P.frac, c = z.cur, maxOff = Math.max(0, c.r - r);
   let nx, nz, tries = 0; do { const a = rand(0, 6.28), d = Math.sqrt(Math.random()) * maxOff; nx = c.x + Math.cos(a) * d; nz = c.z + Math.sin(a) * d; tries++; } while (H(nx, nz) < 1 && tries < 30);
   z.next = { x: nx, z: nz, r }; z.state = 'wait'; z.timer = P.wait;
   if (z.phase >= 1 && z.phase <= 4) { const a = rand(0, 6.28), d = rand(0, r * 0.7); spawnSupplyDrop(nx + Math.cos(a) * d, nz + Math.sin(a) * d); }
@@ -174,7 +158,7 @@ function updatePlayer(dt) {
   const fx = -Math.sin(a.yaw), fz = -Math.cos(a.yaw), rx = Math.cos(a.yaw), rz = -Math.sin(a.yaw);
   let wish = { x: fx * mv.y + rx * mv.x, z: fz * mv.y + rz * mv.x }; const wl = Math.hypot(wish.x, wish.z); if (wl > 1) { wish.x /= wl; wish.z /= wl; }
   if (I.pressed('map')) toggleMap();
-  if (a.state === 'plane') { if (I.pressed('jump') && MATCH.plane.t >= MATCH.plane.doorsAt) jumpFromPlane(a); return; }
+  if (a.state === 'plane') { if (I.pressed('jump') && MATCH.plane.t >= MATCH.plane.doorsAt) skybusBeginExit(a); if (skybusTickExit(a, dt)) jumpFromPlane(a); return; }
   if (a.state === 'fall' || a.state === 'glide') { skydive(a, wish, dt, I.pressed('jump')); return; }
   if (a.state === 'vehicle') { driveVehicle(a.vehicle, { x: mv.x, y: mv.y, brake: I.down('jump') }, dt); if (I.pressed('interact')) exitVehicle(a); return; }
   // sprint & crouch modes
@@ -192,10 +176,11 @@ function updatePlayer(dt) {
   if (a.mode === 'build') {
     for (const [k, t] of [['wall', 'wall'], ['floor', 'floor'], ['ramp', 'ramp'], ['roof', 'roof']]) if (I.pressed(k)) PC.buildType = t;
     if (I.padBuild) { for (const [k, t] of [['padWall', 'wall'], ['padFloor', 'floor'], ['padRamp', 'ramp'], ['padRoof', 'roof']]) if (I.pressed(k)) { PC.buildType = t; PC.buildRepeat = 0; tryBuild(a); } }
-    if (I.pressed('material')) PC.buildMat = { wood: 'stone', stone: 'metal', metal: 'wood' }[PC.buildMat];
+    if (I.pressed('material')) { PC.buildMat = { wood: 'stone', stone: 'metal', metal: 'wood' }[PC.buildMat]; toast(CONFIG.matName[PC.buildMat]); }
     if (I.pressed('rotate')) PC.buildRot = (PC.buildRot + 1) % 4;
     BUILD.showGhost(a, PC.buildType, PC.buildMat, PC.buildRot);
-    if (I.down('fire') && !I.padBuild) { PC.buildRepeat -= dt; if (PC.buildRepeat <= 0) { tryBuild(a); PC.buildRepeat = 0.14; } } else PC.buildRepeat = 0;
+    // hold to keep building: a piece goes down the moment the aim moves to a new grid cell (turbo build), and at a steady beat otherwise
+    if (I.down('fire') && !I.padBuild) { const k = BUILD.targetFor(a, PC.buildType, PC.buildRot).key; PC.buildRepeat -= dt; if (k !== PC.lastKey || PC.buildRepeat <= 0) { tryBuild(a); PC.lastKey = k; PC.buildRepeat = 0.11; } } else { PC.buildRepeat = 0; PC.lastKey = null; }
     if (I.pressed('harvest')) { a.mode = 'tool'; }
   } else BUILD.hideGhost();
   if (a.mode !== 'build') {
@@ -224,7 +209,7 @@ function updatePlayer(dt) {
 function tryBuild(a) {
   const s = BUILD.targetFor(a, PC.buildType, PC.buildRot), ok = BUILD.canPlace(a, s, PC.buildMat);
   if (ok === 'ok') { a.mats[PC.buildMat] -= CONFIG.build.cost; BUILD.placeSpec(s, a, PC.buildMat); if (MATCH.infinite) a.mats[PC.buildMat] = 999; }
-  else if (ok === 'mats' && PC.buildRepeat === 0) toast(`Not enough ${PC.buildMat} — harvest with ${keyName('harvest')}`);
+  else if (ok === 'mats' && PC.buildRepeat === 0) toast(`Not enough ${CONFIG.matName[PC.buildMat].toLowerCase()} — harvest with ${keyName('harvest')}`);
 }
 function updateInteraction(a, dt) {
   const I = INPUT; let best = null, bd = 1e9, label = '';
@@ -318,6 +303,7 @@ function updateMatch(dt) {
   for (const a of ACTORS) {
     if (a.isBot && a.alive) botUpdate(a, dt);
     if (a.alive) tickActorTimers(a, dt);
+    if (a.alive && LAVA.length && a.state === 'ground' && inLava(a.pos.x, a.pos.z, a.pos.y)) { a.lavaAcc = (a.lavaAcc || 0) + 16 * dt; if (a.lavaAcc >= 1) { const n = Math.floor(a.lavaAcc); a.lavaAcc -= n; damageActor(a, n, null, { kind: 'lava', burn: 3 }); } }
     if (a.dummy && a.alive) { a.vel.set(0, 0, 0); }
     if (a.state === 'downed' && a.alive) { a.downHp -= dt * 3; if (a.reviver && a.reviveT > 0) { } if (a.downHp <= 0) eliminate(a, a.downBy, { kind: 'bleed' }); if (!teamsAlive().has(a.team) || teamAliveCount(a.team, a) === 0) eliminate(a, a.downBy, {}); }
     if (MATCH.infinite && a === PLAYER) { for (const k in a.ammo) a.ammo[k] = 999; for (const k in a.mats) a.mats[k] = 999; }

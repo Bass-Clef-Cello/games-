@@ -71,7 +71,7 @@ function castM1(a, aim) {
   const e = ELEMENTS[a.element.id], m = e.m1; a.m1Cd = 1 / m.rate;
   const h = handPos(a, new THREE.Vector3()), dir = new THREE.Vector3().subVectors(aim, h).normalize();
   spawnProjectile({ owner: a, pos: h, vel: dir.multiplyScalar(m.speed), grav: 0, dmg: m.dmg, kind: m.kind, size: m.size, knock: m.knock, slow: m.slow, burn: m.burn, elem: e.id, name: m.name, life: 2.5, aoe: e.id === 'fire' ? 2 : 0, struct: 1 });
-  a.stats.m1++; a.kick = 0.4; AUDIO.element(e.id, 'm1', a === PLAYER ? null : a.pos);
+  a.stats.m1++; a.kick = 0.4; a.castT = 0.18; a.castKind = 'point'; AUDIO.element(e.id, 'm1', a === PLAYER ? null : a.pos);
   FX.burst(h.x, h.y, h.z, 6, { col: e.color, speed: 2, life: 0.25, size: 0.3 });
 }
 const WAVES = [], VORTICES = [];
@@ -80,7 +80,8 @@ function useAbility(a, i, aim) {
   const e = ELEMENTS[a.element.id], ab = e.abilities[i]; a.abCd[i] = ab.cd; a.stats.abilityUses++; a.emote = null;
   const h = handPos(a, new THREE.Vector3()), dir = new THREE.Vector3().subVectors(aim, h).normalize();
   const flat = new THREE.Vector3(dir.x, 0, dir.z).normalize();
-  AUDIO.element(e.id, 'ability', a === PLAYER ? null : a.pos);
+  AUDIO.element(e.id, 'ability', a === PLAYER ? null : a.pos); a.castT = 0.45; a.castKind = CAST_POSE[ab.type] || 'push';
+  if (castNewAbility(a, ab, e, h, dir, flat, aim)) return true;
   switch (ab.type) {
     case 'blast': spawnProjectile({ owner: a, pos: h, vel: dir.clone().multiplyScalar(ab.speed), grav: 0, dmg: ab.dmg, aoe: ab.aoe, struct: ab.struct / ab.dmg, kind: e.id === 'fire' ? 'blast_fire' : e.id === 'aurora' ? 'blast_aurora' : 'blast_air', size: ab.size, knock: ab.knock, slow: ab.slow, pierce: ab.pierce, elem: e.id, name: ab.name, life: 3 }); break;
     case 'wave': WAVES.push({ owner: a, el: e.id, pos: new THREE.Vector3(a.pos.x + flat.x * 1.5, a.pos.y, a.pos.z + flat.z * 1.5), dir: flat, ab, travelled: 0, hit: new Set(), hitRef: new Set() }); break;
@@ -115,6 +116,7 @@ function groundPoint(aim, a, maxD) {
   p.y = groundAt(p.x, p.z, Math.max(p.y, a.pos.y) + 2); return p;
 }
 function updateAbilities(dt) {
+  updateNewAbilities(dt);
   for (let i = WAVES.length - 1; i >= 0; i--) {
     const w = WAVES[i], ab = w.ab, e = ELEMENTS[w.el], step = ab.speed * dt; w.travelled += step; w.pos.addScaledVector(w.dir, step);
     w.pos.y = groundAt(w.pos.x, w.pos.z, w.pos.y + 3);
@@ -211,6 +213,8 @@ function superVisual(el, at, R, small, first = false) {
       g.position.copy(at); superProp(g, 3.2, (p, f) => { wave.scale.y = Math.sin(f * Math.PI) * 1.2 + 0.01; serpent.position.x = (f - 0.5) * 20; p.mesh.rotation.y += 0.01; });
     } else if (el === 'spectral') {
       for (let i = 0; i < 8; i++) { const gh = new THREE.Mesh(geo('ghost', () => new THREE.CapsuleGeometry(0.8, 1.6, 4, 8)), new THREE.MeshBasicMaterial({ color: 0xc8b0ff, transparent: true, opacity: 0.4, depthWrite: false })); const a = i / 8 * 6.28; gh.position.set(at.x + Math.cos(a) * R * 0.6, at.y + 1, at.z + Math.sin(a) * R * 0.6); superProp(gh, 3, (p, f) => { p.mesh.position.y = at.y + 1 + f * 12; p.mesh.material.opacity = 0.45 * (1 - f); }); }
+    } else if (el === 'lightning') { // a storm of strikes across the zone, then a white-out flash
+      for (let i = 0; i < 14; i++) setTimeout(() => { const an = rand(0, 6.28), r = rand(0, R), x = at.x + Math.cos(an) * r, z = at.z + Math.sin(an) * r, y = H(x, z); boltLine(new THREE.Vector3(x + rand(-6, 6), y + 70, z + rand(-6, 6)), new THREE.Vector3(x, y, z), pick([0xe8f0ff, 0xb08aff, 0x9fb8ff]), 0.3, 3); FX.burst(x, y + 0.5, z, 18, { col: 0xcfe2ff, speed: 7, life: 0.35, size: 0.3 }); AUDIO.noise('elemental', { dur: 0.5, vol: 0.4, f: 3000, fEnd: 300, pos: new THREE.Vector3(x, y, z) }); }, i * 100);
     } else if (el === 'aurora') {
       for (let i = 0; i < 3; i++) { const rib = new THREE.Mesh(geo('ribbon', () => new THREE.PlaneGeometry(80, 10, 20, 1)), new THREE.MeshBasicMaterial({ color: [0x7fffd4, 0x9ff3ff, 0xb07aff][i], transparent: true, opacity: 0.35, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })); rib.position.set(at.x, at.y + 40 + i * 6, at.z - 10 + i * 8); rib.rotation.x = 0.3; superProp(rib, 3.2, (p, f) => { p.mesh.material.opacity = 0.4 * Math.sin(f * Math.PI); p.mesh.position.x = at.x + Math.sin(f * 4 + i) * 6; }); }
       for (let i = 0; i < 16; i++) { const c = new THREE.Mesh(geo('iceSpike', () => new THREE.OctahedronGeometry(1.2, 0)), getMat(0xbfefff, { flat: true, rough: 0.1, emissive: 0x5ab4ff, ei: 0.3 })); const a = rand(0, 6.28), r = rand(2, R); const x = at.x + Math.cos(a) * r, z = at.z + Math.sin(a) * r; c.position.set(x, H(x, z), z); c.scale.set(1, rand(2, 4), 1); superProp(c, 3, (p, f) => { p.mesh.scale.y = Math.min(1, f * 3) * 3 * (1 - Math.max(0, f - 0.8) * 5); }); }

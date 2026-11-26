@@ -26,10 +26,10 @@ function updateHUD(dt) {
   $('#stBar i').style.width = (a.stamina / CONFIG.stamina.max * 100) + '%'; $('#stBar').style.opacity = a.stamina < CONFIG.stamina.max ? 1 : 0.25;
   // counts
   $('#aliveChip').textContent = `👤 ${MATCH.training ? '—' : matchAliveCount()}`; $('#elimChip').textContent = `✖ ${a.stats.elims}`;
-  const poi = nearestPOI(a.pos.x, a.pos.z); $('#locName').textContent = a.state === 'plane' ? 'The Vanguard' : poi ? poi.name : 'The Frontier';
+  const poi = nearestPOI(a.pos.x, a.pos.z); $('#locName').textContent = a.state === 'plane' ? 'The Vanguard Skybus' : poi ? poi.name : 'The Frontier';
   const z = MATCH.zone; let si = '';
   if (MATCH.training) si = 'Training — no storm';
-  else if (MATCH.phase === 'plane') si = `Cargo ramp opens in ${fmtTime((MATCH.plane.doorsAt - MATCH.plane.t) * MATCH.plane.dur)}`;
+  else if (MATCH.phase === 'plane') si = `Rear door opens in ${fmtTime((MATCH.plane.doorsAt - MATCH.plane.t) * MATCH.plane.dur)}`;
   else if (a.state === 'plane') si = `Jump! Auto-drop in ${fmtTime((MATCH.plane.dropBy - MATCH.plane.t) * MATCH.plane.dur)}`;
   else if (z.state === 'wait') si = `⛈ Storm phase ${z.phase + 1} closes in ${fmtTime(z.timer)}`;
   else if (z.state === 'shrink') si = `⛈ Storm closing · ${fmtTime(z.timer)}`;
@@ -53,7 +53,7 @@ function updateHUD(dt) {
   else if (it && it.kind === 'heal') am = a.healT > 0 ? `<small>Using… ${a.healT.toFixed(1)}s</small>` : `<small>${HEALS[it.hid].name}</small>`;
   else if (a.mode === 'element' && a.element) am = `<small style="color:${ELEMENTS[a.element.id].css}">${ELEMENTS[a.element.id].m1.name}</small>`;
   $('#ammo').innerHTML = am;
-  $('#mats').innerHTML = ['wood', 'stone', 'metal'].map(m => `<div class="${a.mode === 'build' && PC.buildMat === m ? 'sel' : ''}">${{ wood: '🪵', stone: '🪨', metal: '⚙️' }[m]} ${a.mats[m]}</div>`).join('');
+  $('#mats').innerHTML = ['wood', 'stone', 'metal'].map(m => `<div class="${a.mode === 'build' && PC.buildMat === m ? 'sel' : ''}">${{ wood: '🪵', stone: '🧱', metal: '⚙️' }[m]} ${a.mats[m]}</div>`).join('');
   $('#buildInd').textContent = a.mode === 'build' ? `BUILD · ${PC.buildType.toUpperCase()} · ${PC.buildMat.toUpperCase()}  (${keyName('wall')} wall · ${keyName('floor')} floor · ${keyName('ramp')} ramp · ${keyName('roof')} roof · ${keyName('material')} material · ${keyName('rotate')} rotate)` : '';
   // elemental bar
   const eb = $('#elemBar');

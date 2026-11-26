@@ -29,11 +29,11 @@ function botFindTarget(a) {
   for (const t of ACTORS) {
     if (!t.alive || t === a || t.team === a.team || t.state === 'plane' || t.dummy) continue;
     if (a.isBoss && dist2(t.pos.x, t.pos.z, a.home.x, a.home.z) > 70 * 70) continue;
-    const dx = t.pos.x - a.pos.x, dz = t.pos.z - a.pos.z, d = Math.hypot(dx, dz); if (d > Math.min(L.detect, engageRange(a)) || d > bd) continue;
+    const dx = t.pos.x - a.pos.x, dz = t.pos.z - a.pos.z, d = Math.hypot(dx, dz); if (d > Math.min(botDetect(L), engageRange(a)) || d > bd) continue;
     const dot = (dx * fx + dz * fz) / (d || 1);
     const heard = d < 40 && t.fireCd > 0; // gunfire is audible nearby
     if (dot < L.cone && !heard && B.threat !== t && d > 8) continue;
-    if (!visibleTo(a, t, L.detect)) continue;
+    if (!visibleTo(a, t, botDetect(L))) continue;
     best = t; bd = d;
   }
   return best;
@@ -78,7 +78,7 @@ function botThink(a) {
     if (last === undefined && !fresh) seen.set(t, engage);
     if (engage || last === true) { B.target = t; B.reactT = L.react * rand(0.8, 1.3); }
   }
-  if (B.target && !visibleTo(a, B.target, L.detect * 1.2)) { B.lostT = (B.lostT || 0) + L.think; if (B.lostT > 3) { B.target = null; B.lostT = 0; } } else B.lostT = 0;
+  if (B.target && !visibleTo(a, B.target, botDetect(L) * 1.2)) { B.lostT = (B.lostT || 0) + L.think; if (B.lostT > 3) { B.target = null; B.lostT = 0; } } else B.lostT = 0;
   // storm
   const z = MATCH.zone; const zc = z.cur, outside = zc && Math.hypot(a.pos.x - zc.x, a.pos.z - zc.z) > zc.r - 4;
   const nextOut = z.next && Math.hypot(a.pos.x - z.next.x, a.pos.z - z.next.z) > z.next.r - 6 && z.timer < 30;
@@ -152,7 +152,7 @@ function botUpdate(a, dt) {
     const aimP = botAim(a, T, w); const ax = aimP.x - a.pos.x, az = aimP.z - a.pos.z;
     a.yaw = turnTo(a.yaw, Math.atan2(-ax, -az), dt * (4 + L.acc * 8)); a.pitch = Math.atan2(aimP.y - (a.pos.y + 1.45), Math.hypot(ax, az));
     const facing = Math.abs(angDiff(a.yaw, Math.atan2(-ax, -az))) < 0.25;
-    if (B.reactT <= 0 && facing && visibleTo(a, T, L.detect * 1.3)) botShoot(a, T, aimP, w, d);
+    if (B.reactT <= 0 && facing && visibleTo(a, T, botDetect(L) * 1.3)) botShoot(a, T, aimP, w, d);
     if (a.element && B.abilityCd <= 0 && d < 45) { const i = [0, 1, 2].find(k => a.abCd[k] <= 0); if (i !== undefined) { useAbility(a, i, aimP); B.abilityCd = rand(2, 5) / (0.4 + L.acc); } }
     if (a.element && canSuper(a) && d < 40) useSuper(a, aimP);
     if (a.isBoss && a.pos.distanceTo(a.home) > 55) goTo(a.home, true);
@@ -211,3 +211,5 @@ function pickDropSpot(v) { // only places a parachutist can actually reach from 
   for (let i = 0; i < 20; i++) { const t = rand(0.1, 0.9), side = rand(-170, 170); const x = lerp(v.start.x, v.end.x, t) - v.dir.z * side, z = lerp(v.start.z, v.end.z, t) + v.dir.x * side; if (H(x, z) > 1.5) return new THREE.Vector3(x, 0, z); }
   return new THREE.Vector3(0, 0, 0);
 }
+
+function botDetect(L) { return L.detect * (1 - 0.4 * (WEATHER.cur.fog || 0)); } // fog hides you from bots as much as it hides them from you

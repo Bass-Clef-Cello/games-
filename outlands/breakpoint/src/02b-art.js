@@ -101,8 +101,8 @@ function foliageMat(o = {}) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: o.double ? THREE.DoubleSide : THREE.FrontSide });
   m.userData.sway = o.sway ?? 0.02; m.userData.fade = new THREE.Vector2(o.fade0 ?? 1e5, o.fade1 ?? 1e6);
   m.onBeforeCompile = sh => {
-    sh.uniforms.uTime = ART.uTime; sh.uniforms.uCam = ART.uCam; sh.uniforms.uWind = ART.uWind; sh.uniforms.uSway = { value: m.userData.sway }; sh.uniforms.uFade = { value: m.userData.fade };
-    sh.vertexShader = 'uniform float uTime; uniform vec3 uCam; uniform float uWind; uniform float uSway; uniform vec2 uFade;\n' + sh.vertexShader
+    sh.uniforms.uTime = ART.uTime; sh.uniforms.uCam = ART.uCam; sh.uniforms.uWind = ART.uWind; sh.uniforms.uSway = { value: m.userData.sway }; sh.uniforms.uFade = { value: m.userData.fade }; sh.uniforms.uPush = ART.uPush;
+    sh.vertexShader = 'uniform float uTime; uniform vec3 uCam; uniform float uWind; uniform float uSway; uniform vec2 uFade; uniform vec4 uPush[6];\n' + sh.vertexShader
       .replace('#include <project_vertex>', `
         vec4 mvPosition = vec4(transformed, 1.0);
         #ifdef USE_INSTANCING
@@ -113,6 +113,7 @@ function foliageMat(o = {}) {
           float w = sin(uTime * 1.7 + fo.x * 0.29 + fo.z * 0.21) + 0.45 * sin(uTime * 3.1 + fo.x * 0.9 - fo.z * 0.7);
           float hgt = max(0.0, transformed.y) * uSway * uWind;
           mvPosition.x += w * hgt; mvPosition.z += w * 0.55 * hgt;
+          if (uSway > 0.05) for (int pi = 0; pi < 6; pi++) { vec2 pd = fo.xz - uPush[pi].xz; float pl = length(pd); if (pl < 1.4 && abs(fo.y - uPush[pi].y) < 2.5) mvPosition.xz += pd / max(pl, 0.05) * (1.0 - pl / 1.4) * max(0.0, transformed.y) * 1.1; }
         #endif
         mvPosition = modelViewMatrix * mvPosition; gl_Position = projectionMatrix * mvPosition;`);
     if (o.double) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\n normal *= faceDirection;\n#endif');
@@ -222,6 +223,10 @@ function treeGeos() {
     snowpine: [treePine(0x2a6a44, 0x245c3c, 1, 5, true), treePine(0x2f7048, 0x255e3e, 1.3, 6, true)],
     rock: [rockGeo(11, 0x7fae4e, PAL.rock), rockGeo(23, 0x7fae4e, 0xa49c90), rockGeo(37, null, 0x8a857e)],
     crystal: [crystalGeo()],
+    autumn: [treeBroad(0x5a3a22, [0xee7a30, 0xdd5a2a, 0xf4a83a], 2.8), treeBroad(0x6a4a2a, [0xf0c040, 0xe89a30, 0xd86a28], 3.1), treeBroad(0x4a3020, [0xc8402a, 0xd85a30, 0xb8302a], 3.0)],
+    jungle: [(() => { const g = treeBroad(0x5a4030, [0x2f7a2a, 0x3a8a30, 0x27682a], 3.2); g.scale(1.7, 2.3, 1.7); return g; })(), (() => { const g = treeBroad(0x4a3a2a, [0x2a6a28, 0x358030, 0x3f8a2a], 3.4); g.scale(1.9, 2.0, 1.9); return g; })()],
+    willow: [(() => { const g = treeBroad(0x4a4036, [0x6a7a3a, 0x5a6a34, 0x7a8a44], 3.4); g.scale(1.3, 0.9, 1.3); return g; })()],
+    charred: [(() => { const g = treeDead(); const c = g.attributes.color; for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * 0.35, c.getY(i) * 0.3, c.getZ(i) * 0.3); return g; })()],
   };
   return TREE_GEOS;
 }
@@ -368,10 +373,12 @@ const GROUND = {
     add(COVER.fern(0x4f9a3d), { cell: 3, M: 24, prob: 0.6, hab: 'forest', s: [0.8, 1.7], cols: [0xffffff, 0xd8ecd0, 0xc0dcc0], sway: 0.06 });
     add(COVER.reeds(), { cell: 1.7, M: 32, prob: 0.7, hab: 'shore', s: [0.8, 1.4], sway: 0.09 });
     add(COVER.shell(), { cell: 5, M: 14, prob: 0.4, hab: 'sand', s: [0.8, 1.6] });
+    add(COVER.pebbles(0xd8702a), { cell: 1.4, M: 40, prob: 0.85, hab: 'leaves', s: [0.6, 1.4], cols: [0xffffff, 0xffc080, 0xff9a70, 0xe8d060] }); // fallen leaves in the autumn woods
   },
   clear() { for (const l of this.layers) { this.root.remove(l.m); l.m.geometry.dispose(); l.m.material.dispose(); } this.layers = []; },
   habitat(x, z) { // 0 water, 1 sand, 2 grass, 3 rock/road/snow/desert (no plants)
-    const h = H(x, z); if (h < WORLD.water + 0.15) return h > WORLD.water - 0.5 ? 6 : 0;
+    const h = H(x, z), wl = waterAt(x, z); if (h < wl + 0.15) return h > wl - 0.5 ? 6 : 0;
+    const bio = Math.hypot(x, z) > 640 ? biomeAt(x, z) : null; if (bio === 'snow' || bio === 'volcanic' || bio === 'desert') return 4; if (bio === 'autumn' && vnoise(x * 0.09 + 40, z * 0.09 - 12) > 0.3) return 7;
     if (h < 2.3) return 1;
     const sl = Math.abs(H(x + 1.5, z) - H(x - 1.5, z)) + Math.abs(H(x, z + 1.5) - H(x, z - 1.5)); if (sl > 1.6) return 3;
     if (inZone(ZONES.snow, x, z) > 0.4 || inZone(ZONES.sand, x, z) > 0.45 || inZone(ZONES.ash, x, z) > 0.4 || inZone(ZONES.quarry, x, z) > 0.5) return 4;
@@ -392,6 +399,7 @@ const GROUND = {
       if (l.hab === 'shore') ok = hab === 6 || (hab === 1 && H(x, z) < 1.0);
       else if (l.hab === 'sand') ok = hab === 1 && H(x, z) > 0.8;
       else if (l.hab === 'land') ok = hab === 1 || hab === 2 || hab === 4;
+      else if (l.hab === 'leaves') ok = hab === 7;
       else if (l.hab === 'forest') ok = hab === 2 && inZone(ZONES.forest, x, z) > 0.3;
       else if (l.hab === 'open') ok = hab === 2 && inZone(ZONES.forest, x, z) < 0.5;
       else ok = hab === 2;

@@ -11,7 +11,8 @@ Pick a mode in the lobby and press **PLAY**. Click the game to capture the mouse
 | Action | Keyboard / mouse | Controller (Builder-Pro-style default) |
 |---|---|---|
 | Move / look | WASD / mouse | Left stick / right stick |
-| Jump (also: leave the Vanguard, open glider) | Space | A / Cross |
+| Jump (also: leave the Skybus, open glider) | Space | A / Cross |
+| Skybus: cabin / outside view | R or right mouse | LT |
 | Sprint / crouch & slide | Shift / C | L3 (toggle) / R3 |
 | Fire or M1 / aim | Left / right mouse | RT / LT |
 | Reload / interact | R / E | X / Square (interact if something is in reach, otherwise reload) |
@@ -27,16 +28,42 @@ Every key and controller button can be remapped in **Settings**.
 
 ## What's in it
 
-- **The Frontier:** an island with all 24 named locations from the spec, plus Haunted Manor and Northstar Village for the seasonal events, joined by roads. It has houses with working doors, destructible walls, roofs that cave in, glass, containers, trees and rocks to harvest, chests and floor loot.
+- **The Frontier (expanded about 3×):** the original island with all 24 named locations from the spec sits unchanged in the middle, ringed by an **inner sea** holding its four islets. Around it lie **four new landmasses** split by straits, with **eight biomes** between them: snowfields, volcanic wastes, grassland, desert, tropics, jungle, swamp and autumn woods. Each biome has its own ground colours, trees and plants, terrain shape, weather and ambient sound.
+  - 24 new named locations: lakeside cabins, a stilt-village bayou, a jungle temple, a beach resort, a mesa town, ranches, a volcanic forge, Thunder Ridge's lightning spire and three cave **grottos**. There are also four more islands at sea.
+  - **Water:** eight rivers that run downhill from the high ground to the sea (so each drops where the land does), four waterfalls, three lakes (Mirror Lake is frozen and walkable), dozens of wadeable swamp ponds, a lava crater (it burns) and three wadeable sandbars. You can swim in any river or lake, and boats work on them.
+  - **Bridges:** eight bridges cross the inner sea and the straits.
+  - Haunted Manor and Northstar Village still appear for the seasonal events. Houses have working doors, destructible walls, roofs that cave in, glass, containers, trees and rocks to harvest, chests and floor loot.
+- **Weather:** the weather drifts over a match between clear, overcast, windy, rain, thunderstorm, fog and morning mist, always easing in and out.
+  - What falls depends on where you are: rain turns to snow (and storms to blizzards) in the snowfields and to blowing sand in the desert. The volcanic wastes rain ash, and the swamp is always misty.
+  - Rain darkens and wets the ground and splashes around you. Thunderstorms bring lightning bolts (Thunder Ridge's spire draws them) with thunder that arrives after a delay that depends on the distance.
+  - Wind bends trees and grass harder.
+  - Fog never closes in below a fair distance, and bots see less through it too. From high up, the whole map shows through a soft haze.
+- **A living world:** grass parts around anyone running through it, flocks of birds circle over every biome, and each biome has its own sounds (birdsong, frogs, howling wind, volcanic rumbles, rushing water near rivers and falls).
 - **Movement:** walk, sprint with the spec's stamina numbers (100 max, 14/s drain, 1.2 s delay, 20/s regen, 20 to start), jump, crouch, slide, swim, mantle onto ledges, fall damage. Hold, toggle and auto sprint are all supported.
 - **Weapons:** all 35 named weapons across seven categories, plus the six seasonal ones. Rarities run from Common to Exotic using the spec's drop rates. Includes hitscan and projectile weapons, scopes, damage fall-off, headshots, reloading and ammo types.
 - **Healing and shields:** small and full med kits, shield cells and batteries, and a field stim. Duos and squads have downed states and revives.
-- **Building:** wood, stone and metal walls, floors, ramps and roofs on a 4 m grid. Includes a placement preview, support checks, and build-up time. Pieces that lose their connection to the ground collapse, with debris specific to each material.
-- **The Vanguard:** a transport aircraft with a random route, a rear cargo ramp, freefall and gliders.
+- **Building:** wood, brick and metal walls, floors, ramps and roofs on a 4.6 m grid, so a wall is about twice a player's height.
+  - **Hold to build:** a new piece goes down the instant your aim moves to a new grid cell, otherwise at a steady quick beat. Build while running and jumping. The preview glides between cells.
+  - Each material has its own look, construction, hit effects and sound. Wood planks spring up. Brick rises course by course from the ground in a puff of dust. Metal panels unfold sideways in a shower of sparks. Hits throw splinters, brick chips and dust, or sparks.
+  - Support checks and collapse are unchanged.
+- **The Vanguard Skybus:** a full-size coach hung on swaying cables beneath a twin-engine airship. It is an original design rather than a copy of another game's bus.
+  - It crosses the whole expanded map on a new random route every match (the route is drawn on the map), climbing through a bank of clouds.
+  - You ride inside with up to 15 other players in their outfits, idling. Look anywhere from the cabin, or switch to an orbiting outside view (R or right mouse).
+  - The rear door opens a few seconds in. Jumping walks you to the door, you leap out, and the camera eases into the skydive.
+  - Freefall has wind streaks and falls through the clouds, and the whole map is visible below.
+  - Engines, propellers, wind and a short intro theme play on board.
 - **The storm:** six shrinking phases. A supply drop arrives with each of phases 2–5.
 - **Bots:** 59 per match, five skill tiers drawn with the spec's odds (30/30/22/15/3%). Bots obey line of sight, view cones, reaction time, range, ammo, fire rate and projectile travel. In testing, measured accuracy was roughly 15–25%, 30–35%, 40–50% and 55–65% for the lower four tiers, and about 90% for elite bots (from a smaller sample). Bots loot, open doors, heal, build cover, follow the storm, revive teammates, chase artifacts and use elemental powers.
 - **Elemental powers:**
-  - Four permanent artifacts, at most one of each per match, appearing with the spec's 40/40/17/3% odds. They wake 90 seconds after the drop, and an artifact drops when its holder is eliminated.
+  - **Five** permanent artifacts (Fire, Earth, Air, Water and the new **Electricity**), at most one of each per match, appearing with the spec's 40/40/17/3% odds.
+  - Powers show as **auras around the body**, not as things held in the hand: flames along the arms and shoulders, rings of water orbiting the chest, wind spirals climbing the legs, stones orbiting the body, and arcs crawling over the body. The aura flares when you cast.
+  - Each element has a clear role:
+    - **Fire:** offence, with explosions, burning and area denial.
+    - **Water:** defence. **Tidal Barrier** wraps you in a rotating sphere of water that absorbs 125 damage, splashes where it's hit and bursts when it breaks.
+    - **Air:** mobility. **Wind Burst** throws enemies back and dashes you where you look, and Air holders glide fastest.
+    - **Electricity:** speed and precision. A fast Arc Bolt that jumps to a second target, **Chain Lightning** (up to four targets), **Static Field** (stuns, slows and damages) and **Voltaic Dash** (blinks through enemies).
+    - **Earth:** durability and control. It cuts incoming damage by 10% and has walls, ground waves and slams.
+  - Every ability has a cast pose and its own particles and sound. They wake 90 seconds after the drop, and an artifact drops when its holder is eliminated.
   - Every power has its M1 attack at the spec's damage and fire rate, plus three abilities with their own cooldowns.
   - Each power also has an Elemental Supremacy Super Attack. It charges with 5 eliminations while carrying the power and has a 100-second cooldown. It shows a warning ring before it lands, and its damage is capped below a full-health kill.
 - **Seasonal events (UTC calendar, editable in `CONFIG.events`):**
@@ -55,7 +82,7 @@ Every key and controller button can be remapped in **Settings**.
   - Mechanics hand out metal and repair vehicles.
   - Explorers give location quests worth XP and shield.
   - There's also a security chief and seasonal characters.
-- **Modes:** Solo, Duos, Squads, Zero Build, Elemental Chaos, and Training Grounds. Training has target dummies with adjustable health and shields, every weapon on a rack, all six powers, and nothing counts toward progression.
+- **Modes:** Solo, Duos, Squads, Zero Build, Elemental Chaos, and Training Grounds. Training has target dummies with adjustable health and shields, every weapon on a rack, all seven powers, and nothing counts toward progression.
 - **Progression:**
   - Levels, XP and earned Credits, three daily and three weekly challenges, and a career page with bot eliminations counted separately.
   - **The Outbreak Pass** (20 tiers) and **The Elemental Pass** (200 tiers). They share XP, every tier has a real reward, and tier 200 is The Primordial.
@@ -132,9 +159,11 @@ Every character, whether player, bot, NPC, training dummy, boss, or in the lobby
 
 ## Not included (needs a server or wasn't built)
 
-- **Online multiplayer.** Matches are offline: you against 59 bots, all labelled `BOT`. Real players, matchmaking, parties, voice chat, friends, and cloud accounts (Supabase) need a backend.
+- **Online multiplayer.** Matches are offline (so the Skybus route, weather and riders are simulated locally rather than synced over a network): you against 59 bots, all labelled `BOT`. Real players, matchmaking, parties, voice chat, friends, and cloud accounts (Supabase) need a backend.
 - **Real-money payments.** Credit packs, a paid Elemental Pass and donations need a payment provider (e.g. Stripe) and a server. The passes are free in this build, and no checkout is faked.
 - Bots don't drive vehicles. There's no editing or repair of built pieces, no weapon attachments, and no touch controls.
+- The grottos are caves built into hillsides out of rock. The terrain is a heightfield, so there are no tunnels that run beneath the ground itself. Rivers have a flowing, animated surface, but there is no fluid simulation, and puddles are shown as the ground darkening rather than as reflective pools.
+- Water's Maelstrom and Air's Gale Lance were replaced by Tidal Barrier and Wind Burst to give each element a distinct role.
 - The spec named both Water's third ability and its Super "Leviathan's Wrath". The ability is called **Abyssal Crest** here.
 
 ## Editing the game
@@ -145,13 +174,14 @@ The source is in `src/`, numbered in load order:
 |---|---|
 | `01-core` | config and content |
 | `02b-art` | art kit: palette, quality presets, foliage/building/water/storm materials, trees, clouds, ground cover |
-| `03-world` | terrain and locations |
+| `03-world`, `03b-biomes` | terrain and locations; the expanded world (biomes, rivers, lakes, bridges, new locations, chunked terrain) |
 | `04-character`, `04b-human`, `04c-body` | hats, gliders, weapons and animation; characters, faces and hair; the sculpted skinned body, head and cloth shader |
 | `05-combat` | combat |
 | `06-build-loot` | building and loot |
-| `08-elements` | elemental powers |
+| `08-elements`, `08b-auras` | elemental powers; auras and the new abilities |
 | `09-bots` | bot AI |
-| `11-match` | match flow |
+| `10b-weather` | weather, wildlife flocks, ambient sound |
+| `11-match`, `11b-skybus` | match flow; the Skybus and skydive |
 | `14-menus` | menus |
 
 Run `./build.sh` to rebuild `../breakpoint.html`. Balance numbers such as prices, drop rates, storm timings, bot skill and event dates all live in `CONFIG` in `src/01-core.js`.

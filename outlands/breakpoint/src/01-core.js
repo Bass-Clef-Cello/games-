@@ -41,8 +41,8 @@ const CONFIG = {
   superElims: 5, superCooldown: 100, superDamageCap: 95,
   botDifficulty: [['reallyBad', 30], ['bad', 30], ['ok', 22], ['good', 15], ['elite', 3]],
   storm: [ // radius is a fraction of the starting circle
-    { wait: 75, shrink: 50, frac: 0.62, dps: 1 },
-    { wait: 55, shrink: 40, frac: 0.36, dps: 2 },
+    { wait: 100, shrink: 70, frac: 0.6, dps: 1 },
+    { wait: 70, shrink: 50, frac: 0.36, dps: 2 },
     { wait: 45, shrink: 35, frac: 0.2, dps: 5 },
     { wait: 35, shrink: 30, frac: 0.1, dps: 8 },
     { wait: 25, shrink: 25, frac: 0.04, dps: 10 },
@@ -60,7 +60,8 @@ const CONFIG = {
     christmas: { name: 'The Winterfront Festival', mode: 'Frostfront', start: [12, 1], end: [1, 7] },
     independence: { name: 'Independence: 1776', mode: 'Battle Royale', start: [7, 1], end: [7, 8] },
   },
-  build: { grid: 4, cost: 10, hp: { wood: 150, stone: 300, metal: 500 }, buildTime: { wood: 0.35, stone: 0.7, metal: 1.1 } },
+  build: { grid: 4.6, cost: 10, hp: { wood: 150, stone: 300, metal: 500 }, buildTime: { wood: 0.24, stone: 0.45, metal: 0.7 } }, // a wall is about twice a player's height
+  matName: { wood: 'Wood', stone: 'Brick', metal: 'Metal' },
   harvest: { perHit: { wood: 8, stone: 7, metal: 6 }, rate: 2.2, structDmg: 50 },
 };
 
@@ -185,7 +186,7 @@ const ELEMENTS = {
     poi: 'Skybreak Airport', shrine: 'Skyspire',
     m1: { name: 'Wind Cutter', dmg: 17, rate: 1.8, speed: 110, size: 0.4, knock: 3, kind: 'wind' },
     abilities: [
-      { name: 'Gale Lance', cd: 8, type: 'blast', dmg: 48, aoe: 3, speed: 140, size: 0.5, struct: 90, pierce: true, knock: 8 },
+      { name: 'Wind Burst', cd: 6, type: 'windburst', dmg: 12, radius: 6.5, knock: 13, dash: 32, up: 5 },
       { name: 'Cyclone', cd: 15, type: 'vortex', dmg: 9, radius: 7, life: 5, pull: 9, lift: 6, struct: 20, travel: 10 },
       { name: 'Skyfall Tempest', cd: 20, type: 'slam', dmg: 60, aoe: 9, lift: 22, struct: 140, knock: 12 },
     ],
@@ -197,7 +198,7 @@ const ELEMENTS = {
     m1: { name: 'Hydro Burst', dmg: 23, rate: 1.1, speed: 72, size: 0.5, knock: 4, kind: 'water' },
     abilities: [
       { name: 'Tidal Surge', cd: 10, type: 'wave', dmg: 38, width: 10, length: 34, speed: 30, struct: 90, knock: 14 },
-      { name: 'Maelstrom', cd: 15, type: 'vortex', dmg: 11, radius: 8, life: 5, pull: 11, lift: 0, struct: 25, travel: 0 },
+      { name: 'Tidal Barrier', cd: 18, type: 'shield', absorb: 125, life: 8 },
       { name: 'Abyssal Crest', cd: 22, type: 'burst', dmg: 62, aoe: 11, lift: 0, struct: 160, knock: 18 },
     ],
     super: { name: "Leviathan's Wrath", radius: 24, dmg: 92, struct: 500, tint: 0x2f8fff, knock: 22 },
@@ -223,7 +224,19 @@ const ELEMENTS = {
     super: { name: 'Absolute Zero', radius: 25, dmg: 92, struct: 450, tint: 0xbff4ff, slow: 0.6 },
   },
 };
-const PERMANENT_ELEMENTS = ['fire', 'earth', 'air', 'water'];
+ELEMENTS.lightning = {
+  id: 'lightning', name: 'Electricity', artifact: 'The Storm Coil', color: 0x9fb8ff, css: '#9fb8ff', icon: '⚡', permanent: true,
+  poi: 'Thunder Ridge', shrine: 'Storm Spire',
+  m1: { name: 'Arc Bolt', dmg: 12, rate: 2.6, speed: 190, size: 0.3, kind: 'spark' },
+  abilities: [
+    { name: 'Chain Lightning', cd: 8, type: 'chain', dmg: 30, range: 44, jumps: 3, jumpR: 12, struct: 40 },
+    { name: 'Static Field', cd: 14, type: 'field', dmg: 6, radius: 8, life: 4, stun: 0.5, slow: 0.5 },
+    { name: 'Voltaic Dash', cd: 10, type: 'bolt', dist: 18, dmg: 25, width: 2.6 },
+  ],
+  super: { name: 'Thunder God', radius: 24, dmg: 92, struct: 420, tint: 0x5a7aff },
+};
+// Fire = offence · Water = defence · Air = mobility · Electricity = speed & precision · Earth = durability & control
+const PERMANENT_ELEMENTS = ['fire', 'earth', 'air', 'water', 'lightning'];
 
 // ---------------------------------------------------------------------------
 // BOTS
@@ -474,6 +487,35 @@ const POIS = [
   { name: 'Driftwood Key', x: -556, z: -198, r: 26, theme: 'islet', h: 3.2, fr: 46 },
   { name: 'Lantern Isle', x: 205, z: -556, r: 26, theme: 'islet', h: 3.6, fr: 46, lighthouse: true },
   { name: 'Sunset Atoll', x: 556, z: 205, r: 26, theme: 'islet', h: 3.2, fr: 46 },
+  // ---- the outer lands (map expansion) ----
+  { name: 'Glacier Pass', x: -132, z: -748, r: 45, theme: 'snow' },
+  { name: 'Summit Lodge', x: 156, z: -886, r: 40, theme: 'village' },
+  { name: 'Echo Grotto', x: -161, z: -911, r: 30, theme: 'grotto' },
+  { name: 'Mirror Lake', x: 103, z: -735, r: 62, theme: 'lakeside' },
+  { name: 'Magma Crater', x: 631, z: -458, r: 45, theme: 'lava' },
+  { name: 'Cinder Hollow', x: 637, z: -367, r: 35, theme: 'outpost' },
+  { name: 'Obsidian Forge', x: 366, z: -689, r: 38, theme: 'foundry' },
+  { name: 'Meadowbrook', x: 753, z: -106, r: 42, theme: 'village' },
+  { name: 'Windmill Fields', x: 861, z: 183, r: 45, theme: 'farm' },
+  { name: 'Thunder Ridge', x: 954, z: 33, r: 35, theme: 'spire' },
+  { name: 'Mirage Mesa', x: 605, z: 508, r: 50, theme: 'desert' },
+  { name: 'Dustbowl Ranch', x: 506, z: 750, r: 40, theme: 'farm' },
+  { name: 'Scorpion Canyon', x: 805, z: 465, r: 40, theme: 'canyon' },
+  { name: 'Sandstone Vault', x: 384, z: 639, r: 28, theme: 'grotto' },
+  { name: 'Palm Paradise', x: -99, z: 945, r: 45, theme: 'resort' },
+  { name: 'Cascade Falls', x: 227, z: 793, r: 35, theme: 'falls' },
+  { name: 'Emerald Temple', x: -555, z: 617, r: 45, theme: 'ruins' },
+  { name: 'Sunken Vault', x: -747, z: 563, r: 28, theme: 'grotto' },
+  { name: 'Canopy Village', x: -333, z: 683, r: 40, theme: 'stilts' },
+  { name: 'Murkwater Bayou', x: -840, z: 15, r: 45, theme: 'stilts', h: 1.6 },
+  { name: 'Bogwood Mill', x: -734, z: -197, r: 35, theme: 'outpost' },
+  { name: 'Maplewood', x: -597, z: -577, r: 45, theme: 'village' },
+  { name: 'Harvest Hollow', x: -851, z: -361, r: 45, theme: 'farm' },
+  { name: 'Amber Lake', x: -426, z: -608, r: 55, theme: 'lakeside' },
+  { name: 'Turtle Isle', x: 281, z: 1048, r: 26, theme: 'islet', h: 3.2, fr: 46 },
+  { name: 'Coconut Key', x: -371, z: 1020, r: 26, theme: 'islet', h: 3.2, fr: 46 },
+  { name: 'Frostfang Isle', x: 543, z: -940, r: 26, theme: 'islet', h: 3.2, fr: 46 },
+  { name: 'Dunerock Isle', x: 1020, z: 371, r: 26, theme: 'islet', h: 3.2, fr: 46 },
   // seasonal-only locations (decorated only during their events)
   { name: 'Haunted Manor', x: -320, z: 70, r: 26, theme: 'manor', event: 'halloween' },
   { name: 'Northstar Village', x: -40, z: -300, r: 28, theme: 'northstar', event: 'christmas' },
@@ -485,6 +527,6 @@ const MODES = {
   duos: { name: 'Battle Royale', sub: 'Duos', team: 2, build: true, br: true },
   squads: { name: 'Battle Royale', sub: 'Squads', team: 4, build: true, br: true },
   zerobuild: { name: 'Zero Build', sub: 'Solo · no building', team: 1, build: false, br: true },
-  chaos: { name: 'Elemental Chaos', sub: 'All four artifacts, awake at once', team: 1, build: true, br: true, chaos: true },
+  chaos: { name: 'Elemental Chaos', sub: 'All five artifacts, awake at once', team: 1, build: true, br: true, chaos: true },
   training: { name: 'Training Grounds', sub: 'Practice everything', team: 1, build: true, br: false, training: true },
 };

@@ -10,7 +10,7 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadow
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;
 $('#gl').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 2400);
+const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 4200);
 camera.rotation.order = 'YXZ';
 const hemi = new THREE.HemisphereLight(0xd8ecff, 0x5a7040, 1.05); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff0d2, 2.3); sun.castShadow = true;
@@ -69,7 +69,7 @@ const WIN_TEX = windowTexture();
 // Terrain heightfield
 // ---------------------------------------------------------------------------
 const WORLD = {
-  size: 1300, half: 650, islandR: 520, water: 0, res: 2.5, n: 0, hf: null,
+  size: 2400, half: 1200, islandR: 1000, water: 0, res: 2.5, n: 0, hf: null,
   pieces: new Map(), props: [], doors: [], lootSpots: [], chestSpots: [], vehicleSpots: [], boatSpots: [], shrines: {}, bossSpots: {}, poiCenters: [],
   roads: [], staticRoot: new THREE.Group(), dynRoot: new THREE.Group(), decor: new THREE.Group(),
 };
@@ -85,11 +85,7 @@ const fbm = (x, z) => vnoise(x, z) * 0.55 + vnoise(x * 2.1 + 5, z * 2.1 - 3) * 0
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const BUMPS = [[300, -310, 58, 85], [-120, -385, 24, 95], [100, -430, 26, 60], [440, -190, 10, 70], [-300, -285, 14, 80], [265, 385, 8, 50], [-205, 405, 10, 50]];
 function rawHeight(x, z) {
-  const r = Math.hypot(x, z * 1.05);
-  const edge = smooth(575, 470, r + vnoise(x * 0.01, z * 0.01) * 40);
-  let h = (fbm(x * 0.0045 + 10, z * 0.0045 - 4) * 16 + 7) * edge;
-  for (const [bx, bz, bh, br] of BUMPS) { const d2 = dist2(x, z, bx, bz); h += bh * Math.exp(-d2 / (2 * br * br)) * edge; }
-  h = h * edge - (1 - edge) * 14;
+  let h = baseHeight(x, z);
   for (const p of POIS) {
     const d = Math.hypot(x - p.x, z - p.z);
     const fr = p.fr ?? p.r + 40; if (d < fr) { const t = smooth(fr, p.r * 0.8, d); h = lerp(h, p.ph, t); }
@@ -99,14 +95,12 @@ function rawHeight(x, z) {
 function buildHeightfield() {
   for (const p of POIS) { // flatten level for each location
     if (p.h !== undefined) { p.ph = p.h; continue; }
-    const r = Math.hypot(p.x, p.z * 1.05), edge = smooth(575, 470, r);
-    let h = (fbm(p.x * 0.0045 + 10, p.z * 0.0045 - 4) * 16 + 7) * edge;
-    for (const [bx, bz, bh, br] of BUMPS) h += bh * Math.exp(-dist2(p.x, p.z, bx, bz) / (2 * br * br)) * edge;
-    p.ph = clamp(h, 3, 40);
+    const outer = Math.hypot(p.x, p.z) > 640; p.ph = clamp(baseHeight(p.x, p.z), 3, outer ? 150 : 40);
   }
   const n = WORLD.n = Math.round(WORLD.size / WORLD.res) + 1;
   WORLD.hf = new Float32Array(n * n);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) WORLD.hf[j * n + i] = rawHeight(-WORLD.half + i * WORLD.res, -WORLD.half + j * WORLD.res);
+  carveWater();
 }
 function H(x, z) {
   const n = WORLD.n, fx = (x + WORLD.half) / WORLD.res, fz = (z + WORLD.half) / WORLD.res;
@@ -128,7 +122,7 @@ const _T = {}; for (const k of ['grass', 'grass2', 'dry', 'dirt', 'sand', 'sand2
 const PAVED = ['city', 'stadium', 'airport', 'neon', 'airbase', 'foundry'];
 function terrainColor(x, z, h, slope, out) {
   const c = out, n = vnoise(x * 0.035, z * 0.035) * 0.5 + 0.5, big = vnoise(x * 0.006 + 9, z * 0.006 + 4) * 0.5 + 0.5;
-  if (h < WORLD.water - 0.2) { c.copy(_T.under).lerp(_T.deep, clamp((WORLD.water - h - 1.2) / 10, 0, 1)); return c; }
+  const wl = waterAt(x, z); if (h < wl - 0.2) { c.copy(_T.under).lerp(_T.deep, clamp((wl - h - 1.2) / 10, 0, 1)); if (wl > WORLD.water + 0.3) c.lerp(_tc.setRGB(0.3, 0.33, 0.22), 0.5); return c; }
   c.copy(_T.grass).lerp(_T.grass2, n).lerp(_T.dry, smooth(0.62, 0.85, big) * 0.4);
   const f = inZone(ZONES.forest, x, z); if (f) c.lerp(_tc.setRGB(0.22, 0.46, 0.2), f * 0.55);
   const dn = vnoise(x * 0.09 + 40, z * 0.09 - 12); if (dn > 0.55) c.lerp(_T.dirt, smooth(0.55, 0.8, dn) * 0.5);
@@ -138,51 +132,35 @@ function terrainColor(x, z, h, slope, out) {
   const q = inZone(ZONES.quarry, x, z); if (q) c.lerp(_tc.setRGB(0.55, 0.54, 0.52), q);
   if (slope > 0.42) { const st = 0.5 + 0.5 * Math.sin(h * 1.2 + vnoise(x * 0.02, z * 0.02) * 2); c.lerp(_tc.copy(_T.rock).lerp(_T.rock2, st), smooth(0.42, 0.75, slope)); }
   const sn = inZone(ZONES.snow, x, z); if (sn) c.lerp(_T.snow, sn * (slope > 0.6 ? 0.55 : 1));
-  if (h < 2.6) c.lerp(_T.sand, smooth(2.6, 1.2, h)); if (h < 0.7) c.lerp(_T.sand2, smooth(0.7, 0.0, h) * 0.7);
+  const om = outerness(x, z); if (om > 0) { const w = biomeWeights(x, z); let r = 0, g = 0, b = 0; for (const id of BIOME_IDS) { if (!w[id]) continue; const B = BIOMES[id]; r += w[id] * lerp(B.ground[0], B.ground2[0], n); g += w[id] * lerp(B.ground[1], B.ground2[1], n); b += w[id] * lerp(B.ground[2], B.ground2[2], n); }
+    _tc.setRGB(r, g, b); if (w.autumn > 0.3 && dn > 0.35) _tc.lerp(_tc2.setRGB(0.82, 0.42, 0.14), smooth(0.35, 0.7, dn) * 0.5 * w.autumn); if (w.desert > 0.3 && slope > 0.3) _tc.lerp(_tc2.setRGB(0.74, 0.42, 0.28), smooth(0.3, 0.6, slope) * w.desert); if (w.snow > 0.3 && slope > 0.55) _tc.lerp(_tc2.setRGB(0.55, 0.57, 0.6), smooth(0.55, 0.85, slope) * w.snow * 0.8); if (w.volcanic > 0.3) _tc.lerp(_tc2.setRGB(0.42, 0.12, 0.05), smooth(0.7, 0.95, vnoise(x * 0.05 + 3, z * 0.05)) * 0.6 * w.volcanic); if (w.swamp > 0.3 && dn > 0.4) _tc.lerp(_tc2.setRGB(0.24, 0.2, 0.13), 0.6 * w.swamp);
+    c.lerp(_tc, om * outerMask(x, z) * 1.0); }
+  if (wl > WORLD.water + 0.3 && h < wl + 1.5) c.lerp(_tc.setRGB(0.36, 0.3, 0.2), smooth(wl + 1.5, wl + 0.2, h) * 0.6); // wet river and lake banks
+  if (h < 2.6 && !(om > 0.5 && biomeAt(x, z) === 'swamp')) c.lerp(_T.sand, smooth(2.6, 1.2, h)); if (h < 0.7) c.lerp(_T.sand2, smooth(0.7, 0.0, h) * 0.7);
   for (const P of POIS) { if (!PAVED.includes(P.theme)) continue; const d = Math.hypot(x - P.x, z - P.z); if (d < P.r * 0.95) { c.lerp(_tc.setRGB(0.62, 0.62, 0.6), smooth(P.r * 0.95, P.r * 0.75, d) * 0.85); break; } }
   for (const [ax, az, bx, bz] of WORLD.roads) { const d = distToSeg(x, z, ax, az, bx, bz); if (d < 5.2 && h > 1) { c.lerp(_T.road, smooth(5.2, 3.4, d)); if (d < 0.35) c.setRGB(0.95, 0.85, 0.4); break; } }
   const hv = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; c.multiplyScalar(0.94 + (hv - Math.floor(hv)) * 0.1);
   return c;
 }
-const _tc = new THREE.Color();
+const _tc = new THREE.Color(), _tc2 = new THREE.Color();
 let terrainMesh, terrainBaseColors;
 function buildTerrainMesh() {
   // roads: connect each location to its two nearest neighbours
   const main = POIS.filter(p => !p.event);
   for (const p of main) {
     const near = main.filter(q => q !== p).sort((a, b) => dist2(p.x, p.z, a.x, a.z) - dist2(p.x, p.z, b.x, b.z)).slice(0, 2);
-    for (const q of near) if (!WORLD.roads.some(r => r[0] === q.x && r[1] === q.z && r[2] === p.x)) WORLD.roads.push([p.x, p.z, q.x, q.z]);
+    for (const q of near) { if (WORLD.roads.some(r => r[0] === q.x && r[1] === q.z && r[2] === p.x)) continue; let wet = 0; for (let k = 1; k < 20; k++) if (H(lerp(p.x, q.x, k / 20), lerp(p.z, q.z, k / 20)) < 0.5) wet++; if (wet <= 1) WORLD.roads.push([p.x, p.z, q.x, q.z]); }
   }
-  const seg = 260, g = new THREE.PlaneGeometry(WORLD.size, WORLD.size, seg, seg); g.rotateX(-Math.PI / 2);
-  const pos = g.attributes.position, cols = new Float32Array(pos.count * 3), col = new THREE.Color();
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), z = pos.getZ(i), h = H(x, z); pos.setY(i, h);
-    const slope = Math.min(1, (Math.abs(H(x + 3, z) - H(x - 3, z)) + Math.abs(H(x, z + 3) - H(x, z - 3))) / 6);
-    terrainColor(x, z, h, slope, col); cols[i * 3] = col.r; cols[i * 3 + 1] = col.g; cols[i * 3 + 2] = col.b;
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(cols, 3)); g.computeVertexNormals();
-  terrainBaseColors = cols.slice();
-  terrainMesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
-  terrainMesh.receiveShadow = true; scene.add(terrainMesh);
+  buildTerrainChunks();
   // depth map for the water shader (shallow turquoise, deep blue, foam at the shoreline)
   const n = WORLD.n, data = new Uint8Array(n * n * 4);
-  for (let i = 0; i < n * n; i++) { data[i * 4] = clamp(0.5 + (WORLD.water - WORLD.hf[i]) / 24, 0, 1) * 255; data[i * 4 + 3] = 255; }
+  for (let i = 0; i < n * n; i++) { data[i * 4] = clamp(0.5 + (Math.max(WORLD.water, WORLD.wf[i]) - WORLD.hf[i]) / 24, 0, 1) * 255; data[i * 4 + 3] = 255; }
   const dt = new THREE.DataTexture(data, n, n, THREE.RGBAFormat); dt.magFilter = dt.minFilter = THREE.LinearFilter; dt.needsUpdate = true;
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(4200, 4200), waterMaterial(dt));
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(7000, 7000), waterMaterial(dt));
   water.rotation.x = -Math.PI / 2; water.position.y = WORLD.water; water.renderOrder = 1; scene.add(water); WORLD.waterMesh = water;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(4200, 4200), new THREE.MeshLambertMaterial({ color: PAL.deep })); floor.rotation.x = -Math.PI / 2; floor.position.y = -14.5; scene.add(floor);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(7000, 7000), new THREE.MeshLambertMaterial({ color: PAL.deep })); floor.rotation.x = -Math.PI / 2; floor.position.y = -14.5; scene.add(floor);
 }
-function tintTerrainForEvent(ev) { // snow cover for the Winterfront Festival
-  const g = terrainMesh.geometry, pos = g.attributes.position, colA = g.attributes.color, base = terrainBaseColors;
-  const zones = ev === 'christmas' ? [[0, 0, 140], [-150, 185, 120], [-120, -385, 160], [-40, -300, 90]] : [];
-  for (let i = 0; i < pos.count; i++) {
-    let r = base[i * 3], gg = base[i * 3 + 1], b = base[i * 3 + 2];
-    if (zones.length) { const t = inZone(zones, pos.getX(i), pos.getZ(i)) * (pos.getY(i) > 1.5 ? 0.85 : 0); r = lerp(r, 0.94, t); gg = lerp(gg, 0.96, t); b = lerp(b, 1, t); }
-    if (ev === 'halloween') { const t = inZone([[-255, -120, 130], [-385, -10, 90], [-320, 70, 60]], pos.getX(i), pos.getZ(i)) * 0.45; r = lerp(r, 0.25, t); gg = lerp(gg, 0.2, t); b = lerp(b, 0.24, t); }
-    colA.setXYZ(i, r, gg, b);
-  }
-  colA.needsUpdate = true;
-}
+function tintTerrainForEvent(ev) { if (TERRAIN.ev === ev) return; TERRAIN.ev = ev; recolorTerrain(); } // snow cover for the Winterfront Festival, gloom for Halloween
 
 // ---------------------------------------------------------------------------
 // Collision grid
@@ -397,6 +375,10 @@ function tower(x, z, w, d, h, hex, y = null) {
 
 // Trees & rocks (instanced, harvestable, destructible)
 const PROP_KINDS = {
+  autumn: { trunk: [0.45, 3.5], top: 'ball', topCol: 0xe07a30, trunkCol: 0x5a3a22, hp: 300, mat: 'wood' },
+  jungle: { trunk: [1.0, 9], top: 'ball', topCol: 0x2f7a2a, trunkCol: 0x5a4030, hp: 700, mat: 'wood' },
+  willow: { trunk: [0.5, 3.6], top: 'ball', topCol: 0x6a7a3a, trunkCol: 0x4a4036, hp: 280, mat: 'wood' },
+  charred: { trunk: [0.3, 4.5], top: 'none', topCol: 0x1a1616, trunkCol: 0x1a1616, hp: 150, mat: 'wood' },
   pine: { trunk: [0.35, 4], top: 'cone', topCol: 0x2f6a3a, trunkCol: 0x6a4a2a, hp: 260, mat: 'wood' },
   oak: { trunk: [0.45, 3.5], top: 'ball', topCol: 0x4a8a3a, trunkCol: 0x6a4a2a, hp: 300, mat: 'wood' },
   redwood: { trunk: [0.9, 10], top: 'cone', topCol: 0x2a5a30, trunkCol: 0x7a3a22, hp: 600, mat: 'wood' },
@@ -408,21 +390,21 @@ const PROP_KINDS = {
   crystal: { rock: true, crystal: true, topCol: 0xb07aff, hp: 300, mat: 'stone' },
 };
 function prop(kind, x, z, s = 1) {
-  const y = H(x, z); if (y < WORLD.water + 0.5) return null;
+  const y = H(x, z); if (y < waterAt(x, z) + 0.5) return null;
   const k = PROP_KINDS[kind], p = { kind, x, z, y, s, hp: k.hp * s, maxHp: k.hp * s, mat: k.mat, alive: true, prop: true };
   const r = k.rock ? 1.6 * s : k.trunk[0] * s + 0.15, ht = k.rock ? 2.2 * s : k.trunk[1] * s + 3 * s;
   p.collider = boxCollider(x - r, y - 0.5, z - r, x + r, y + ht, z + r, p, { mat: k.mat });
   p.pos = new THREE.Vector3(x, y + 1.2, z); WORLD.props.push(p); return p;
 }
 let PROP_MESHES = {};
-const PROP_SWAY = { pine: 0.012, oak: 0.016, redwood: 0.006, palm: 0.02, cactus: 0, dead: 0.004, snowpine: 0.01, rock: 0, crystal: 0 };
+const PROP_SWAY = { autumn: 0.016, jungle: 0.005, willow: 0.02, charred: 0.003, pine: 0.012, oak: 0.016, redwood: 0.006, palm: 0.02, cactus: 0, dead: 0.004, snowpine: 0.01, rock: 0, crystal: 0 };
 function propMatrix(p, out) { return out.compose(_p.set(p.x, p.y - 0.2, p.z), _q.setFromEuler(_e.set(p.tilt || 0, p.rot, p.tilt2 || 0, 'YXZ')), _s.set(p.s, p.s * (p.sy || 1), p.s)); }
 function buildPropInstances() {
   const G = treeGeos(), groups = {};
   for (const p of WORLD.props) {
     const vars = G[p.kind]; p.v = Math.abs(Math.floor(p.x * 7.3 + p.z * 3.1)) % vars.length; p.rot = (p.x * 13 + p.z) % 6.28;
     if (PROP_KINDS[p.kind].rock) { p.sy = 0.7 + ((p.x * 3 + p.z) % 1 + 1) % 1 * 0.5; p.tilt = 0; } else { p.tilt = ((p.x * 1.7) % 1) * 0.08 - 0.04; p.tilt2 = ((p.z * 1.3) % 1) * 0.08 - 0.04; }
-    const key = p.kind + ':' + p.v; (groups[key] = groups[key] || []).push(p);
+    const key = p.kind + ':' + p.v + ':' + Math.floor((p.x + WORLD.half) / 480) + ':' + Math.floor((p.z + WORLD.half) / 480); (groups[key] = groups[key] || []).push(p); // split by map region so off-screen areas are culled (and skipped by the shadow pass)
   }
   for (const key in groups) {
     const list = groups[key], [kind, v] = key.split(':'), geo = G[kind][+v];
@@ -651,6 +633,7 @@ function generateWorld(progress) {
       prop(kind, x, z, rand(0.8, 1.4));
     }
     for (let i = 0; i < 14; i++) { const a = rand(0, 6.28), d = rand(150, 430), x = Math.cos(a) * d, z = Math.sin(a) * d; if (POIS.some(p => Math.hypot(x - p.x, z - p.z) < p.r + 20) || H(x, z) < 2) continue; house(x, z, rand(7, 9), rand(6, 8), 3.4, { mat: pick(['wood', 'stone']), hex: pick([0xd8c8a8, 0xa87a5a]), pitch: 2.2 }); }
+    scatterOuterLands(); buildWaterBodies(WORLD.staticRoot);
     progress(0.75);
     buildPropInstances(); flushBatches(); buildSkyArt(scene); GROUND.build(scene); progress(0.9);
   } finally { Math.random = saved; }
@@ -663,7 +646,7 @@ function buildMapImage() {
   const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), img = g.createImageData(S, S), col = new THREE.Color();
   for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
     const x = -WORLD.half + (i + 0.5) / S * WORLD.size, z = -WORLD.half + (j + 0.5) / S * WORLD.size, h = H(x, z), k = (j * S + i) * 4;
-    if (h < WORLD.water) { img.data[k] = 30; img.data[k + 1] = 100 + h * 2; img.data[k + 2] = 160; img.data[k + 3] = 255; continue; }
+    if (h < waterAt(x, z)) { const wl = waterAt(x, z); img.data[k] = wl > 0.3 ? 50 : 30; img.data[k + 1] = 100 + (h - wl) * 2 + (wl > 0.3 ? 40 : 0); img.data[k + 2] = wl > 0.3 ? 190 : 160; img.data[k + 3] = 255; continue; }
     terrainColor(x, z, h, 0, col); col.convertLinearToSRGB(); const shade = 1.0 + clamp((H(x - 3, z - 3) - h) * -0.08, -0.2, 0.25);
     img.data[k] = col.r * 255 * shade; img.data[k + 1] = col.g * 255 * shade; img.data[k + 2] = col.b * 255 * shade; img.data[k + 3] = 255;
   }

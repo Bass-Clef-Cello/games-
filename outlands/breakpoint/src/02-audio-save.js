@@ -52,19 +52,25 @@ const AUDIO = {
   hit(head) { this.tone('ui', { f: head ? 1400 : 950, dur: 0.07, vol: 0.25, type: 'square' }); },
   shieldBreak() { this.tone('ui', { f: 1800, fEnd: 400, dur: 0.25, vol: 0.25, type: 'triangle' }); },
   pickup() { this.tone('ui', { f: 660, dur: 0.06, vol: 0.2 }); this.tone('ui', { f: 990, dur: 0.08, vol: 0.2, delay: 0.05 }); },
-  build(pos) { this.noise('sfx', { dur: 0.12, vol: 0.3, f: 1200, type: 'bandpass', pos }); },
+  build(pos, mat = 'wood') { // each material sounds like itself: a woody knock, a gritty brick thud, a ringing metal clank
+    if (mat === 'metal') { this.tone('sfx', { f: 1650, fEnd: 1500, dur: 0.18, vol: 0.18, type: 'triangle', pos }); this.tone('sfx', { f: 2470, dur: 0.12, vol: 0.12, type: 'sine', pos, delay: 0.02 }); this.noise('sfx', { dur: 0.06, vol: 0.25, f: 4000, type: 'highpass', pos }); }
+    else if (mat === 'stone') { this.noise('sfx', { dur: 0.22, vol: 0.4, f: 380, type: 'lowpass', pos }); this.noise('sfx', { dur: 0.1, vol: 0.2, f: 2400, type: 'bandpass', q: 2, pos }); }
+    else { this.noise('sfx', { dur: 0.1, vol: 0.32, f: 900, type: 'bandpass', q: 1.6, pos }); this.tone('sfx', { f: 180, fEnd: 120, dur: 0.1, vol: 0.2, type: 'sine', pos }); }
+  },
   break(mat, pos) {
     const f = mat === 'wood' ? 900 : mat === 'stone' ? 500 : mat === 'ice' ? 3000 : 2600;
     this.noise('sfx', { dur: 0.45, vol: 0.45, f, fEnd: f * 0.3, type: 'bandpass', q: 1.5, pos });
     if (mat === 'metal') this.tone('sfx', { f: 1200, fEnd: 700, dur: 0.3, vol: 0.15, type: 'square', pos });
   },
   harvest(mat, pos) { this.noise('sfx', { dur: 0.08, vol: 0.35, f: mat === 'wood' ? 700 : mat === 'stone' ? 400 : 3000, type: 'bandpass', q: 3, pos }); },
-  element(id, kind, pos) {
-    const e = ELEMENTS[id]; if (!e) return;
-    const base = { fire: 300, earth: 120, air: 900, water: 500, spectral: 220, aurora: 1400 }[id];
-    if (kind === 'm1') { this.noise('elemental', { dur: 0.25, vol: 0.3, f: base * 3, fEnd: base, type: 'bandpass', pos }); return; }
-    if (kind === 'super') { this.noise('elemental', { dur: 2.4, vol: 0.9, f: base * 4, fEnd: 60, pos }); this.tone('elemental', { f: base, fEnd: base / 4, dur: 2, vol: 0.5, type: 'sawtooth', pos }); return; }
-    this.noise('elemental', { dur: 0.7, vol: 0.55, f: base * 4, fEnd: base / 2, type: 'bandpass', pos }); this.tone('elemental', { f: base * 2, fEnd: base / 2, dur: 0.5, vol: 0.25, type: 'triangle', pos });
+  element(id, kind, pos) { // every element has its own voice
+    const e = ELEMENTS[id]; if (!e) return; const big = kind === 'super' ? 2.6 : kind === 'ability' ? 1 : 0.35;
+    if (id === 'fire') { this.noise('elemental', { dur: 0.5 * big + 0.1, vol: 0.35 + 0.25 * big, f: 900, fEnd: 160, type: 'lowpass', pos }); this.noise('elemental', { dur: 0.25 * big, vol: 0.2, f: 3000, type: 'highpass', pos }); if (kind !== 'm1') this.tone('elemental', { f: 90, fEnd: 45, dur: 0.6 * big, vol: 0.35, type: 'sawtooth', pos }); }
+    else if (id === 'water') { this.noise('elemental', { dur: 0.6 * big + 0.15, vol: 0.4, f: 500, fEnd: 1400, type: 'bandpass', q: 1.5, pos }); this.tone('elemental', { f: 300, fEnd: 700, dur: 0.18, vol: 0.12, type: 'sine', pos }); this.tone('elemental', { f: 420, fEnd: 900, dur: 0.15, vol: 0.1, type: 'sine', pos, delay: 0.08 }); }
+    else if (id === 'air') { this.noise('elemental', { dur: 0.45 * big + 0.15, vol: 0.4, f: 400, fEnd: 3200, type: 'bandpass', q: 0.8, pos }); if (kind !== 'm1') this.noise('elemental', { dur: 0.7 * big, vol: 0.25, f: 2600, fEnd: 500, type: 'bandpass', q: 1.2, pos }); }
+    else if (id === 'earth') { this.noise('elemental', { dur: 0.5 * big + 0.1, vol: 0.5, f: 260, fEnd: 60, type: 'lowpass', pos }); this.tone('elemental', { f: 55, fEnd: 35, dur: 0.6 * big + 0.2, vol: 0.45, type: 'sine', pos }); if (kind !== 'm1') this.noise('elemental', { dur: 0.4, vol: 0.2, f: 1500, type: 'bandpass', q: 3, pos }); }
+    else if (id === 'lightning') { for (let i = 0; i < (kind === 'm1' ? 2 : 6); i++) this.tone('elemental', { f: 2400 + Math.random() * 2000, fEnd: 200, dur: 0.05, vol: 0.18, type: 'square', pos, delay: i * 0.03 }); this.noise('elemental', { dur: 0.3 * big + 0.05, vol: 0.35, f: 5000, fEnd: 800, type: 'highpass', pos }); if (kind !== 'm1') this.tone('elemental', { f: 110, fEnd: 60, dur: 0.5, vol: 0.25, type: 'sawtooth', pos }); }
+    else { const base = { spectral: 220, aurora: 1400 }[id] || 500; this.noise('elemental', { dur: 0.7 * big, vol: 0.5, f: base * 4, fEnd: base / 2, type: 'bandpass', pos }); this.tone('elemental', { f: base * 2, fEnd: base / 2, dur: 0.5, vol: 0.25, type: 'triangle', pos }); }
   },
   ui() { this.tone('ui', { f: 520, dur: 0.05, vol: 0.12, type: 'triangle' }); },
   jingle(win) { const n = win ? [523, 659, 784, 1046] : [392, 330, 262]; n.forEach((f, i) => this.tone('music', { f, dur: 0.35, vol: 0.25, type: 'triangle', delay: i * 0.16 })); },

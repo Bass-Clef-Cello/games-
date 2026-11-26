@@ -194,6 +194,11 @@ function animateRig(R, s, dt) {
     headX = -p * 0.45;
   }
   if (s.building) { armR = [-0.95, 0, -0.2]; elR = -0.8; armL = [-0.95, 0, 0.2]; elL = -0.8; }
+  // casting: the whole body commits to the power (pushing palms, raised arms, a guarding cross, a lunge, a pointed finger)
+  if (s.castT > 0 && !['fall', 'glide', 'swim', 'downed', 'drive'].includes(st)) {
+    const q = s.castKind === 'point' ? 1 : Math.sin(clamp(s.castT / 0.45, 0, 1) * Math.PI) * 1.3, P = { push: [[-1.5, 0, 0.2], -0.1, [-1.5, 0, -0.2], -0.1, 0.12], raise: [[-2.8, 0, -0.35], -0.2, [-2.8, 0, 0.35], -0.2, -0.12], cross: [[-1.3, 0, 0.6], -1.3, [-1.3, 0, -0.6], -1.3, 0.05], lunge: [[0.7, 0, -0.25], -0.3, [0.7, 0, 0.25], -0.3, 0.4], point: [armL, elL, [-1.55 - (s.pitch || 0), 0, -0.05], -0.05, torsoX] }[s.castKind] || null;
+    if (P) { const k = clamp(q, 0, 1), mix3 = (A, B) => [lerp(A[0], B[0], k), lerp(A[1], B[1], k), lerp(A[2], B[2], k)]; armL = mix3(armL, P[0]); elL = lerp(elL, P[1], k); armR = mix3(armR, P[2]); elR = lerp(elR, P[3], k); torsoX = lerp(torsoX, P[4], k); }
+  }
   if (s.interact) { armR = [-1.1, 0, -0.1]; elR = -0.35; }
   // flinch when hit
   if (s.hurt > 0) { const q = Math.sin(clamp(s.hurt, 0, 0.35) / 0.35 * Math.PI); torsoX -= 0.22 * q; headX -= 0.25 * q; torsoZ += 0.08 * q; }
