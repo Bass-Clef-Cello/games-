@@ -154,9 +154,9 @@ function animateRig(R, s, dt) {
     knL += (kneeCurve(cs, -sw) * swingK + Math.max(0, sw) * Math.max(0, -cs) * loadK + 0.05 * runW) * k;
     knR += (kneeCurve(-cs, sw) * swingK + Math.max(0, -sw) * Math.max(0, cs) * loadK + 0.05 * runW) * k;
     // arms: the opposite arm swings with each leg, from the shoulder; the elbow bends more on the forward swing and lags a little behind
-    const armAmp = lerp(0.32, 0.8, runW) + 0.25 * A.spr, armPh = Math.sin(ph - 0.25);
+    const armAmp = lerp(0.55, 1.0, runW) + 0.25 * A.spr, armPh = Math.sin(ph - 0.15); // the whole arm swings from the shoulder
     armL[0] += armPh * armAmp * k; armR[0] -= armPh * armAmp * k;
-    const elBase = lerp(0.22, lerp(0.45, 1.3, runW) + 0.2 * A.spr, k), elSwing = lerp(0.25, 0.4, runW) * k;
+    const elBase = lerp(0.12, lerp(0.15, 0.75, runW) + 0.15 * A.spr, k), elSwing = lerp(0.08, 0.2, runW) * k; // elbows stay fairly relaxed: the swing is at the shoulder
     elL = -(elBase + Math.max(0, -armPh) * elSwing); elR = -(elBase + Math.max(0, armPh) * elSwing);
     A.wrL = 0.12 + Math.sin(ph - 0.9) * 0.25 * k; A.wrR = 0.12 - Math.sin(ph - 0.9) * 0.25 * k;
     // the pelvis drops toward the swinging leg and the chest counters it
@@ -227,7 +227,7 @@ function animateRig(R, s, dt) {
   sm(R.hips.rotation, 'x', rootRot, kh);
   R.torso.scale.set(1 + breathe * 0.6, 1 + breathe, 1 + breathe);
   // the shoulder girdle moves with the arm: the shoulder rolls forward as the arm reaches forward, back as it swings behind, and lifts as the arm raises
-  for (const Ar of R.arms) if (Ar.shBase) { const rx = -Ar.sh.rotation.x; Ar.sh.position.z = Ar.shBase.z + clamp(rx, -0.7, 2.6) * 0.03; Ar.sh.position.y = Ar.shBase.y + clamp(rx - 1.1, 0, 1.8) * 0.028 + Math.abs(Ar.sh.rotation.z) * 0.015; }
+  for (const Ar of R.arms) if (Ar.shBase) { const rx = -Ar.sh.rotation.x; Ar.sh.position.z = Ar.shBase.z + clamp(rx, -0.9, 2.6) * 0.04; Ar.sh.position.y = Ar.shBase.y + clamp(rx - 1.1, 0, 1.8) * 0.028 + Math.abs(Ar.sh.rotation.z) * 0.015; }
   // wrists follow through a beat behind the swing (and hold steady when gripping)
   R.arms.forEach((Ar, i) => { if (!Ar.wr) return; const w = Ar.gripping || st !== 'run' && st !== 'sprint' && st !== 'crouch' ? 0 : (i ? A.wrR : A.wrL) || 0; Ar.wr.rotation.x += (w - Ar.wr.rotation.x) * Math.min(1, dt * 12); });
   if (R.cape) R.cape.rotation.x = 0.15 + clamp(sp / 11, 0, 1) * 0.8 + Math.sin(t * 7 + sp) * 0.06 * (0.3 + clamp(sp / 11, 0, 1)) + (st === 'fall' || st === 'glide' ? 0.9 : 0);

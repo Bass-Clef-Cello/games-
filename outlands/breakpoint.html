@@ -534,7 +534,7 @@ const ELEMENTS = {
     poi: 'Skybreak Airport', shrine: 'Skyspire',
     m1: { name: 'Wind Cutter', dmg: 17, rate: 1.8, speed: 110, size: 0.4, knock: 3, kind: 'wind' },
     abilities: [
-      { name: 'Wind Burst', cd: 6, type: 'windburst', dmg: 12, radius: 6.5, knock: 13, dash: 32, up: 5 },
+      { name: 'Wind Burst', cd: 5, type: 'windburst', dmg: 12, radius: 7.5, knock: 16, dash: 52, up: 10 },
       { name: 'Cyclone', cd: 15, type: 'vortex', dmg: 9, radius: 7, life: 5, pull: 9, lift: 6, struct: 20, travel: 10 },
       { name: 'Skyfall Tempest', cd: 20, type: 'slam', dmg: 60, aoe: 9, lift: 22, struct: 140, knock: 12 },
     ],
@@ -2657,9 +2657,9 @@ function animateRig(R, s, dt) {
     knL += (kneeCurve(cs, -sw) * swingK + Math.max(0, sw) * Math.max(0, -cs) * loadK + 0.05 * runW) * k;
     knR += (kneeCurve(-cs, sw) * swingK + Math.max(0, -sw) * Math.max(0, cs) * loadK + 0.05 * runW) * k;
     // arms: the opposite arm swings with each leg, from the shoulder; the elbow bends more on the forward swing and lags a little behind
-    const armAmp = lerp(0.32, 0.8, runW) + 0.25 * A.spr, armPh = Math.sin(ph - 0.25);
+    const armAmp = lerp(0.55, 1.0, runW) + 0.25 * A.spr, armPh = Math.sin(ph - 0.15); // the whole arm swings from the shoulder
     armL[0] += armPh * armAmp * k; armR[0] -= armPh * armAmp * k;
-    const elBase = lerp(0.22, lerp(0.45, 1.3, runW) + 0.2 * A.spr, k), elSwing = lerp(0.25, 0.4, runW) * k;
+    const elBase = lerp(0.12, lerp(0.15, 0.75, runW) + 0.15 * A.spr, k), elSwing = lerp(0.08, 0.2, runW) * k; // elbows stay fairly relaxed: the swing is at the shoulder
     elL = -(elBase + Math.max(0, -armPh) * elSwing); elR = -(elBase + Math.max(0, armPh) * elSwing);
     A.wrL = 0.12 + Math.sin(ph - 0.9) * 0.25 * k; A.wrR = 0.12 - Math.sin(ph - 0.9) * 0.25 * k;
     // the pelvis drops toward the swinging leg and the chest counters it
@@ -2730,7 +2730,7 @@ function animateRig(R, s, dt) {
   sm(R.hips.rotation, 'x', rootRot, kh);
   R.torso.scale.set(1 + breathe * 0.6, 1 + breathe, 1 + breathe);
   // the shoulder girdle moves with the arm: the shoulder rolls forward as the arm reaches forward, back as it swings behind, and lifts as the arm raises
-  for (const Ar of R.arms) if (Ar.shBase) { const rx = -Ar.sh.rotation.x; Ar.sh.position.z = Ar.shBase.z + clamp(rx, -0.7, 2.6) * 0.03; Ar.sh.position.y = Ar.shBase.y + clamp(rx - 1.1, 0, 1.8) * 0.028 + Math.abs(Ar.sh.rotation.z) * 0.015; }
+  for (const Ar of R.arms) if (Ar.shBase) { const rx = -Ar.sh.rotation.x; Ar.sh.position.z = Ar.shBase.z + clamp(rx, -0.9, 2.6) * 0.04; Ar.sh.position.y = Ar.shBase.y + clamp(rx - 1.1, 0, 1.8) * 0.028 + Math.abs(Ar.sh.rotation.z) * 0.015; }
   // wrists follow through a beat behind the swing (and hold steady when gripping)
   R.arms.forEach((Ar, i) => { if (!Ar.wr) return; const w = Ar.gripping || st !== 'run' && st !== 'sprint' && st !== 'crouch' ? 0 : (i ? A.wrR : A.wrL) || 0; Ar.wr.rotation.x += (w - Ar.wr.rotation.x) * Math.min(1, dt * 12); });
   if (R.cape) R.cape.rotation.x = 0.15 + clamp(sp / 11, 0, 1) * 0.8 + Math.sin(t * 7 + sp) * 0.06 * (0.3 + clamp(sp / 11, 0, 1)) + (st === 'fall' || st === 'glide' ? 0.9 : 0);
@@ -3391,7 +3391,7 @@ function bodyGeo(bk, lod) {
       W[0] = wHip; W[1] = (1 - wHip) * (1 - wNeck); W[2] = wNeck * (1 - wHead); W[3] = wNeck * wHead;
       for (let s = 0; s < 2; s++) { // shoulders pull the edge of the chest, hips pull the top of the thigh
         const sx = s ? 1 : -1, sh = J.sh[s], ds = Math.hypot(x - sh[0], y - sh[1], z - sh[2]);
-        const wa = 0.5 * (1 - sstep(0.05, 0.13, ds)) * sstep(B.bt.sh * 0.5, B.bt.sh * 0.85, x * sx);
+        const wa = 0.3 * (1 - sstep(0.04, 0.1, ds)) * sstep(B.bt.sh * 0.5, B.bt.sh * 0.85, x * sx);
         if (wa > 0) { for (let b = 0; b < 12; b++) W[b] *= 1 - wa; W[4 + s * 2] += wa; }
         const hp = J.hip[s], dh = Math.hypot(x - hp[0], y - hp[1], z - hp[2]);
         const wl = 0.5 * (1 - sstep(0.05, 0.15, dh)) * (y < hp[1] + 0.03 ? 1 : 0.4) * sstep(0, 0.05, x * sx);
@@ -3401,7 +3401,7 @@ function bodyGeo(bk, lod) {
       fold[v] = Math.max(0, 1 - Math.abs(y - 1.13) / 0.06) * 0.8;
     } else if (L <= 4) {
       const sh = J.sh[si], el = J.el[si], d = J.aDir[si], de = dot3([x - el[0], y - el[1], z - el[2]], d), dsh = dot3([x - sh[0], y - sh[1], z - sh[2]], d);
-      const wF = sstep(-0.035, 0.035, de), wArm = 0.5 + 0.5 * sstep(-0.07, 0.035, dsh); // the deltoid moves with the arm, so swings pivot at the shoulder
+      const wF = sstep(-0.035, 0.035, de), wArm = 0.3 + 0.7 * sstep(-0.1, -0.01, dsh); // everything from the shoulder joint down moves with the arm, so the swing pivots right at the shoulder
       W[4 + si * 2] = (1 - wF) * wArm; W[5 + si * 2] = wF; W[1] = (1 - wF) * (1 - wArm);
       tp[v] = L === 3 ? dsh / 0.31 : 1 + de / 0.265;
       const ax = sh[0] + d[0] * dsh, ay = sh[1] + d[1] * dsh; uv[v * 2] = Math.atan2((x - ax) * (si ? 1 : -1), z) * 0.05; uv[v * 2 + 1] = -dsh;
@@ -4416,18 +4416,18 @@ function moveActor(a, wish, flags, dt) {
   let speed = swimming ? M.swim : a.crouch ? M.crouch : a.sprinting ? M.sprint : a.ads ? M.ads : M.walk;
   if (a.state === 'downed') speed = 1.6;
   if (a.healT > 0) speed = Math.min(speed, M.ads);
-  speed *= slowMul;
-  const accel = a.onGround || swimming ? 60 : 12;
+  speed *= slowMul; if (a.element && a.element.id === 'air') speed *= 1.12; // Air: lighter on your feet
+  const accel = a.onGround || swimming ? 60 : a.element && a.element.id === 'air' ? 30 : 12; // and far better control in the air
   if (!a.slide && !(a.knockT > 0)) {
     const tx = wish.x * speed, tz = wish.z * speed;
     const k = Math.min(1, accel * dt / Math.max(speed, 1));
     a.vel.x += (tx - a.vel.x) * (a.onGround || swimming ? Math.min(1, dt * 14) : k);
     a.vel.z += (tz - a.vel.z) * (a.onGround || swimming ? Math.min(1, dt * 14) : k);
   } else if (a.slide) { a.vel.x *= Math.exp(-dt * 1.1); a.vel.z *= Math.exp(-dt * 1.1); }
-  if (a.knockT > 0) a.knockT -= dt;
+  if (a.knockT > 0) a.knockT -= dt; if (a.windDash > 0) a.windDash -= dt;
   // vertical
   if (swimming) { a.state = a.state === 'ground' ? 'ground' : a.state; a.swim = true; const target = (a.wl ?? WORLD.water) - 1.35; a.vel.y += (target - a.pos.y) * 6 * dt - a.vel.y * 3 * dt; if (flags.jump) a.vel.y = 3; }
-  else { a.swim = false; a.vel.y -= M.gravity * dt; if (flags.jump && a.onGround && a.state === 'ground' && !a.crouch) { a.vel.y = M.jump; a.onGround = false; } }
+  else { a.swim = false; a.vel.y -= M.gravity * dt * (a.windDash > 0 ? 0.35 : 1); if (flags.jump && a.onGround && a.state === 'ground' && !a.crouch) { a.vel.y = M.jump; a.onGround = false; } }
   if (a.vel.y < a.fallVy) a.fallVy = a.vel.y;
   const ox = a.pos.x, oz = a.pos.z;
   a.pos.x += a.vel.x * dt; a.pos.z += a.vel.z * dt; a.pos.y += a.vel.y * dt;
@@ -5044,7 +5044,8 @@ function castNewAbility(a, ab, e, h, dir, flat, aim) {
       const c = a.pos.clone().setY(a.pos.y + 1);
       for (const t of ACTORS) { if (!t.alive || t === a || (t.team === a.team && a.team != null) || t.state === 'plane') continue; const d = t.pos.distanceTo(a.pos); if (d > ab.radius) continue; const k = _av.subVectors(t.pos, a.pos).setY(0).normalize().multiplyScalar(ab.knock).setY(6); damageActor(t, ab.dmg, a, { weapon: ab.name, elem: 'air', kind: 'aoe', knock: k.clone() }); }
       shockRing(a.pos, ab.radius, 0xdff9ff, 0.5); FX.burst(c.x, c.y, c.z, 36, { col: pick([0xffffff, 0xdff9ff, 0xbff6ff]), speed: 10, life: 0.4, size: 0.4 });
-      const d = flat.clone(); a.vel.x = d.x * ab.dash; a.vel.z = d.z * ab.dash; a.vel.y = Math.max(a.vel.y, ab.up); a.onGround = false; a.knockT = 0.4; a.windDash = 0.4; return true;
+      const d = flat.clone(); a.vel.x = d.x * ab.dash; a.vel.z = d.z * ab.dash; a.vel.y = Math.max(a.vel.y, ab.up); a.onGround = false; a.knockT = 0.65; a.windDash = 1.1; // a long, floaty, wind-carried leap
+      for (let k = 0; k < 3; k++) setTimeout(() => { if (a.alive) shockRing(a.pos, 3 + k, 0xdff9ff, 0.35); }, 120 * k + 80); return true;
     }
     case 'chain': chainLightning(a, ab, h, dir); return true;
     case 'field': { const at = groundPoint(aim, a, 28); FIELDS.push({ owner: a, pos: at, ab, life: ab.life, tick: 0, stunned: new Set(), arcT: 0 }); shockRing(at, ab.radius, 0x9fb8ff, 0.6); return true; }

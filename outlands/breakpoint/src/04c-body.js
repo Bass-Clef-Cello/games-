@@ -168,7 +168,7 @@ function bodyGeo(bk, lod) {
       W[0] = wHip; W[1] = (1 - wHip) * (1 - wNeck); W[2] = wNeck * (1 - wHead); W[3] = wNeck * wHead;
       for (let s = 0; s < 2; s++) { // shoulders pull the edge of the chest, hips pull the top of the thigh
         const sx = s ? 1 : -1, sh = J.sh[s], ds = Math.hypot(x - sh[0], y - sh[1], z - sh[2]);
-        const wa = 0.5 * (1 - sstep(0.05, 0.13, ds)) * sstep(B.bt.sh * 0.5, B.bt.sh * 0.85, x * sx);
+        const wa = 0.3 * (1 - sstep(0.04, 0.1, ds)) * sstep(B.bt.sh * 0.5, B.bt.sh * 0.85, x * sx);
         if (wa > 0) { for (let b = 0; b < 12; b++) W[b] *= 1 - wa; W[4 + s * 2] += wa; }
         const hp = J.hip[s], dh = Math.hypot(x - hp[0], y - hp[1], z - hp[2]);
         const wl = 0.5 * (1 - sstep(0.05, 0.15, dh)) * (y < hp[1] + 0.03 ? 1 : 0.4) * sstep(0, 0.05, x * sx);
@@ -178,7 +178,7 @@ function bodyGeo(bk, lod) {
       fold[v] = Math.max(0, 1 - Math.abs(y - 1.13) / 0.06) * 0.8;
     } else if (L <= 4) {
       const sh = J.sh[si], el = J.el[si], d = J.aDir[si], de = dot3([x - el[0], y - el[1], z - el[2]], d), dsh = dot3([x - sh[0], y - sh[1], z - sh[2]], d);
-      const wF = sstep(-0.035, 0.035, de), wArm = 0.5 + 0.5 * sstep(-0.07, 0.035, dsh); // the deltoid moves with the arm, so swings pivot at the shoulder
+      const wF = sstep(-0.035, 0.035, de), wArm = 0.3 + 0.7 * sstep(-0.1, -0.01, dsh); // everything from the shoulder joint down moves with the arm, so the swing pivots right at the shoulder
       W[4 + si * 2] = (1 - wF) * wArm; W[5 + si * 2] = wF; W[1] = (1 - wF) * (1 - wArm);
       tp[v] = L === 3 ? dsh / 0.31 : 1 + de / 0.265;
       const ax = sh[0] + d[0] * dsh, ay = sh[1] + d[1] * dsh; uv[v * 2] = Math.atan2((x - ax) * (si ? 1 : -1), z) * 0.05; uv[v * 2 + 1] = -dsh;

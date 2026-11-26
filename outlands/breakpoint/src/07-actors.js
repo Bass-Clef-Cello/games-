@@ -85,18 +85,18 @@ function moveActor(a, wish, flags, dt) {
   let speed = swimming ? M.swim : a.crouch ? M.crouch : a.sprinting ? M.sprint : a.ads ? M.ads : M.walk;
   if (a.state === 'downed') speed = 1.6;
   if (a.healT > 0) speed = Math.min(speed, M.ads);
-  speed *= slowMul;
-  const accel = a.onGround || swimming ? 60 : 12;
+  speed *= slowMul; if (a.element && a.element.id === 'air') speed *= 1.12; // Air: lighter on your feet
+  const accel = a.onGround || swimming ? 60 : a.element && a.element.id === 'air' ? 30 : 12; // and far better control in the air
   if (!a.slide && !(a.knockT > 0)) {
     const tx = wish.x * speed, tz = wish.z * speed;
     const k = Math.min(1, accel * dt / Math.max(speed, 1));
     a.vel.x += (tx - a.vel.x) * (a.onGround || swimming ? Math.min(1, dt * 14) : k);
     a.vel.z += (tz - a.vel.z) * (a.onGround || swimming ? Math.min(1, dt * 14) : k);
   } else if (a.slide) { a.vel.x *= Math.exp(-dt * 1.1); a.vel.z *= Math.exp(-dt * 1.1); }
-  if (a.knockT > 0) a.knockT -= dt;
+  if (a.knockT > 0) a.knockT -= dt; if (a.windDash > 0) a.windDash -= dt;
   // vertical
   if (swimming) { a.state = a.state === 'ground' ? 'ground' : a.state; a.swim = true; const target = (a.wl ?? WORLD.water) - 1.35; a.vel.y += (target - a.pos.y) * 6 * dt - a.vel.y * 3 * dt; if (flags.jump) a.vel.y = 3; }
-  else { a.swim = false; a.vel.y -= M.gravity * dt; if (flags.jump && a.onGround && a.state === 'ground' && !a.crouch) { a.vel.y = M.jump; a.onGround = false; } }
+  else { a.swim = false; a.vel.y -= M.gravity * dt * (a.windDash > 0 ? 0.35 : 1); if (flags.jump && a.onGround && a.state === 'ground' && !a.crouch) { a.vel.y = M.jump; a.onGround = false; } }
   if (a.vel.y < a.fallVy) a.fallVy = a.vel.y;
   const ox = a.pos.x, oz = a.pos.z;
   a.pos.x += a.vel.x * dt; a.pos.z += a.vel.z * dt; a.pos.y += a.vel.y * dt;

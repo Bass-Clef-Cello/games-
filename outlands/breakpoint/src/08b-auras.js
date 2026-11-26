@@ -147,7 +147,8 @@ function castNewAbility(a, ab, e, h, dir, flat, aim) {
       const c = a.pos.clone().setY(a.pos.y + 1);
       for (const t of ACTORS) { if (!t.alive || t === a || (t.team === a.team && a.team != null) || t.state === 'plane') continue; const d = t.pos.distanceTo(a.pos); if (d > ab.radius) continue; const k = _av.subVectors(t.pos, a.pos).setY(0).normalize().multiplyScalar(ab.knock).setY(6); damageActor(t, ab.dmg, a, { weapon: ab.name, elem: 'air', kind: 'aoe', knock: k.clone() }); }
       shockRing(a.pos, ab.radius, 0xdff9ff, 0.5); FX.burst(c.x, c.y, c.z, 36, { col: pick([0xffffff, 0xdff9ff, 0xbff6ff]), speed: 10, life: 0.4, size: 0.4 });
-      const d = flat.clone(); a.vel.x = d.x * ab.dash; a.vel.z = d.z * ab.dash; a.vel.y = Math.max(a.vel.y, ab.up); a.onGround = false; a.knockT = 0.4; a.windDash = 0.4; return true;
+      const d = flat.clone(); a.vel.x = d.x * ab.dash; a.vel.z = d.z * ab.dash; a.vel.y = Math.max(a.vel.y, ab.up); a.onGround = false; a.knockT = 0.65; a.windDash = 1.1; // a long, floaty, wind-carried leap
+      for (let k = 0; k < 3; k++) setTimeout(() => { if (a.alive) shockRing(a.pos, 3 + k, 0xdff9ff, 0.35); }, 120 * k + 80); return true;
     }
     case 'chain': chainLightning(a, ab, h, dir); return true;
     case 'field': { const at = groundPoint(aim, a, 28); FIELDS.push({ owner: a, pos: at, ab, life: ab.life, tick: 0, stunned: new Set(), arcT: 0 }); shockRing(at, ab.radius, 0x9fb8ff, 0.6); return true; }

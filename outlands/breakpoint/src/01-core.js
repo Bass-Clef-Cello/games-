@@ -186,7 +186,7 @@ const ELEMENTS = {
     poi: 'Skybreak Airport', shrine: 'Skyspire',
     m1: { name: 'Wind Cutter', dmg: 17, rate: 1.8, speed: 110, size: 0.4, knock: 3, kind: 'wind' },
     abilities: [
-      { name: 'Wind Burst', cd: 6, type: 'windburst', dmg: 12, radius: 6.5, knock: 13, dash: 32, up: 5 },
+      { name: 'Wind Burst', cd: 5, type: 'windburst', dmg: 12, radius: 7.5, knock: 16, dash: 52, up: 10 },
       { name: 'Cyclone', cd: 15, type: 'vortex', dmg: 9, radius: 7, life: 5, pull: 9, lift: 6, struct: 20, travel: 10 },
       { name: 'Skyfall Tempest', cd: 20, type: 'slam', dmg: 60, aoe: 9, lift: 22, struct: 140, knock: 12 },
     ],
