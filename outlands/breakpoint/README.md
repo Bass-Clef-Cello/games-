@@ -121,14 +121,14 @@ Each setting can also be changed on its own. If a match drops below about 28 fps
 
 There are 65 outfits. The 12 "Spotlight Collection" characters keep the performer and athlete roles from the character sheet. They have **original names, colours and outfits**, with no real faces, jersey numbers or logos. The spec's own §47 notes that parody names of real people aren't cleared for commercial use. The Independence outfits are stylised historical figures with descriptive names. Zeyro and The Primordial are in the Elemental Pass.
 
-Every character, whether player, bot, NPC, training dummy, boss, or in the lobby or locker, is built by one system (`src/04b-human.js`) on the same skeleton and hitbox. Outfits change only looks, never gameplay.
+Every character, whether player, bot, NPC, training dummy, boss, or in the lobby or locker, is built by one system (`src/04b-human.js` and `src/04c-body.js`) on the same skeleton and hitbox. Outfits change only looks, never gameplay.
 
-- **Bodies.** There are six body types: slim, athletic and broad, plus slim, athletic and curvy feminine builds. They differ in shoulders, chest, waist, hips and limbs. Limbs are shaped with muscle, and have kneecaps and elbows, tapered wrists and ankles, and hands with jointed fingers that close into a grip when holding something. Shoes have proper soles, laces and heels.
-- **Faces.** The head and jaw come in five shapes. Eyes have whites, a coloured iris, a pupil and a highlight, and lids that blink. Each face also has brows, a nose with nostrils, lips and ears. Eyes glance around and follow your aim. Expressions change for effort when sprinting, a wince when hit, a squint when aiming, and a smile when emoting.
-- **Hair.** Hair is built from strands: short cuts, long waves, curls, afros, ponytails, buns, braids, locs and dreads (with coloured tips), and beards. Long hair, skirts and coat tails swing as the character moves.
-- **Materials.** Cotton, denim, leather, athletic mesh, knit, canvas, sequins, plastic and metal each have their own texture, with seams and stitching, folds at the joints, and their own shine. Skin has pores and a warm tint. Metals and sequins reflect a soft studio environment. A contact shadow sits under the feet.
-- **Movement.** The legs point where the body travels, so strafing and backpedalling look different from running forward. Characters shuffle their feet when turning on the spot, flinch when hit, and reach to interact.
-- **Level of detail.** Faces, fingers and strand hair are only drawn on characters within about 32 m. Characters further away use simpler hair, hands and features.
+- **One continuous body.** Each body is sculpted from anatomical volumes: ribcage, abdomen, pelvis, glutes, chest, lats, trapezius, deltoids, biceps, triceps, forearms, quads, kneecaps and calves. These are blended into a single smooth skin and bound to the skeleton, so shoulders, elbows, the waist, hips and knees bend without seams. There are six body types: slim, athletic and broad, plus slim, athletic and curvy feminine builds.
+- **Clothing on the skin.** Each outfit is painted onto the body as fabric, with crisp hems, stitching, folds at the elbows, knees and waist, and a little thickness. Shirts, jackets, hoodies, jerseys (stripes and hoops), tank tops, sequin halter tops, shorts, trousers, skirts, socks and belts are all done this way. Fabrics include cotton, denim, leather, athletic mesh, knit, canvas, sparkling sequins and metal. Skirts, coat tails, collars, chains, buttons and armour plates are separate pieces.
+- **Faces.** Each head is sculpted in one piece in five shapes: skull, jaw, chin, cheekbones, brow, nose and lips. Eyes have a fibrous iris, pupil, glossy cornea and highlight, and the lids blink. Brows and lashes sit on top. Eyes glance around and follow your aim, and expressions change for effort, a wince when hit, a squint when aiming and a smile when emoting.
+- **Hair.** Flowing styles (long waves, ponytails, short cuts, buns) are layered cards of fine strands. Curls, afros, braids, locs and dreads (with coloured tips) are individual strands. Long hair, skirts and coat tails swing with movement.
+- **Movement.** The legs point where the body travels, so strafing and backpedalling look different from running forward. Characters shuffle their feet when turning on the spot, flinch when hit, and reach to interact. Hands grip whatever they hold.
+- **Level of detail.** There are three detail levels: close-up (within about 11 m), near (within about 38 m) and far. Faces, fingers and strand hair are hidden on far characters. Every body and head is sculpted ahead of time while the menus are open, so nothing stalls mid-match.
 
 ## Not included (needs a server or wasn't built)
 
@@ -146,7 +146,7 @@ The source is in `src/`, numbered in load order:
 | `01-core` | config and content |
 | `02b-art` | art kit: palette, quality presets, foliage/building/water/storm materials, trees, clouds, ground cover |
 | `03-world` | terrain and locations |
-| `04-character`, `04b-human` | hats, gliders, weapons and animation; humanised bodies, faces, hair and materials |
+| `04-character`, `04b-human`, `04c-body` | hats, gliders, weapons and animation; characters, faces and hair; the sculpted skinned body, head and cloth shader |
 | `05-combat` | combat |
 | `06-build-loot` | building and loot |
 | `08-elements` | elemental powers |

@@ -143,7 +143,7 @@ function animateRig(R, s, dt) {
     const idleW = 1 - walkW; const shift = Math.sin(t * 0.7) * 0.5 + Math.sin(t * 0.23) * 0.5;
     hipX += shift * 0.025 * idleW; hipRoll += shift * 0.04 * idleW; torsoZ -= shift * 0.03 * idleW; legL += shift * 0.03 * idleW; legR -= shift * 0.03 * idleW;
     knL += Math.max(0, -shift) * 0.08 * idleW; knR += Math.max(0, shift) * 0.08 * idleW; breathe = Math.sin(t * 2.1) * 0.012 * idleW; headY = Math.sin(t * 0.31) * 0.18 * idleW;
-    armL = [0.06 + Math.sin(t * 2.1) * 0.02 * idleW, 0, 0.12]; armR = [0.06 + Math.sin(t * 2.1 + 0.4) * 0.02 * idleW, 0, -0.12];
+    armL = [0.06 + Math.sin(t * 2.1) * 0.02 * idleW, 0, 0.09]; armR = [0.06 + Math.sin(t * 2.1 + 0.4) * 0.02 * idleW, 0, -0.09];
     // walk / run / sprint cycle
     const amp = lerp(0.42, 0.72, runW) + 0.2 * A.spr, k = walkW;
     legL += sw * amp * k; legR -= sw * amp * k;
@@ -182,6 +182,8 @@ function animateRig(R, s, dt) {
   else if (st === 'downed') { rootRot = 1.4; hipY = 0.35; armL = [-2.2 + Math.sin(t * 3) * 0.3, 0, 0.2]; armR = [-2.2 - Math.sin(t * 3) * 0.3, 0, -0.2]; legL = 0.2; legR = -0.1; knL = knR = 0.4; headX = -0.9; }
   else if (st === 'drive') { legL = legR = 1.4; knL = knR = 1.4; armL = [-1.2, 0, 0.1]; armR = [-1.2, 0, -0.1]; elL = elR = -0.4; hipY = 0.7; }
   if (s.slide) { hipY = 0.45; legL = 1.3; legR = 0.6; knL = 0.2; knR = 1.4; torsoX = -0.45; armL = [-0.7, 0, 0.9]; armR = [-0.5, 0, -0.6]; footL = 0.6; }
+  // arm spread (z) values above are written as 'outwards positive' for the left arm; the rig's z axis is the other way round
+  armL[2] = -armL[2]; armR[2] = -armR[2];
   // upper body follows the held item (legs keep running underneath)
   if (s.aim && !['fall', 'glide', 'swim', 'downed', 'drive'].includes(st)) {
     const p = clamp(s.pitch || 0, -1.2, 1.2);
@@ -217,7 +219,7 @@ function animateRig(R, s, dt) {
 function animateEmote(R, kind, et, dt) {
   const [aL, aR] = R.arms, [lL, lR] = R.legs, s = Math.sin(et * 6), c = Math.cos(et * 6);
   const set = (aLx, aLz, eL, aRx, aRz, eR, lLx, lRx, kL, kR, hy = 1, ty = 0, tx = 0) => {
-    aL.sh.rotation.set(aLx, 0, aLz); aL.el.rotation.x = eL; aR.sh.rotation.set(aRx, 0, aRz); aR.el.rotation.x = eR;
+    aL.sh.rotation.set(aLx, 0, -aLz); aL.el.rotation.x = eL; aR.sh.rotation.set(aRx, 0, -aRz); aR.el.rotation.x = eR;
     lL.hp.rotation.x = lLx; lR.hp.rotation.x = lRx; lL.kn.rotation.x = kL; lR.kn.rotation.x = kR; R.hips.position.y = hy; R.torso.rotation.set(tx, ty, 0); R.hips.rotation.x = 0;
   };
   switch (kind) {
@@ -226,7 +228,7 @@ function animateEmote(R, kind, et, dt) {
     case 'flex': set(-0.2, 1.4, -1.9, -0.2, -1.4, -1.9, 0, 0, 0.1, 0.1, 1, 0, -0.1); break;
     case 'spin': set(-0.3, 1.4, 0, -0.3, -1.4, 0, 0, 0, 0.1, 0.1, 1, et * 10); break;
     case 'salute': set(0.05, 0.15, -0.1, -2.2, -0.9, -2.4, 0, 0, 0.05, 0.05); break;
-    case 'jacks': { const o = Math.abs(s); set(0, 0.3 + o * 2.4, 0, 0, -0.3 - o * 2.4, 0, 0, 0, 0, 0, 1 + o * 0.15); lL.hp.rotation.z = o * 0.3; lR.hp.rotation.z = -o * 0.3; break; }
+    case 'jacks': { const o = Math.abs(s); set(0, 0.3 + o * 2.4, 0, 0, -0.3 - o * 2.4, 0, 0, 0, 0, 0, 1 + o * 0.15); lL.hp.rotation.z = -o * 0.3; lR.hp.rotation.z = o * 0.3; break; }
     case 'groove': set(-0.8, 0.2, -1.2 + s * 0.3, -0.8, -0.2, -1.2 - s * 0.3, s * 0.3, -s * 0.3, 0.4, 0.4, 0.95, s * 0.5); break;
     case 'laugh': set(-0.4, 0.2, -1.6, -0.4, -0.2, -1.6, 0, 0, 0.1, 0.1, 1 + Math.abs(s) * 0.03, 0, -0.3 + s * 0.08); break;
     case 'sit': set(-0.3, 0.2, -0.3, -0.3, -0.2, -0.3, -1.5, -1.5, 1.5, 1.5, 0.45); break;
