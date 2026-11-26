@@ -190,7 +190,9 @@ function animateRig(R, s, dt) {
     elL = elR = -0.55; torsoX = 0.08 - up * 0.08; footL = 0.3; footR = 0.2;
   } else if (st === 'fall') { // skydiving: belly down, spread out, steering with the arms
     const turn = clamp(s.turn || 0, -2, 2);
-    rootRot = 1.25; legL = 0.25; legR = -0.05 + Math.sin(t * 9) * 0.06; knL = 0.6; knR = 0.35; armL = [-0.35, 0, 1.35 + turn * 0.15]; armR = [-0.35, 0, -1.35 + turn * 0.15]; elL = elR = -0.4; headX = -0.9; hipRoll = turn * 0.2;
+    const dv = clamp(s.dive || 0, 0, 1); // diving: head down, arms swept back along the body, legs together
+    rootRot = 1.25 + dv * 0.85; legL = lerp(0.25, 0.04, dv); legR = lerp(-0.05, 0.0, dv) + Math.sin(t * 9) * 0.06 * (1 - dv * 0.6); knL = lerp(0.6, 0.12, dv); knR = lerp(0.35, 0.1, dv);
+    armL = [lerp(-0.35, 0.35, dv), 0, lerp(1.35, 0.3, dv) + turn * 0.15]; armR = [lerp(-0.35, 0.35, dv), 0, -lerp(1.35, 0.3, dv) + turn * 0.15]; elL = elR = lerp(-0.4, -0.1, dv); headX = lerp(-0.9, -0.5, dv); hipRoll = turn * 0.2;
   } else if (st === 'glide') { // hanging from the glider handles, legs dangling, leaning into turns
     const turn = clamp(s.turn || 0, -2, 2), g = clamp(s.glideT ?? 1, 0, 1);
     armL = [lerp(-1.8, -3.0, g), 0, 0.18]; armR = [lerp(-1.8, -3.0, g), 0, -0.18]; elL = elR = -0.15;

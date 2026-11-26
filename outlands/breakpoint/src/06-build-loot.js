@@ -13,31 +13,31 @@ function growPose(p, f) {
 const _EDGE = new Map(); function edgeMat(hex) { let m = _EDGE.get(hex); if (!m) _EDGE.set(hex, m = new THREE.LineBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(0.42), transparent: true, opacity: 0.85 })); return m; }
 const BUILD = {
   byKey: new Map(), nodes: new Map(), ghost: null, ghostMats: null, list: [],
-  spec(type, gx, gy, gz, dir) {
-    const s = { type, gx, gy, gz, dir };
+  spec(type, gx, gy, gz, dir, oy = 0) { // oy: the structure's vertical origin, so pieces sit on the ground instead of a global grid
+    oy = Math.round(oy * 20) / 20; const s = { type, gx, gy, gz, dir, oy }, Y = oy;
     if (type === 'wall') {
-      s.key = `w${dir}:${gx},${gy},${gz}`;
-      if (dir === 0) { s.nodes = [[gx, gy, gz], [gx, gy, gz + 1], [gx, gy + 1, gz], [gx, gy + 1, gz + 1]]; s.box = [gx * GS - 0.2, gy * GS, gz * GS, gx * GS + 0.2, gy * GS + GS, gz * GS + GS]; }
-      else { s.nodes = [[gx, gy, gz], [gx + 1, gy, gz], [gx, gy + 1, gz], [gx + 1, gy + 1, gz]]; s.box = [gx * GS, gy * GS, gz * GS - 0.2, gx * GS + GS, gy * GS + GS, gz * GS + 0.2]; }
+      s.key = `w${dir}:${gx},${gy},${gz}@${oy}`;
+      if (dir === 0) { s.nodes = [[gx, gy, gz, Y], [gx, gy, gz + 1, Y], [gx, gy + 1, gz, Y], [gx, gy + 1, gz + 1, Y]]; s.box = [gx * GS - 0.2, (Y + gy * GS), gz * GS, gx * GS + 0.2, (Y + gy * GS) + GS, gz * GS + GS]; }
+      else { s.nodes = [[gx, gy, gz, Y], [gx + 1, gy, gz, Y], [gx, gy + 1, gz, Y], [gx + 1, gy + 1, gz, Y]]; s.box = [gx * GS, (Y + gy * GS), gz * GS - 0.2, gx * GS + GS, (Y + gy * GS) + GS, gz * GS + 0.2]; }
       s.bottom = s.nodes.slice(0, 2);
     } else if (type === 'floor' || type === 'roof') {
-      s.key = (type === 'floor' ? 'f' : 'c') + `:${gx},${gy},${gz}`;
-      s.nodes = [[gx, gy, gz], [gx + 1, gy, gz], [gx, gy, gz + 1], [gx + 1, gy, gz + 1]]; s.bottom = s.nodes;
-      s.box = [gx * GS, gy * GS - 0.3, gz * GS, gx * GS + GS, gy * GS + (type === 'roof' ? 0.2 : 0), gz * GS + GS];
+      s.key = (type === 'floor' ? 'f' : 'c') + `:${gx},${gy},${gz}@${oy}`;
+      s.nodes = [[gx, gy, gz, Y], [gx + 1, gy, gz, Y], [gx, gy, gz + 1, Y], [gx + 1, gy, gz + 1, Y]]; s.bottom = s.nodes;
+      s.box = [gx * GS, (Y + gy * GS) - 0.3, gz * GS, gx * GS + GS, (Y + gy * GS) + (type === 'roof' ? 0.2 : 0), gz * GS + GS];
     } else { // ramp
-      s.key = `r:${gx},${gy},${gz}`;
+      s.key = `r:${gx},${gy},${gz}@${oy}`;
       const lo = gy, hi = gy + 1;
-      if (dir === 0) s.nodes = [[gx, lo, gz], [gx, lo, gz + 1], [gx + 1, hi, gz], [gx + 1, hi, gz + 1]];
-      else if (dir === 1) s.nodes = [[gx + 1, lo, gz], [gx + 1, lo, gz + 1], [gx, hi, gz], [gx, hi, gz + 1]];
-      else if (dir === 2) s.nodes = [[gx, lo, gz], [gx + 1, lo, gz], [gx, hi, gz + 1], [gx + 1, hi, gz + 1]];
-      else s.nodes = [[gx, lo, gz + 1], [gx + 1, lo, gz + 1], [gx, hi, gz], [gx + 1, hi, gz]];
-      s.bottom = s.nodes.slice(0, 2); s.box = [gx * GS, gy * GS, gz * GS, gx * GS + GS, gy * GS + GS, gz * GS + GS];
+      if (dir === 0) s.nodes = [[gx, lo, gz, Y], [gx, lo, gz + 1, Y], [gx + 1, hi, gz, Y], [gx + 1, hi, gz + 1, Y]];
+      else if (dir === 1) s.nodes = [[gx + 1, lo, gz, Y], [gx + 1, lo, gz + 1, Y], [gx, hi, gz, Y], [gx, hi, gz + 1, Y]];
+      else if (dir === 2) s.nodes = [[gx, lo, gz, Y], [gx + 1, lo, gz, Y], [gx, hi, gz + 1, Y], [gx + 1, hi, gz + 1, Y]];
+      else s.nodes = [[gx, lo, gz + 1, Y], [gx + 1, lo, gz + 1, Y], [gx, hi, gz, Y], [gx + 1, hi, gz, Y]];
+      s.bottom = s.nodes.slice(0, 2); s.box = [gx * GS, (Y + gy * GS), gz * GS, gx * GS + GS, (Y + gy * GS) + GS, gz * GS + GS];
     }
     return s;
   },
-  nodeKey: (n) => n[0] + ',' + n[1] + ',' + n[2],
+  nodeKey: (n) => n[0] + ',' + n[1] + ',' + n[2] + '@' + n[3],
   groundedNode(n) {
-    const x = n[0] * GS, y = n[1] * GS, z = n[2] * GS;
+    const x = n[0] * GS, y = n[3] + n[1] * GS, z = n[2] * GS;
     if (H(x, z) >= y - 0.6) return true;
     const list = queryColliders(x - 0.3, z - 0.3, x + 0.3, z + 0.3, _qc);
     for (const c of list) if (!(c.ref && c.ref.building) && c.kind === 'box' && x >= c.x0 - 0.3 && x <= c.x1 + 0.3 && z >= c.z0 - 0.3 && z <= c.z1 + 0.3 && y >= c.y1 - 0.8 && y <= c.y1 + 0.6) return true;
@@ -51,7 +51,7 @@ const BUILD = {
   },
   supported(s) {
     if (this.grounded(s)) return true;
-    for (const n of s.nodes) { const set = this.nodes.get(this.nodeKey(n)); if (set) for (const q of set) { let shared = 0; for (const m of s.nodes) if (q.nodes.some(k => k[0] === m[0] && k[1] === m[1] && k[2] === m[2])) shared++; if (shared >= 2) return true; } }
+    for (const n of s.nodes) { const set = this.nodes.get(this.nodeKey(n)); if (set) for (const q of set) { let shared = 0; for (const m of s.nodes) if (q.nodes.some(k => k[0] === m[0] && k[1] === m[1] && k[2] === m[2] && k[3] === m[3])) shared++; if (shared >= 2) return true; } }
     return false;
   },
   edges(type, dir) { return geo('bedge' + type + dir, () => new THREE.EdgesGeometry(this.mesh(type, 'wood', dir), 30)); },
@@ -69,7 +69,7 @@ const BUILD = {
     const surf = mat === 'stone' ? 'brick' : SURF_OF[mat] || 'plain', m = new THREE.Mesh(this.mesh(s.type, mat, s.dir), surfaceMat(hex, surf));
     // framed edges: every piece gets a darker structural rim so walls, floors and ramps read clearly
     const frame = new THREE.LineSegments(this.edges(s.type, s.dir), edgeMat(hex)); m.add(frame);
-    const [x0, y0, z0, x1, y1, z1] = s.box; m.position.set((x0 + x1) / 2, s.type === 'roof' ? s.gy * GS + GS * 0.21 : (y0 + y1) / 2, (z0 + z1) / 2); m.castShadow = m.receiveShadow = true;
+    const [x0, y0, z0, x1, y1, z1] = s.box; m.position.set((x0 + x1) / 2, s.type === 'roof' ? s.oy + s.gy * GS + GS * 0.21 : (y0 + y1) / 2, (z0 + z1) / 2); m.castShadow = m.receiveShadow = true;
     WORLD.dynRoot.add(m);
     const max = o.hp || CONFIG.build.hp[mat] || 300, bt = o.instant ? 0 : CONFIG.build.buildTime[mat] || 0.5;
     const p = Object.assign({ id: PIECE_ID++, building: true, alive: true, mat, hex, surf, owner, mesh: m, maxHp: max, hp: o.instant ? max : max * 0.15, growT: bt, growMax: bt, life: o.life || 0, noSupport: !!o.noSupport }, s);
@@ -82,29 +82,45 @@ const BUILD = {
     return p;
   },
   targetFor(a, type, rot = 0) {
+    const base = this.originFor(a);
+    if (base !== null) return this.pick(a, type, rot, base, Math.floor((a.pos.y + 0.3 - base) / GS));
+    // a new structure: its grid starts on top of the ground under this piece's base (never sunk into the slope)
+    const s0 = this.pick(a, type, rot, 0, 0); let top = -1e9;
+    for (const n of s0.bottom) top = Math.max(top, groundAt(n[0] * GS, n[2] * GS, a.pos.y + 1.5));
+    return this.pick(a, type, rot, top - 0.05, 0);
+  },
+  pick(a, type, rot, oy, gy) {
     const yaw = a.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw), p = a.pos, pitch = a.pitch || 0;
-    let gy = Math.floor((p.y + 0.3) / GS);
     const ax = Math.abs(fx) > Math.abs(fz);
     const cx = Math.floor(p.x / GS), cz = Math.floor(p.z / GS);
     // standing on one of our ramps facing up it? continue the climb
     const on = a.groundRef && a.groundRef.building && a.groundRef.type === 'ramp' ? a.groundRef : null;
     if (type === 'wall') {
-      const mk = (y) => ax ? this.spec('wall', cx + (fx > 0 ? 1 : 0), y, cz, 0) : this.spec('wall', cx, y, cz + (fz > 0 ? 1 : 0), 1);
+      const mk = (y) => ax ? this.spec('wall', cx + (fx > 0 ? 1 : 0), y, cz, 0, oy) : this.spec('wall', cx, y, cz + (fz > 0 ? 1 : 0), 1, oy);
       if (pitch > 0.7) { const up = mk(gy + 1); if (this.supported(up) || this.byKey.has(mk(gy).key)) return up; }
       return mk(gy);
     }
     const dir = ax ? (fx > 0 ? 0 : 1) : (fz > 0 ? 2 : 3);
     let tx = cx + (ax ? Math.sign(fx) : 0), tz = cz + (ax ? 0 : Math.sign(fz));
-    if (type === 'roof') return this.spec('roof', cx, gy + 1, cz, 0);
-    if (type === 'floor') { if (pitch > 0.7) { const up = this.spec('floor', cx, gy + 1, cz, 0); if (this.supported(up)) return up; } if (pitch < -0.7) return this.spec('floor', cx, gy, cz, 0); return this.spec('floor', tx, gy, tz, 0); }
+    if (type === 'roof') return this.spec('roof', cx, gy + 1, cz, 0, oy);
+    if (type === 'floor') { if (pitch > 0.7) { const up = this.spec('floor', cx, gy + 1, cz, 0, oy); if (this.supported(up)) return up; } if (pitch < -0.7) return this.spec('floor', cx, gy, cz, 0, oy); return this.spec('floor', tx, gy, tz, 0, oy); }
     // ramp
     let rdir = (dir + rot) % 4;
-    if (on && on.dir === dir) { const near = this.spec('ramp', on.gx + (dir === 0 ? 1 : dir === 1 ? -1 : 0), on.gy + 1, on.gz + (dir === 2 ? 1 : dir === 3 ? -1 : 0), on.dir); return near; }
+    if (on && on.dir === dir) { const near = this.spec('ramp', on.gx + (dir === 0 ? 1 : dir === 1 ? -1 : 0), on.gy + 1, on.gz + (dir === 2 ? 1 : dir === 3 ? -1 : 0), on.dir, on.oy); return near; }
     const lx = p.x - cx * GS, lz = p.z - cz * GS; // inside own cell near the back edge? build in own cell
     const back = ax ? (fx > 0 ? lx < 1.4 : lx > GS - 1.4) : (fz > 0 ? lz < 1.4 : lz > GS - 1.4);
     if (back) { tx = cx; tz = cz; }
-    return this.spec('ramp', tx, gy, tz, rdir);
+    return this.spec('ramp', tx, gy, tz, rdir, oy);
   },
+  // where a new structure's grid starts vertically: an existing structure you're on or next to keeps its own origin
+  // (so pieces keep connecting); otherwise the grid starts on top of the ground under the piece
+  originFor(a) {
+    if (a.groundRef && a.groundRef.building) return a.groundRef.oy;
+    const p = a.pos; let best = null, bd = 1e9;
+    for (const q of this.list) { const [x0, y0, z0, x1, y1, z1] = q.box, dx = Math.max(x0 - p.x, 0, p.x - x1), dz = Math.max(z0 - p.z, 0, p.z - z1); if (dx > GS * 2.2 || dz > GS * 2.2 || p.y < y0 - GS * 1.2 || p.y > y1 + GS * 1.6) continue; const d = dx + dz + Math.abs(p.y - y0) * 0.5; if (d < bd) { bd = d; best = q; } }
+    return best ? best.oy : null;
+  },
+
   canPlace(a, s, mat) {
     if (this.byKey.has(s.key)) return 'occupied';
     if (a.mats[mat] < CONFIG.build.cost) return 'mats';
@@ -142,7 +158,7 @@ const BUILD = {
     const s = this.targetFor(a, type, rot), ok = this.canPlace(a, s, mat);
     this.ghost.geometry = this.mesh(type, mat, s.dir); this.ghostLine.geometry = this.edges(type, s.dir); const [x0, y0, z0, x1, y1, z1] = s.box;
     this.ghost.material.opacity = 0.22 + Math.sin(ART.uTime.value * 6) * 0.06;
-    _gp.set((x0 + x1) / 2, type === 'roof' ? s.gy * GS + GS * 0.21 : (y0 + y1) / 2, (z0 + z1) / 2); if (this.ghostKey !== type + s.dir || this.ghost.position.distanceTo(_gp) > GS * 2.5) this.ghost.position.copy(_gp); else this.ghost.position.lerp(_gp, 0.55); this.ghostKey = type + s.dir; // glides between grid cells
+    _gp.set((x0 + x1) / 2, type === 'roof' ? s.oy + s.gy * GS + GS * 0.21 : (y0 + y1) / 2, (z0 + z1) / 2); if (this.ghostKey !== type + s.dir || this.ghost.position.distanceTo(_gp) > GS * 2.5) this.ghost.position.copy(_gp); else this.ghost.position.lerp(_gp, 0.55); this.ghostKey = type + s.dir; // glides between grid cells
     this.ghost.material.color.set(ok === 'ok' ? 0x4fb8ff : 0xff4d5e); this.ghostLine.material.color.set(ok === 'ok' ? 0xffffff : 0xff8a95); this.ghost.visible = SET.data.game.buildPreview; return ok;
   },
   hideGhost() { if (this.ghost) this.ghost.visible = false; },

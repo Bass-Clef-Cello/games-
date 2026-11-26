@@ -34,7 +34,13 @@ Every key and controller button can be remapped in **Settings**.
   - **Water:** eight rivers that run downhill from the high ground to the sea (so each drops where the land does), four waterfalls, three lakes (Mirror Lake is frozen and walkable), dozens of wadeable swamp ponds, a lava crater (it burns) and three wadeable sandbars. You can swim in any river or lake, and boats work on them.
   - **Bridges:** eight bridges cross the inner sea and the straits.
   - **Buildings never overlap.** Every house and tower checks for free ground (moving a few metres if needed), keeps a clear space around its door, and trees and rocks are cleared from inside buildings.
-  - **Every building can be destroyed with weapons.** Bullets hit structures 1.7× harder. City towers are destructible floor by floor: knock out a storey (about 13 rifle shots) and everything above it comes crashing down. The map is restored for the next match.
+  - **Meridian City is twice the size:** a 9 × 9 grid of blocks around the central plaza (it used to be 7 × 7), ringed by skyscrapers up to 13 storeys. Solstice Village and Emberworks Foundry moved outward to make room.
+  - **Every skyscraper has a full interior** (Meridian City and Neon Harbor, 74 towers and about 630 floors in all). Each has a glass curtain wall you can see and shoot through but not walk through, a lobby with doors on two sides (a reception desk, plants and a sofa), and a switchback stair running from the lobby to the roof. Every floor is decorated:
+    - **storage / office:** white-painted brick, a blue-grey checkered floor, a long counter, crates, metal shelving and ceiling lights
+    - **rustic:** plank walls and floors, barrels, tables and a bar
+    - **penthouse (top floor):** floor-to-ceiling glass, carpet, a white column, a bed with a grey quilt, a glass desk and chair, a sofa and a rug
+  - Floors carry loot, and some penthouses hold a chest. Towers on a slope stand on a level stone plinth with entrance ramps. All towers share a few merged meshes, and interiors are only drawn when you're close.
+  - **Every building can be destroyed with weapons.** Bullets hit structures 1.7× harder, and an explosion damages each structure piece once. City towers are destructible floor by floor: knock out a storey and it and everything above it come crashing down. The map is restored for the next match.
   - Haunted Manor and Northstar Village still appear for the seasonal events. Houses have working doors, destructible walls, roofs that cave in, glass, containers, trees and rocks to harvest, chests and floor loot.
 - **Weather:** the weather drifts over a match between clear, overcast, windy, rain, thunderstorm, fog and morning mist, always easing in and out.
   - What falls depends on where you are: rain turns to snow (and storms to blizzards) in the snowfields and to blowing sand in the desert. The volcanic wastes rain ash, and the swamp is always misty.
@@ -63,15 +69,18 @@ Every key and controller button can be remapped in **Settings**.
 - **Melee:** every swing has a wind-up, a strike and a follow-through, and the hit lands on the strike. Quick swings chain into a forehand, backhand and overhead combo, and the harvesting tool and hammer alternate overhead and side swings. A glowing arc follows the weapon's head in each weapon's colour. Hits throw sparks (metal), chips (stone), splinters (wood) or a red burst (players), with a shock ring, a thud and a little camera shake.
 - **Healing and shields:** small and full med kits, shield cells and batteries, and a field stim. Duos and squads have downed states and revives.
 - **Building:** wood, brick and metal walls, floors, ramps and roofs on a 4.6 m grid, so a wall is about twice a player's height.
+  - **Pieces sit on top of the ground.** A new structure starts at the highest ground under its first piece, so walls no longer sink into slopes. Anything you build next to or on top of it shares its grid and keeps connecting.
   - **Hold to build:** a new piece goes down the instant your aim moves to a new grid cell, otherwise at a steady quick beat. Build while running and jumping. The preview glides between cells.
   - Each material has its own look, construction, hit effects and sound. Wood planks spring up. Brick rises course by course from the ground in a puff of dust. Metal panels unfold sideways in a shower of sparks. Hits throw splinters, brick chips and dust, or sparks.
   - Support checks and collapse are unchanged.
 - **The Vanguard:** an original four-engine propeller bomber, about twice the size of the old Skybus. It has a glazed nose, a long straight wing, a tall blue tail with an orange chevron and polished aluminium in the game's colours, with no real-world aircraft markings.
-  - It crosses the whole expanded map at 530 m on a new random route every match (drawn on the map) and takes 45 seconds. It climbs through a bank of clouds.
+  - It crosses the whole expanded map at 530 m on a new random route every match (drawn on the map) and takes 30 seconds. It climbs through a bank of clouds.
   - The match opens in a zoomed-out third-person view: the camera sits about 190 m behind and above the plane with the map spread out below. The mouse swings it around the plane.
   - R or right mouse cycles to the cabin view (you ride in a lit cabin amidships with up to 15 other players in their outfits, seen through a band of windows) and to a close outside orbit.
   - The rear belly ramp opens a few seconds in. Jumping walks you aft and you drop out through it, and the camera eases into the skydive.
   - Freefall has wind streaks, and you fall through the clouds with the whole map visible below.
+  - **Dive:** look down and hold forward to tuck into a head-first dive. You fall up to about twice as fast (85 m/s instead of 40) and trade some forward speed for it.
+  - **Glide any time:** press Space at any height to open the glider. It still opens by itself about 70 m above the ground.
   - Four propellers, engine drone, wind and a short intro theme.
 - **The storm:** six shrinking phases. A supply drop arrives with each of phases 2–5.
 - **Bots:** 59 per match, five skill tiers drawn with the spec's odds (30/30/22/15/3%). Bots obey line of sight, view cones, reaction time, range, ammo, fire rate and projectile travel. In testing, measured accuracy was roughly 15–25%, 30–35%, 40–50% and 55–65% for the lower four tiers, and about 90% for elite bots (from a smaller sample). Bots loot, open doors, heal, build cover, follow the storm, revive teammates, chase artifacts and use elemental powers.
@@ -131,7 +140,7 @@ The art direction follows the FortDay reference: a colourful, slightly exaggerat
   - gabled roofs with chimneys
   - corner trim, eaves and foundations; window frames and sills; doorsteps and panelled doors
   - awnings and signs (neon at Neon Harbor), and rooftop clutter
-  - city towers with bases, parapets and antennas
+  - skyscrapers with glass curtain walls, mullions, corner columns, parapets, rooftop plant rooms and antennas
 - **Characters:**
   - a shaped torso, muscled limbs, rounded shoes, hands with thumbs, and a face with eyes, brows, nose, mouth and ears
   - the same rig and hitbox for every outfit
@@ -199,7 +208,7 @@ The source is in `src/`, numbered in load order:
 |---|---|
 | `01-core` | config and content |
 | `02b-art` | art kit: palette, quality presets, foliage/building/water/storm materials, trees, clouds, ground cover |
-| `03-world`, `03b-biomes` | terrain and locations; the expanded world (biomes, rivers, lakes, bridges, new locations, chunked terrain) |
+| `03-world`, `03b-biomes`, `03c-towers` | terrain and locations; the expanded world (biomes, rivers, lakes, bridges, new locations, chunked terrain); skyscrapers with interiors |
 | `04-character`, `04b-human`, `04c-body` | hats, gliders, weapons and animation; characters, faces and hair; the sculpted skinned body, head and cloth shader |
 | `05-combat` | combat |
 | `06-build-loot` | building and loot |

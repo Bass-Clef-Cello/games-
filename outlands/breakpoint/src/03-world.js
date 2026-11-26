@@ -219,6 +219,7 @@ function raycastWorld(o, d, maxT, opt = {}) {
     const key = Math.floor(px / cs) + ',' + Math.floor(pz / cs); const a = CG.map.get(key); if (!a) continue;
     for (const c of a) {
       if (!c.on || c.stamp === s) continue; c.stamp = s;
+      if (c.passRay && !opt.glass) continue; // glass: blocks movement, not bullets or sight
       if (opt.skip && opt.skip(c)) continue;
       const tt = rayBox(c, o.x, o.y, o.z, d.x, d.y, d.z, best); if (tt >= 0 && tt < best) { best = tt; hit = c; }
     }
@@ -379,33 +380,6 @@ function houseTrim(x, y, z, w, d, h, o, mat, hex) {
   }
 }
 function container(x, z, alongX, hex, y = null) { const b = y ?? H(x, z); return envPiece(x, b, z, alongX ? 6 : 2.6, 2.6, alongX ? 2.6 : 6, 'metal', hex, { hp: 560 }); }
-// towers are solid, destructible floor by floor: knock out a floor and everything above it comes down
-function towerGeo(w, hh, d) { const g = new THREE.BoxGeometry(w, hh, d), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * Math.max(1, Math.round((i < 16 ? d : w) / 4)), uv.getY(i) * Math.max(1, Math.round(hh / 4))); return g; }
-function tower(x, z, w, d, h, hex, y = null) {
-  const b = (y ?? H(x, z)) - 1, fh = 4.5, n = Math.max(1, Math.round((h + 1) / fh)), H0 = n * fh;
-  if (footprintBlocked(x - w / 2, z - d / 2, x + w / 2, z + d / 2)) return null; claimFootprint(x - w / 2 - 0.6, z - d / 2 - 0.6, x + w / 2 + 0.6, z + d / 2 + 0.6);
-  sbox(x, b, z, w + 0.8, 4.2, d + 0.8, new THREE.Color(hex).multiplyScalar(0.7).getHex(), { collide: false }); // street-level base
-  const T = { x, z, w, d, b, fh, n, hex, alive: n, floors: [] };
-  T.mesh = new THREE.Mesh(towerGeo(w, H0, d), getMat(hex, { map: WIN_TEX })); T.mesh.position.set(x, b + H0 / 2, z); T.mesh.castShadow = T.mesh.receiveShadow = true; WORLD.dynRoot.add(T.mesh);
-  const deco = new THREE.Group(), dm = getMat(0xc8ccd2), add = (gw, gh, gd, px, py, pz, m = dm) => { const q = new THREE.Mesh(GEO_BOX, m); q.scale.set(gw, gh, gd); q.position.set(px, py, pz); q.castShadow = true; deco.add(q); };
-  add(w + 0.5, 0.6, d + 0.5, 0, 0.3, 0); add(w * 0.5, 2.2, d * 0.5, 0, 1.7, 0, getMat(0x6a7078)); add(0.12, 5, 0.12, w * 0.25, 5.3, 0); add(0.35, 0.35, 0.35, w * 0.25, 7.9, 0, getMat(0xff4d5e, { emissive: 0xff4d5e, ei: 1.5 }));
-  deco.position.set(x, b + H0, z); WORLD.dynRoot.add(deco); T.deco = deco;
-  for (let i = 0; i < n; i++) { const p = { id: PIECE_ID++, env: true, mat: 'stone', hex, alive: true, maxHp: 650, hp: 650, tower: T, idx: i, pos: new THREE.Vector3(x, b + i * fh + fh / 2, z) }; p.collider = boxCollider(x - w / 2, b + i * fh, z - d / 2, x + w / 2, b + (i + 1) * fh, z + d / 2, p, { mat: 'stone' }); WORLD.pieces.set(p.id, p); T.floors.push(p); }
-  (WORLD.towers = WORLD.towers || []).push(T); return T;
-}
-function towerFloorDestroyed(p) {
-  const T = p.tower; if (T.busy) return; T.busy = true;
-  for (const f of T.floors) if (f.idx > p.idx && f.alive) destroyPiece(f, null, true);
-  const keep = p.idx; T.alive = keep;
-  // the upper storeys come down in a cloud of dust and concrete
-  const top = T.b + T.n * T.fh, bot = T.b + keep * T.fh, q = GFXQ.q.particles;
-  for (let yy = bot; yy < top; yy += 3) { FX.debris(T.x, yy, T.z, T.hex, Math.round(5 * q) + 1, 0.9); FX.burst(T.x, yy, T.z, Math.round(10 * q), { col: 0xb8b0a4, speed: 6, life: 1.4, size: 2.2, grow: 1.6, drag: 2 }); }
-  FX.burst(T.x, bot + 1, T.z, Math.round(40 * q), { col: 0xc8c0b4, speed: 10, vy: 1, life: 2.2, size: 3, grow: 2, solid: true, drag: 2 }); AUDIO.boom(new THREE.Vector3(T.x, bot, T.z), 1.6);
-  if (camera.position.distanceTo(p.pos) < 120) addShake(0.6);
-  T.mesh.geometry.dispose(); if (keep > 0) { T.mesh.geometry = towerGeo(T.w, keep * T.fh, T.d); T.mesh.position.y = T.b + keep * T.fh / 2; } else T.mesh.visible = false;
-  T.deco.visible = false; T.busy = false;
-}
-
 // Trees & rocks (instanced, harvestable, destructible)
 const PROP_KINDS = {
   autumn: { trunk: [0.45, 3.5], top: 'ball', topCol: 0xe07a30, trunkCol: 0x5a3a22, hp: 300, mat: 'wood' },
@@ -470,15 +444,15 @@ function lootAround(p, n, r) { for (let i = 0; i < n; i++) { const a = rand(0, 6
 const GEN = {
   city(p) {
     const y = p.ph;
-    for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) {
-      const x = p.x + i * 22, z = p.z + j * 22; if (Math.abs(i) <= 1 && Math.abs(j) <= 1) continue;
-      if (Math.abs(i) === 3 || Math.abs(j) === 3 || Math.random() < 0.35) tower(x, z, rand(12, 16), rand(12, 16), rand(18, 58), pick([0xb8c8d8, 0x8fb0d0, 0xe0d0b8, 0x9ac0c8, 0xd8b8a8]), y);
+    for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { // twice the old footprint; outer blocks are skyscrapers
+      const x = p.x + i * 24, z = p.z + j * 24, ring = Math.max(Math.abs(i), Math.abs(j)); if (ring <= 1) continue;
+      if (ring >= 3 || Math.random() < 0.4) tower(x, z, rand(13, 17), rand(13, 17), ring === 4 ? rand(22, 46) : rand(30, 60), pick([0xb8c8d8, 0x8fb0d0, 0xe0d0b8, 0x9ac0c8, 0xd8b8a8]), y);
       else house(x, z, rand(10, 13), rand(9, 12), 4.2, { mat: pick(['stone', 'metal']), hex: pick([0xf2e6cc, 0xd8e4ee, 0xe8b48a, 0xb8d8e8, 0xf0c8c0]), windows: true, y: y - 0.3, shop: true, doorSide: 0 });
     }
     sbox(p.x, y - 0.4, p.z, 30, 0.6, 30, 0x9a9a9a, { collide: false }); // plaza
     sbox(p.x, y, p.z, 4, 1.2, 4, 0x8a8a8a); sgeo(new THREE.CylinderGeometry(0.6, 0.8, 7, 8), p.x, y + 4.5, p.z, 0xffb020, { metal: 0.6, rough: 0.3 });
-    WORLD.vehicleSpots.push([p.x + 18, p.z + 0], [p.x - 18, p.z + 4], [p.x, p.z + 40]);
-    lootAround(p, 10, 30);
+    WORLD.vehicleSpots.push([p.x + 18, p.z + 0], [p.x - 18, p.z + 4], [p.x, p.z + 36], [p.x + 36, p.z - 12]);
+    lootAround(p, 14, 32);
   },
   docks(p) {
     const y = p.ph;
@@ -511,7 +485,7 @@ const GEN = {
     const y = p.ph;
     for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
       const x = p.x + i * 20, z = p.z + j * 20; if (i === 0 && j === 0) continue;
-      if (Math.random() < 0.45) { const h = rand(14, 36); tower(x, z, 11, 11, h, 0x2a2a3a, y); sbox(x + 5.7, y + h * 0.6, z, 0.3, 5, 6, pick([0xff3af0, 0x3af0ff, 0xffd23a]), { emissive: pick([0xff3af0, 0x3af0ff, 0xffd23a]), ei: 1.6, collide: false }); }
+      if (Math.random() < 0.45) { const h = rand(14, 36); tower(x, z, 12, 12, h, 0x2a2a3a, y); sbox(x + 6.2, y + h * 0.6, z, 0.3, 5, 6, pick([0xff3af0, 0x3af0ff, 0xffd23a]), { emissive: pick([0xff3af0, 0x3af0ff, 0xffd23a]), ei: 1.6, collide: false }); }
       else house(x, z, 10, 9, 4, { mat: 'metal', hex: pick([0x3a3a5a, 0x4a3a6a, 0x2a3a5a]), windows: true, y: y - 0.3, shop: true, neon: true, awning: pick([0xff3af0, 0x3af0ff, 0xffd23a]), doorSide: 0 });
     }
     WORLD.vehicleSpots.push([p.x, p.z + 46]); lootAround(p, 8, 40);
@@ -670,7 +644,7 @@ function generateWorld(progress) {
     for (const p of WORLD.props) if (p.alive && WORLD.footprints.some(f => p.x > f[0] - 1 && p.x < f[2] + 1 && p.z > f[1] - 1 && p.z < f[3] + 1)) { p.alive = false; removeCollider(p.collider); }
     WORLD.props = WORLD.props.filter(p => p.alive);
     progress(0.75);
-    buildPropInstances(); flushBatches(); buildSkyArt(scene); GROUND.build(scene); progress(0.9);
+    buildPropInstances(); flushBatches(); buildCityMeshes(); buildSkyArt(scene); GROUND.build(scene); progress(0.9);
   } finally { Math.random = saved; }
 }
 function nearestPOI(x, z) { let best = null, bd = 1e9; for (const p of POIS) { const d = Math.hypot(x - p.x, z - p.z) - p.r; if (d < bd) { bd = d; best = p; } } return bd < 40 ? best : null; }

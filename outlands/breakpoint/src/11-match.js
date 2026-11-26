@@ -54,7 +54,7 @@ function startMatch(modeId, opt = {}) {
   // the Vanguard's flight path
   const ang = rand(0, Math.PI * 2), off = rand(-380, 380), dir = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)), side = new THREE.Vector3(-dir.z, 0, dir.x);
   const start = side.clone().multiplyScalar(off).addScaledVector(dir, -1250), end = side.clone().multiplyScalar(off).addScaledVector(dir, 1250);
-  MATCH.plane = { start: start.setY(530), end: end.setY(530), pos: start.clone(), t: 0, dur: 45,  doorsAt: 0.1, dropBy: 0.93, dir };
+  MATCH.plane = { start: start.setY(530), end: end.setY(530), pos: start.clone(), t: 0, dur: 30, doorsAt: 0.1, dropBy: 0.93, dir };
   VANGUARD.visible = true; VANGUARD.position.copy(start); VANGUARD.lookAt(end); VANGUARD.rotateY(Math.PI);
   MATCH.zone = { cur: { x: 0, z: 0, r: ZONE_R0 }, from: null, next: null, phase: -1, timer: 0, state: 'idle', acc: new Map() };
   AUDIO.loop('plane', 'vehicles', 55, 0.3, 'sawtooth'); AUDIO.setLoop('plane', 0.12);
@@ -94,12 +94,18 @@ function teamAliveCount(team, except) { return ACTORS.filter(a => a.alive && a.t
 function jumpFromPlane(a) {
   if (a.state !== 'plane') return; const v = MATCH.plane;
   a.state = 'fall'; a.busExit = null; SKYBUS.riders.delete(a); const U = VANGUARD.userData; VANGUARD.updateMatrixWorld(true); a.pos.copy(U.outPos).add(new THREE.Vector3(rand(-0.4, 0.4), 0, 0)); U.bus.localToWorld(a.pos); a.vel.copy(v.dir).multiplyScalar(14); a.vel.y = 3;
-  if (a === PLAYER) { CAM.fov = camera.fov; cameraBlendStart(1.1); camera.near = 0.1; camera.updateProjectionMatrix(); AUDIO.noise('sfx', { dur: 0.9, vol: 0.35, f: 1400, fEnd: 200 }); a.pitch = -0.75; a.yaw = Math.atan2(-v.dir.x, -v.dir.z); }
+  if (a === PLAYER) { CAM.fov = camera.fov; cameraBlendStart(1.1); camera.near = 0.1; camera.updateProjectionMatrix(); AUDIO.noise('sfx', { dur: 0.9, vol: 0.35, f: 1400, fEnd: 200 }); a.pitch = -0.75; a.yaw = Math.atan2(-v.dir.x, -v.dir.z); toast(`Look down + ${keyName('forward')} to dive · ${keyName('jump')} opens your glider any time`); }
 }
 function skydive(a, wish, dt, deploy) {
   const g = groundAt(a.pos.x, a.pos.z, a.pos.y), h = a.pos.y - g;
-  if (a.state === 'fall') { if (h < 70 || (deploy && h > 15 && h < 160)) { a.state = 'glide'; if (a === PLAYER) AUDIO.noise('sfx', { dur: 0.4, vol: 0.25, f: 1200 }); } a.vel.y = lerp(a.vel.y, -40, dt * 2); const s = 22; a.vel.x = lerp(a.vel.x, wish.x * s, dt * 2); a.vel.z = lerp(a.vel.z, wish.z * s, dt * 2); }
-  else { a.vel.y = lerp(a.vel.y, -9, dt * 4); const s = a.element && a.element.id === 'air' ? 26 : 19; /* Air: the best glider */ a.vel.x = lerp(a.vel.x, wish.x * s, dt * 3); a.vel.z = lerp(a.vel.z, wish.z * s, dt * 3); }
+  if (a.state === 'fall') {
+    if (h < 70 || (deploy && h > 15)) { a.state = 'glide'; a.dive = 0; if (a === PLAYER) AUDIO.noise('sfx', { dur: 0.4, vol: 0.25, f: 1200 }); } // open the glider whenever you like; it opens itself near the ground
+    // dive: look down and push forward to drop faster (you trade some forward speed for it)
+    const fx = -Math.sin(a.yaw), fz = -Math.cos(a.yaw), fwd = wish.x * fx + wish.z * fz;
+    const k = a.state === 'fall' && fwd > 0.3 ? clamp((-(a.pitch || 0) - 0.35) / 0.6, 0, 1) : 0; a.dive = lerp(a.dive || 0, k, Math.min(1, dt * 3));
+    a.vel.y = lerp(a.vel.y, -40 - 45 * a.dive, dt * 2); const s = 22 * (1 - 0.45 * a.dive); a.vel.x = lerp(a.vel.x, wish.x * s, dt * 2); a.vel.z = lerp(a.vel.z, wish.z * s, dt * 2);
+  }
+  else { a.dive = 0; a.vel.y = lerp(a.vel.y, -9, dt * 4); const s = a.element && a.element.id === 'air' ? 26 : 19; /* Air: the best glider */ a.vel.x = lerp(a.vel.x, wish.x * s, dt * 3); a.vel.z = lerp(a.vel.z, wish.z * s, dt * 3); }
   a.pos.addScaledVector(a.vel, dt); skydiveFx(a, dt);
   const r = Math.hypot(a.pos.x, a.pos.z), RB = WORLD.half - 60; if (r > RB) { a.pos.x *= RB / r; a.pos.z *= RB / r; }
   const g2 = groundAt(a.pos.x, a.pos.z, a.pos.y + 1);

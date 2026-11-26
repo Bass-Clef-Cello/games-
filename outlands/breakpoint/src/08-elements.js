@@ -94,7 +94,7 @@ function useAbility(a, i, aim) {
     case 'barrier': {
       const yaw = Math.atan2(-flat.x, -flat.z), saved = a.yaw; a.yaw = yaw;
       const s = BUILD.targetFor(a, 'wall'); a.yaw = saved;
-      const list = [s]; if (s.dir === 0) list.push(BUILD.spec('wall', s.gx, s.gy, s.gz - 1, 0), BUILD.spec('wall', s.gx, s.gy, s.gz + 1, 0)); else list.push(BUILD.spec('wall', s.gx - 1, s.gy, s.gz, 1), BUILD.spec('wall', s.gx + 1, s.gy, s.gz, 1));
+      const list = [s]; if (s.dir === 0) list.push(BUILD.spec('wall', s.gx, s.gy, s.gz - 1, 0, s.oy), BUILD.spec('wall', s.gx, s.gy, s.gz + 1, 0, s.oy)); else list.push(BUILD.spec('wall', s.gx - 1, s.gy, s.gz, 1, s.oy), BUILD.spec('wall', s.gx + 1, s.gy, s.gz, 1, s.oy));
       for (const sp of list) { const p = BUILD.placeSpec(sp, a, ab.mat, { hp: ab.hp, instant: true, noSupport: true, life: ab.life, hex: ab.mat === 'ice' ? 0xbfefff : 0x8a8a6a }); if (p) { FX.debris(p.mesh.position.x, p.mesh.position.y, p.mesh.position.z, ab.mat === 'ice' ? 0xdff6ff : 0x7a7a5a, 6); a.stats.built--; } }
       AUDIO.boom(a.pos, 0.6); break;
     }

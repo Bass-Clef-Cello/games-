@@ -255,11 +255,13 @@ function explode(pos, radius, dmg, src, o = {}) {
   // structures
   if (o.struct) {
     const list = queryColliders(pos.x - radius, pos.z - radius, pos.x + radius, pos.z + radius, _qc).slice();
+    const near = new Map(); // one hit per structure piece (a tower floor has many colliders), from its nearest part
     for (const c of list) {
       if (!c.ref) continue; const cx = (c.x0 + c.x1) / 2, cy = (c.y0 + c.y1) / 2, cz = (c.z0 + c.z1) / 2;
       const dl = Math.hypot(cx - pos.x, (cy - pos.y) * 0.7, cz - pos.z); if (dl > radius + 1.5) continue;
-      damageRef(c.ref, o.struct * (1 - clamp(dl / (radius + 1.5), 0, 1) * 0.5), src, false, null);
+      if (!near.has(c.ref) || near.get(c.ref) > dl) near.set(c.ref, dl);
     }
+    for (const [ref, dl] of near) damageRef(ref, o.struct * (1 - clamp(dl / (radius + 1.5), 0, 1) * 0.5), src, false, null);
   }
 }
 

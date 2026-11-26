@@ -482,7 +482,7 @@ const CHALLENGE_POOL = [
 
 // The Frontier — 24 named locations
 const POIS = [
-  { name: 'Meridian City', x: 0, z: 0, r: 75, theme: 'city' },
+  { name: 'Meridian City', x: 0, z: 0, r: 108, theme: 'city' },
   { name: 'Rustwater Docks', x: -330, z: 250, r: 55, theme: 'docks', h: 2.5 },
   { name: 'Verdant Valley', x: -150, z: 185, r: 55, theme: 'farm' },
   { name: 'Ashen Peak', x: 300, z: -310, r: 45, theme: 'volcano', h: 52 },
@@ -501,11 +501,11 @@ const POIS = [
   { name: 'Stormbreak Dam', x: -300, z: -285, r: 45, theme: 'dam' },
   { name: 'Grand Observatory', x: 100, z: -430, r: 35, theme: 'observatory', h: 30 },
   { name: 'Blackstone Quarry', x: 440, z: -190, r: 40, theme: 'quarry' },
-  { name: 'Solstice Village', x: -60, z: 135, r: 40, theme: 'village' },
+  { name: 'Solstice Village', x: 70, z: 198, r: 40, theme: 'village' },
   { name: 'Rustfield Outpost', x: 225, z: -150, r: 35, theme: 'outpost' },
   { name: 'Coral Coast', x: 455, z: 90, r: 38, theme: 'coral', h: 2.5 },
   { name: "Warden's Keep", x: -205, z: 405, r: 42, theme: 'keep' },
-  { name: 'Emberworks Foundry', x: 115, z: -95, r: 38, theme: 'foundry' },
+  { name: 'Emberworks Foundry', x: -108, z: -186, r: 38, theme: 'foundry' },
   // the four outer islets (reach them by gliding, swimming or boat)
   { name: 'Gull Rock', x: -102, z: 582, r: 26, theme: 'islet', h: 3.2, fr: 46 },
   { name: 'Driftwood Key', x: -556, z: -198, r: 26, theme: 'islet', h: 3.2, fr: 46 },
