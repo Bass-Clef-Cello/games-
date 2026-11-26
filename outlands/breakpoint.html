@@ -6245,7 +6245,7 @@ function startMatch(modeId, opt = {}) {
   // the Vanguard's flight path
   const ang = rand(0, Math.PI * 2), off = rand(-380, 380), dir = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)), side = new THREE.Vector3(-dir.z, 0, dir.x);
   const start = side.clone().multiplyScalar(off).addScaledVector(dir, -1250), end = side.clone().multiplyScalar(off).addScaledVector(dir, 1250);
-  MATCH.plane = { start: start.setY(530), end: end.setY(530), pos: start.clone(), t: 0, dur: 68, doorsAt: 0.1, dropBy: 0.93, dir };
+  MATCH.plane = { start: start.setY(530), end: end.setY(530), pos: start.clone(), t: 0, dur: 45,  doorsAt: 0.1, dropBy: 0.93, dir };
   VANGUARD.visible = true; VANGUARD.position.copy(start); VANGUARD.lookAt(end); VANGUARD.rotateY(Math.PI);
   MATCH.zone = { cur: { x: 0, z: 0, r: ZONE_R0 }, from: null, next: null, phase: -1, timer: 0, state: 'idle', acc: new Map() };
   AUDIO.loop('plane', 'vehicles', 55, 0.3, 'sawtooth'); AUDIO.setLoop('plane', 0.12);
