@@ -65,7 +65,8 @@ function buildSkybus() {
 const SKYBUS = { view: 'cabin', camYaw: 0, camPitch: -0.1, riders: new Map(), music: null, clouds: [], sway: 0 };
 const _bv = new THREE.Vector3(), _bq = new THREE.Quaternion(), _bw2 = new THREE.Vector3();
 function skybusStart() {
-  SKYBUS.riders.clear(); SKYBUS.view = 'cabin'; SKYBUS.camYaw = 0; SKYBUS.camPitch = -0.15; SKYBUS.busYaw = Math.atan2(MATCH.plane.dir.x, MATCH.plane.dir.z) + Math.PI;
+  SKYBUS.riders.clear(); SKYBUS.view = 'pov'; SKYBUS.camYaw = 0; SKYBUS.camPitch = -0.15; SKYBUS.busYaw = Math.atan2(MATCH.plane.dir.x, MATCH.plane.dir.z) + Math.PI;
+  PLAYER.yaw = Math.atan2(-MATCH.plane.dir.x, -MATCH.plane.dir.z); PLAYER.pitch = -0.45; // start looking ahead and down over the map
   // the player rides first; then as many others as fit inside, in their outfits
   const order = [PLAYER, ...ACTORS.filter(a => a !== PLAYER && a.state === 'plane')]; order.slice(0, 16).forEach((a, i) => SKYBUS.riders.set(a, i));
   // a bank of clouds along the route at cruising height, to fly through (and fall through after jumping)
@@ -114,10 +115,14 @@ function skybusTickExit(a, dt) { // returns true when the rider leaves the coach
 // the camera aboard: in the cabin behind your own shoulder, or circling outside; free look in both
 function skybusCamera(a, dt) {
   const g = VANGUARD, U = g.userData, I = INPUT;
-  if (I.pressed('rotate') || I.pressed('aim')) SKYBUS.view = SKYBUS.view === 'cabin' ? 'outside' : 'cabin';
+  if (I.pressed('rotate') || I.pressed('aim')) SKYBUS.view = { pov: 'cabin', cabin: 'outside', outside: 'pov' }[SKYBUS.view]; // the Skybus's own view -> cabin -> outside
   SKYBUS.camYaw = a.yaw; SKYBUS.camPitch = clamp(a.pitch, -1.2, 0.9);
   const want = new THREE.Vector3(), look = new THREE.Vector3();
-  if (SKYBUS.view === 'cabin' || a.busExit != null) {
+  let fov = SET.data.game.fov;
+  if (SKYBUS.view === 'pov') { // the Skybus's own point of view: a wide lens on the nose of the coach, looking out over the whole map
+    const yaw = a.yaw, p = clamp(a.pitch, -1.45, 0.6); want.set(0, 0.9, -7.6); U.bus.localToWorld(want);
+    look.set(want.x - Math.sin(yaw) * Math.cos(p), want.y + Math.sin(p), want.z - Math.cos(yaw) * Math.cos(p)); fov = Math.max(SET.data.game.fov, 105);
+  } else if (SKYBUS.view === 'cabin') {
     const i = SKYBUS.riders.get(a) ?? 0, slot = U.slots[i];
     const base = a.busExit != null ? _bv.copy(slot.p).lerp(U.doorPos, clamp(a.busExit / 0.7, 0, 1)) : _bv.copy(slot.p);
     const yawL = SKYBUS.camYaw - SKYBUS.busYaw, dir = new THREE.Vector3(-Math.sin(yawL), 0, -Math.cos(yawL));
@@ -127,8 +132,8 @@ function skybusCamera(a, dt) {
   } else {
     const d = 34, yaw = SKYBUS.camYaw; want.set(g.position.x + Math.sin(yaw) * d * Math.cos(SKYBUS.camPitch), g.position.y + 8 - Math.sin(SKYBUS.camPitch) * d, g.position.z + Math.cos(yaw) * d * Math.cos(SKYBUS.camPitch)); look.copy(g.position).y += 6;
   }
-  camera.position.lerp(want, Math.min(1, dt * (SKYBUS.view === 'cabin' ? 14 : 4))); camera.lookAt(look);
-  camera.fov = SET.data.game.fov; camera.near = 0.05; camera.updateProjectionMatrix();
+  if (SKYBUS.view === 'pov') camera.position.copy(want); else camera.position.lerp(want, Math.min(1, dt * (SKYBUS.view === 'cabin' ? 14 : 4))); camera.lookAt(look);
+  camera.fov = lerp(camera.fov, fov, Math.min(1, dt * 6)); camera.near = 0.05; camera.updateProjectionMatrix();
 }
 // smooth hand-off from one camera to another (bus door -> skydive)
 const CAMBLEND = { t: 0, max: 0.9, pos: new THREE.Vector3(), quat: new THREE.Quaternion() };

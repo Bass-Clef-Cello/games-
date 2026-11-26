@@ -89,7 +89,7 @@ function teamAliveCount(team, except) { return ACTORS.filter(a => a.alive && a.t
 function jumpFromPlane(a) {
   if (a.state !== 'plane') return; const v = MATCH.plane;
   a.state = 'fall'; a.busExit = null; SKYBUS.riders.delete(a); const U = VANGUARD.userData; VANGUARD.updateMatrixWorld(true); a.pos.copy(U.outPos).add(new THREE.Vector3(rand(-0.4, 0.4), 0, 0)); U.bus.localToWorld(a.pos); a.vel.copy(v.dir).multiplyScalar(14); a.vel.y = 3;
-  if (a === PLAYER) { cameraBlendStart(1.1); camera.near = 0.1; camera.updateProjectionMatrix(); AUDIO.noise('sfx', { dur: 0.9, vol: 0.35, f: 1400, fEnd: 200 }); a.pitch = -0.75; a.yaw = Math.atan2(-v.dir.x, -v.dir.z); }
+  if (a === PLAYER) { CAM.fov = camera.fov; cameraBlendStart(1.1); camera.near = 0.1; camera.updateProjectionMatrix(); AUDIO.noise('sfx', { dur: 0.9, vol: 0.35, f: 1400, fEnd: 200 }); a.pitch = -0.75; a.yaw = Math.atan2(-v.dir.x, -v.dir.z); }
 }
 function skydive(a, wish, dt, deploy) {
   const g = groundAt(a.pos.x, a.pos.z, a.pos.y), h = a.pos.y - g;

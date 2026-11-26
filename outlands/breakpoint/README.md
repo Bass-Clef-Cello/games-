@@ -12,7 +12,7 @@ Pick a mode in the lobby and press **PLAY**. Click the game to capture the mouse
 |---|---|---|
 | Move / look | WASD / mouse | Left stick / right stick |
 | Jump (also: leave the Skybus, open glider) | Space | A / Cross |
-| Skybus: cabin / outside view | R or right mouse | LT |
+| Skybus: Skybus view / cabin / outside | R or right mouse | LT |
 | Sprint / crouch & slide | Shift / C | L3 (toggle) / R3 |
 | Fire or M1 / aim | Left / right mouse | RT / LT |
 | Reload / interact | R / E | X / Square (interact if something is in reach, otherwise reload) |
@@ -48,7 +48,8 @@ Every key and controller button can be remapped in **Settings**.
   - Support checks and collapse are unchanged.
 - **The Vanguard Skybus:** a full-size coach hung on swaying cables beneath a twin-engine airship. It is an original design rather than a copy of another game's bus.
   - It crosses the whole expanded map on a new random route every match (the route is drawn on the map), climbing through a bank of clouds.
-  - You ride inside with up to 15 other players in their outfits, idling. Look anywhere from the cabin, or switch to an orbiting outside view (R or right mouse).
+  - The match opens in the **Skybus's own point of view**: a wide 105° lens on the nose of the coach, looking out over the whole map. Look anywhere with the mouse.
+  - R or right mouse cycles to the cabin view (you ride inside with up to 15 other players in their outfits, idling) and to an orbiting outside view.
   - The rear door opens a few seconds in. Jumping walks you to the door, you leap out, and the camera eases into the skydive.
   - Freefall has wind streaks and falls through the clouds, and the whole map is visible below.
   - Engines, propellers, wind and a short intro theme play on board.
