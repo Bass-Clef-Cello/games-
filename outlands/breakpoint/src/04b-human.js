@@ -121,6 +121,10 @@ function strandGeo(strands, sides = 4) {
 // Body types & per-character variety
 // ---------------------------------------------------------------------------
 const BUILDS = {
+  // the house build every outfit uses: slim and straight, narrow shoulders, long legs, light muscle tone
+  standard: { sh: 0.3, chest: 0.19, waist: 0.166, hip: 0.178, arm: 0.86, leg: 0.95, bust: 0, pec: 0.008, glute: 0.016, h: 1.0, f: false, tone: 0.45 },
+  // the same shape, feminine: a touch narrower at the shoulders and waist, a little more at the hips, a light bust
+  fstandard: { sh: 0.285, chest: 0.183, waist: 0.148, hip: 0.19, arm: 0.8, leg: 0.95, bust: 0.026, pec: 0, glute: 0.022, h: 0.97, f: true, tone: 0.4 },
   slim: { sh: 0.3, chest: 0.19, waist: 0.155, hip: 0.18, arm: 0.92, leg: 0.95, bust: 0, pec: 0.012, glute: 0.02, h: 1.0, f: false },
   athletic: { sh: 0.325, chest: 0.208, waist: 0.168, hip: 0.185, arm: 1.02, leg: 1.0, bust: 0, pec: 0.022, glute: 0.022, h: 1.02, f: false },
   broad: { sh: 0.345, chest: 0.228, waist: 0.198, hip: 0.2, arm: 1.12, leg: 1.08, bust: 0, pec: 0.026, glute: 0.024, h: 1.04, f: false },
@@ -131,9 +135,8 @@ const BUILDS = {
 const FEM_HAIR = ['long', 'ponytail', 'bun', 'braids', 'curls'];
 function bodyFor(o) {
   if (o.body && BUILDS[o.body]) return o.body;
-  const h = hHash(JSON.stringify(o)); if (o.topType === 'mascot') return 'broad';
   const fem = FEM_HAIR.includes(o.hairStyle) && o.hairStyle !== 'curls' || ['dress', 'bodysuit'].includes(o.topType) || o.pantsType === 'skirt' || (o.hairStyle === 'curls' && o.topType !== 'jacket');
-  return fem ? ['fslim', 'fathletic', 'fcurvy'][h % 3] : ['slim', 'athletic', 'athletic', 'broad'][h % 4];
+  return fem ? 'fstandard' : 'standard'; // every skin shares one body shape
 }
 const EYE_COLS = [0x5a3a22, 0x6b4a2a, 0x3a2a1a, 0x4a7a4a, 0x3a6a9a, 0x7a6a3a];
 

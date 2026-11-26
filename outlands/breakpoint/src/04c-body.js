@@ -89,7 +89,7 @@ function surfaceNets(fn, lo, hi, h) {
 // ---------------------------------------------------------------------------
 function rotZ(p, piv, th) { const c = Math.cos(th), s = Math.sin(th), x = p[0] - piv[0], y = p[1] - piv[1]; return [piv[0] + x * c - y * s, piv[1] + x * s + y * c, p[2]]; }
 function bodySetup(bt) {
-  const P = [], f = bt.f, ar = bt.arm, lg = bt.leg;
+  const P = [], f = bt.f, ar = bt.arm, lg = bt.leg, tm = 0.72 + 0.28 * (bt.tone ?? 1); // tone: how pronounced the muscles are
   const E = (c, r, g, cl, k = 0.03) => P.push(primBox({ t: 0, c, r, g, cl, k }));
   const C = (a, b, r1, r2, g, cl, k = 0.03) => P.push(primBox({ t: 1, a, bb: b, r1, r2, g, cl, k }));
   const cw = bt.chest * 1.06, cd = bt.chest * 0.66, ww = bt.waist * 1.08, wd = bt.waist * 0.74, hw = bt.hip * 1.0, hd = bt.hip * 0.7;
@@ -97,14 +97,14 @@ function bodySetup(bt) {
   E([0, 1.47, -0.012], [cw, 0.19, cd], 1, 0, 0.07);
   E([0, 1.26, 0.0], [ww, 0.15, wd], 1, 0, 0.08);
   E([0, 1.03, -0.01], [hw, 0.125, hd], 0, 0, 0.07);
-  E([0, 1.33, 0.035], [ww * 0.8, 0.1, wd * 0.75], 1, 0, 0.06); // belly / abdominals
+  E([0, 1.33, 0.012], [(ww * 0.8) * tm, 0.1, (wd * 0.62) * tm], 1, 0, 0.06); // belly / abdominals (flat front)
   for (const s of [-1, 1]) {
     const gl = 0.85 + bt.glute * 5;
     E([s * 0.074, 0.975, -hd * 0.5], [0.082 * gl, 0.088 * gl, 0.07 * gl], 0, 0, 0.045);
     if (f) E([s * 0.08, 1.462, cd * 0.55], [0.06 + bt.bust * 0.35, 0.058 + bt.bust * 0.3, 0.045 + bt.bust * 0.85], 1, 0, 0.035);
     else E([s * 0.083, 1.5, cd * 0.52], [0.085, 0.058, 0.03 + bt.pec * 1.1], 1, 0, 0.045);
-    E([s * 0.1, 1.42, -cd * 0.52], [0.075, 0.13, 0.035], 1, 0, 0.05); // lats & shoulder blades
-    C([s * 0.035, 1.715, -0.025], [s * (bt.sh - 0.06), 1.63, -0.01], 0.04 * (f ? 0.9 : 1), 0.044 * ar, 1, 0, 0.05); // trapezius / shoulder line
+    E([s * 0.1, 1.42, -cd * 0.52], [(0.075) * tm, 0.13, (0.035) * tm], 1, 0, 0.05); // lats & shoulder blades
+    C([s * 0.035, 1.715, -0.025], [s * (bt.sh - 0.06), 1.63, -0.01], 0.04 * (f ? 0.9 : 1) * tm, 0.044 * ar * tm, 1, 0, 0.05); // trapezius / shoulder line
     E([s * (cw * 0.82), 1.11, 0.0], [0.05, 0.06, 0.06], 0, 0, 0.05); // hip bones (iliac crest)
   }
   C([0, 1.6, -0.012], [0, 1.9, 0.0], f ? 0.054 : 0.064, f ? 0.05 : 0.058, 2, 0, 0.04);
@@ -114,12 +114,12 @@ function bodySetup(bt) {
     const cl = s < 0 ? 1 : 2, sh = [s * bt.sh, 1.62, 0], R = p => rotZ(p, sh, s * AP), x = s * bt.sh;
     const el = R([x, 1.31, 0]), wr = R([x, 1.045, 0]);
     J.sh.push(sh); J.el.push(el); J.wr.push(wr); const ad = [el[0] - sh[0], el[1] - sh[1], el[2] - sh[2]], al = Math.hypot(...ad); J.aDir.push(ad.map(v => v / al));
-    E(R([x + s * 0.004, 1.6, 0]), [0.058 * ar, 0.07 * ar, 0.062 * ar], 3, cl, 0.03); // deltoid
+    E(R([x + s * 0.004, 1.6, 0]), [(0.058 * ar) * tm, 0.07 * ar, (0.062 * ar) * tm], 3, cl, 0.03); // deltoid
     C(R([x, 1.6, 0]), el, 0.046 * ar, 0.036 * ar, 3, cl, 0.03);
-    E(R([x, 1.44, 0.014]), [0.034 * ar, 0.07, 0.034 * ar], 3, cl, 0.035); // biceps
-    E(R([x, 1.47, -0.016]), [0.036 * ar, 0.08, 0.036 * ar], 3, cl, 0.035); // triceps
+    E(R([x, 1.44, 0.014]), [(0.034 * ar) * tm, 0.07, (0.034 * ar) * tm], 3, cl, 0.035); // biceps
+    E(R([x, 1.47, -0.016]), [(0.036 * ar) * tm, 0.08, (0.036 * ar) * tm], 3, cl, 0.035); // triceps
     C(el, wr, 0.037 * ar, 0.025 * ar, 4, cl, 0.03);
-    E(R([x, 1.24, 0.004]), [0.038 * ar, 0.075, 0.033 * ar], 4, cl, 0.035); // forearm muscles
+    E(R([x, 1.24, 0.004]), [(0.038 * ar) * tm, 0.075, (0.033 * ar) * tm], 4, cl, 0.035); // forearm muscles
     E(R([x, 1.05, 0]), [0.034 * ar, 0.02, 0.022 * ar], 4, cl, 0.02); // wrist
   }
   for (const s of [-1, 1]) {
@@ -127,12 +127,12 @@ function bodySetup(bt) {
     const kn = R([hx, 0.53, 0]), an = R([hx, 0.1, 0]);
     J.hip.push(hip); J.kn.push(kn); J.an.push(an); const ld = [kn[0] - hip[0], kn[1] - hip[1], kn[2] - hip[2]], ll = Math.hypot(...ld); J.lDir.push(ld.map(v => v / ll));
     C(R([hx, 0.98, -0.005]), kn, 0.094 * lg, 0.056 * lg, 5, cl, 0.035);
-    E(R([hx + s * 0.006, 0.76, 0.03]), [0.068 * lg, 0.16, 0.058 * lg], 5, cl, 0.04); // quadriceps
-    E(R([hx + s * 0.03, 0.85, -0.005]), [0.066 * lg, 0.12, 0.07 * lg], 5, cl, 0.04); // outer thigh
-    E(R([hx - s * 0.02, 0.8, -0.02]), [0.055 * lg, 0.12, 0.06 * lg], 5, cl, 0.04); // inner thigh / hamstring
+    E(R([hx + s * 0.006, 0.76, 0.03]), [(0.068 * lg) * tm, 0.16, (0.058 * lg) * tm], 5, cl, 0.04); // quadriceps
+    E(R([hx + s * 0.03, 0.85, -0.005]), [(0.066 * lg) * tm, 0.12, (0.07 * lg) * tm], 5, cl, 0.04); // outer thigh
+    E(R([hx - s * 0.02, 0.8, -0.02]), [(0.055 * lg) * tm, 0.12, (0.06 * lg) * tm], 5, cl, 0.04); // inner thigh / hamstring
     E(R([hx, 0.535, 0.028]), [0.042, 0.048, 0.03], 6, cl, 0.025); // kneecap
     C(kn, an, 0.052 * lg, 0.032 * lg, 6, cl, 0.03);
-    E(R([hx + s * 0.004, 0.39, -0.03]), [0.046 * lg, 0.105, 0.048 * lg], 6, cl, 0.04); // calf
+    E(R([hx + s * 0.004, 0.39, -0.03]), [(0.046 * lg) * tm, 0.105, (0.048 * lg) * tm], 6, cl, 0.04); // calf
     E(R([hx, 0.11, 0]), [0.036, 0.03, 0.04], 6, cl, 0.02); // ankle
   }
   return { P, J, bt };
@@ -438,5 +438,5 @@ function corneaMat() { let m = HUMAN.mats.get('cornea'); if (!m) { m = new THREE
 
 // sculpt every body type and head ahead of time, a piece per idle moment, so nothing stalls later
 const _preQ = [];
-for (const lod of [1, 2, 0]) { for (const bk in BUILDS) _preQ.push(() => bodyGeo(bk, lod)); for (let v = 0; v < 5; v++) for (const f of [false, true]) _preQ.push(() => headGeo(v, f, lod)); }
+for (const lod of [1, 2, 0]) { for (const bk of ['standard', 'fstandard']) _preQ.push(() => bodyGeo(bk, lod)); for (let v = 0; v < 5; v++) for (const f of [false, true]) _preQ.push(() => headGeo(v, f, lod)); }
 (function humanPrecompute() { const job = _preQ.shift(); if (!job) return; try { job(); } catch (e) { console.warn(e); } setTimeout(humanPrecompute, 30); })();
