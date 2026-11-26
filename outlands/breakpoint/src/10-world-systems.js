@@ -363,10 +363,12 @@ function resetWorld() {
   BUILD.clear();
   for (const p of ENV_ALL) {
     p.hp = p.maxHp;
+    if (p.tower) { if (!p.alive) { p.alive = true; WORLD.pieces.set(p.id, p); addCollider(p.collider); } continue; }
     if (!p.alive) { p.alive = true; WORLD.pieces.set(p.id, p); if (p.pivot) WORLD.dynRoot.add(p.pivot); else WORLD.dynRoot.add(p.mesh); if (p.deco) WORLD.dynRoot.add(p.deco); addCollider(p.collider); }
     if (p.door) { p.open = false; p.target = 0; p.pivot.rotation.y = 0; p.collider.on = true; }
     else p.mesh.material = surfaceMat(p.hex ?? MAT_COLORS[p.mat], p.surf || SURF_OF[p.mat] || 'plain');
   }
+  for (const T of WORLD.towers || []) if (T.alive !== T.n) { T.alive = T.n; T.mesh.geometry.dispose(); T.mesh.geometry = towerGeo(T.w, T.n * T.fh, T.d); T.mesh.position.y = T.b + T.n * T.fh / 2; T.mesh.visible = true; T.deco.visible = true; }
   for (const p of WORLD.props) { p.hp = p.maxHp; if (!p.alive) { p.alive = true; addCollider(p.collider); showProp(p); } }
 }
 let _cullT = 0;

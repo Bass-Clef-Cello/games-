@@ -1572,7 +1572,7 @@ const WIN_TEX = windowTexture();
 const WORLD = {
   size: 2400, half: 1200, islandR: 1000, water: 0, res: 2.5, n: 0, hf: null,
   pieces: new Map(), props: [], doors: [], lootSpots: [], chestSpots: [], vehicleSpots: [], boatSpots: [], shrines: {}, bossSpots: {}, poiCenters: [],
-  roads: [], staticRoot: new THREE.Group(), dynRoot: new THREE.Group(), decor: new THREE.Group(),
+  footprints: [], roads: [], staticRoot: new THREE.Group(), dynRoot: new THREE.Group(), decor: new THREE.Group(),
 };
 scene.add(WORLD.staticRoot, WORLD.dynRoot, WORLD.decor);
 const _h = (n) => { n = (n << 13) ^ n; return 1 - ((n * (n * n * 15731 + 789221) + 1376312589) & 0x7fffffff) / 1073741824; };
@@ -1803,7 +1803,20 @@ function toggleDoor(p, opener) {
   p.target = p.open ? sign * Math.PI / 2 : 0; AUDIO.noise('sfx', { dur: 0.25, vol: 0.25, f: 400, type: 'bandpass', pos: p.pos });
 }
 // House: walls split into panels, a real door, roof that collapses if walls go
+// footprints of every building, so new ones never overlap old ones and doorways stay clear
+function footprintBlocked(x0, z0, x1, z1) {
+  for (const f of WORLD.footprints) if (x0 < f[2] && f[0] < x1 && z0 < f[3] && f[1] < z1) return true;
+  for (const c of queryColliders(x0, z0, x1, z1, [])) { if (c.kind !== 'box' || (c.ref && c.ref.prop) || c.y1 - c.y0 < 1.2) continue; if (c.x1 > x0 && c.x0 < x1 && c.z1 > z0 && c.z0 < z1) return true; }
+  return false;
+}
+function claimFootprint(x0, z0, x1, z1) { WORLD.footprints.push([x0, z0, x1, z1]); }
 function house(x, z, w, d, h, o = {}) {
+  { // find a free spot nearby: never on top of another building or wall, with room in front of the door
+    const tries = [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5], [5, 5], [-5, 5], [5, -5], [-5, -5], [10, 0], [-10, 0], [0, 10], [0, -10]]; let ok = false;
+    for (const [dx, dz] of tries) { const m = 2.2; if (!footprintBlocked(x + dx - w / 2 - m, z + dz - d / 2 - m, x + dx + w / 2 + m, z + dz + d / 2 + m)) { x += dx; z += dz; ok = true; break; } }
+    if (!ok) return { parts: [], walls: 0, roof: null, skipped: true };
+    claimFootprint(x - w / 2 - 1.2, z - d / 2 - 1.2, x + w / 2 + 1.2, z + d / 2 + 1.2);
+  }
   const mat = o.mat || 'wood', hex = o.hex || MAT_COLORS[mat], y = o.y ?? (Math.min(H(x - w / 2, z - d / 2), H(x + w / 2, z - d / 2), H(x - w / 2, z + d / 2), H(x + w / 2, z + d / 2)) - 0.3);
   const grp = { parts: [], walls: 0, roof: null };
   const t = 0.4, doorSide = o.doorSide ?? Math.floor(Math.random() * 4);
@@ -1866,12 +1879,31 @@ function houseTrim(x, y, z, w, d, h, o, mat, hex) {
   }
 }
 function container(x, z, alongX, hex, y = null) { const b = y ?? H(x, z); return envPiece(x, b, z, alongX ? 6 : 2.6, 2.6, alongX ? 2.6 : 6, 'metal', hex, { hp: 560 }); }
+// towers are solid, destructible floor by floor: knock out a floor and everything above it comes down
+function towerGeo(w, hh, d) { const g = new THREE.BoxGeometry(w, hh, d), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * Math.max(1, Math.round((i < 16 ? d : w) / 4)), uv.getY(i) * Math.max(1, Math.round(hh / 4))); return g; }
 function tower(x, z, w, d, h, hex, y = null) {
-  const b = (y ?? H(x, z)) - 1; sbox(x, b, z, w, h + 1, d, hex, { win: true });
-  sbox(x, b, z, w + 0.8, 4.2, d + 0.8, new THREE.Color(hex).multiplyScalar(0.7).getHex()); // street-level base
-  sbox(x, b + h + 1, z, w + 0.5, 0.6, d + 0.5, 0xe8e8e8, { collide: false }); // parapet
-  sbox(x, b + h + 1.6, z, w * 0.5, 2.2, d * 0.5, 0x6a7078); sbox(x + w * 0.25, b + h + 3.8, z, 0.12, 5, 0.12, 0xdddddd, { collide: false });
-  sbox(x + w * 0.25, b + h + 8.8, z, 0.35, 0.35, 0.35, 0xff4d5e, { collide: false, emissive: 0xff4d5e, ei: 1.5 });
+  const b = (y ?? H(x, z)) - 1, fh = 4.5, n = Math.max(1, Math.round((h + 1) / fh)), H0 = n * fh;
+  if (footprintBlocked(x - w / 2, z - d / 2, x + w / 2, z + d / 2)) return null; claimFootprint(x - w / 2 - 0.6, z - d / 2 - 0.6, x + w / 2 + 0.6, z + d / 2 + 0.6);
+  sbox(x, b, z, w + 0.8, 4.2, d + 0.8, new THREE.Color(hex).multiplyScalar(0.7).getHex(), { collide: false }); // street-level base
+  const T = { x, z, w, d, b, fh, n, hex, alive: n, floors: [] };
+  T.mesh = new THREE.Mesh(towerGeo(w, H0, d), getMat(hex, { map: WIN_TEX })); T.mesh.position.set(x, b + H0 / 2, z); T.mesh.castShadow = T.mesh.receiveShadow = true; WORLD.dynRoot.add(T.mesh);
+  const deco = new THREE.Group(), dm = getMat(0xc8ccd2), add = (gw, gh, gd, px, py, pz, m = dm) => { const q = new THREE.Mesh(GEO_BOX, m); q.scale.set(gw, gh, gd); q.position.set(px, py, pz); q.castShadow = true; deco.add(q); };
+  add(w + 0.5, 0.6, d + 0.5, 0, 0.3, 0); add(w * 0.5, 2.2, d * 0.5, 0, 1.7, 0, getMat(0x6a7078)); add(0.12, 5, 0.12, w * 0.25, 5.3, 0); add(0.35, 0.35, 0.35, w * 0.25, 7.9, 0, getMat(0xff4d5e, { emissive: 0xff4d5e, ei: 1.5 }));
+  deco.position.set(x, b + H0, z); WORLD.dynRoot.add(deco); T.deco = deco;
+  for (let i = 0; i < n; i++) { const p = { id: PIECE_ID++, env: true, mat: 'stone', hex, alive: true, maxHp: 650, hp: 650, tower: T, idx: i, pos: new THREE.Vector3(x, b + i * fh + fh / 2, z) }; p.collider = boxCollider(x - w / 2, b + i * fh, z - d / 2, x + w / 2, b + (i + 1) * fh, z + d / 2, p, { mat: 'stone' }); WORLD.pieces.set(p.id, p); T.floors.push(p); }
+  (WORLD.towers = WORLD.towers || []).push(T); return T;
+}
+function towerFloorDestroyed(p) {
+  const T = p.tower; if (T.busy) return; T.busy = true;
+  for (const f of T.floors) if (f.idx > p.idx && f.alive) destroyPiece(f, null, true);
+  const keep = p.idx; T.alive = keep;
+  // the upper storeys come down in a cloud of dust and concrete
+  const top = T.b + T.n * T.fh, bot = T.b + keep * T.fh, q = GFXQ.q.particles;
+  for (let yy = bot; yy < top; yy += 3) { FX.debris(T.x, yy, T.z, T.hex, Math.round(5 * q) + 1, 0.9); FX.burst(T.x, yy, T.z, Math.round(10 * q), { col: 0xb8b0a4, speed: 6, life: 1.4, size: 2.2, grow: 1.6, drag: 2 }); }
+  FX.burst(T.x, bot + 1, T.z, Math.round(40 * q), { col: 0xc8c0b4, speed: 10, vy: 1, life: 2.2, size: 3, grow: 2, solid: true, drag: 2 }); AUDIO.boom(new THREE.Vector3(T.x, bot, T.z), 1.6);
+  if (camera.position.distanceTo(p.pos) < 120) addShake(0.6);
+  T.mesh.geometry.dispose(); if (keep > 0) { T.mesh.geometry = towerGeo(T.w, keep * T.fh, T.d); T.mesh.position.y = T.b + keep * T.fh / 2; } else T.mesh.visible = false;
+  T.deco.visible = false; T.busy = false;
 }
 
 // Trees & rocks (instanced, harvestable, destructible)
@@ -2135,6 +2167,8 @@ function generateWorld(progress) {
     }
     for (let i = 0; i < 14; i++) { const a = rand(0, 6.28), d = rand(150, 430), x = Math.cos(a) * d, z = Math.sin(a) * d; if (POIS.some(p => Math.hypot(x - p.x, z - p.z) < p.r + 20) || H(x, z) < 2) continue; house(x, z, rand(7, 9), rand(6, 8), 3.4, { mat: pick(['wood', 'stone']), hex: pick([0xd8c8a8, 0xa87a5a]), pitch: 2.2 }); }
     scatterOuterLands(); buildWaterBodies(WORLD.staticRoot);
+    for (const p of WORLD.props) if (p.alive && WORLD.footprints.some(f => p.x > f[0] - 1 && p.x < f[2] + 1 && p.z > f[1] - 1 && p.z < f[3] + 1)) { p.alive = false; removeCollider(p.collider); }
+    WORLD.props = WORLD.props.filter(p => p.alive);
     progress(0.75);
     buildPropInstances(); flushBatches(); buildSkyArt(scene); GROUND.build(scene); progress(0.9);
   } finally { Math.random = saved; }
@@ -2620,6 +2654,13 @@ function buildWeaponModel(w, rarity, wrap) {
 // ---------------------------------------------------------------------------
 // state: idle | run | sprint | crouch | air | glide | fall | swim | downed | drive | emote
 // s: { speed, state, crouch, slide, aim, pitch, kick, swing, building, vy, turn }
+// melee keyframes: [right arm (x,y,z), right elbow, left arm (x,y,z), left elbow, chest turn, lean, step]
+const MELEE_POSES = {
+  guard: [[-0.9, 0, 0.15], -1.0, [-0.6, 0, 0.35], -1.1, 0, 0.05, 0],
+  0: { w: [[-2.3, 0.4, 1.0], -1.3, [-0.5, 0, 0.2], -1.0, 0.55, -0.05, 0], s: [[-0.7, -0.5, -0.75], -0.25, [-0.3, 0, -0.3], -0.8, -0.6, 0.2, 0.35] },   // forehand
+  1: { w: [[-1.4, -0.4, -0.9], -1.6, [-0.5, 0, 0.3], -1.0, -0.55, 0, 0], s: [[-1.3, 0.5, 1.2], -0.15, [-0.4, 0, 0.5], -0.9, 0.55, 0.15, 0.3] },      // backhand
+  2: { w: [[-3.0, 0, 0.15], -1.7, [-2.9, 0, 0.15], -1.5, 0.1, -0.25, 0], s: [[-0.55, 0, 0.05], -0.1, [-0.6, 0, 0.25], -0.3, 0, 0.45, 0.4] },        // overhead
+};
 function animateRig(R, s, dt) {
   const A = R.anim; A.t += dt; const t = A.t, sp = s.speed || 0, st = s.state;
   if (st === 'emote' && A.emote) { animateEmote(R, A.emote, t - A.emoteT0, dt); humanPost(R, s, dt); return; }
@@ -2700,7 +2741,13 @@ function animateRig(R, s, dt) {
   // upper body follows the held item (legs keep running underneath)
   if (s.aim && !['fall', 'glide', 'swim', 'downed', 'drive'].includes(st)) {
     const p = clamp(s.pitch || 0, -1.2, 1.2);
-    if (s.aim === 'melee') { const w = s.swing || 0; const wind = w < 0.3 ? w / 0.3 : 1 - (w - 0.3) / 0.7; armR = [-1.3 - wind * 1.5 + p, 0.3, -0.25 + wind * 0.45]; elR = -0.5 + wind * 0.4; armL = [-0.6, 0, 0.3]; elL = -0.9; torsoY = -0.35 * wind + 0.15 * (1 - wind); }
+    if (s.aim === 'melee') { // wind-up -> strike -> follow-through -> back to guard; the body turns and steps into it
+      const f = s.swing || 0, M = MELEE_POSES[s.swingDir || 0], G = MELEE_POSES.guard, heavy = !!s.heavy;
+      const ez = t2 => t2 * t2 * (3 - 2 * t2), mixP = (A2, B2, k2) => A2.map((v, i) => Array.isArray(v) ? v.map((q, j) => lerp(q, B2[i][j], k2)) : lerp(v, B2[i], k2));
+      let P = f < 0.3 ? mixP(G, M.w, ez(f / 0.3)) : f < 0.55 ? mixP(M.w, M.s, ez((f - 0.3) / 0.25)) : f < 0.75 ? M.s : mixP(M.s, G, ez((f - 0.75) / 0.25));
+      armR = [P[0][0] + p * 0.5, P[0][1], P[0][2]]; elR = P[1]; armL = heavy || s.swingDir === 2 ? [P[2][0] + p * 0.5, P[2][1], P[2][2]] : [-0.6, 0, 0.35]; elL = heavy || s.swingDir === 2 ? P[3] : -1.1;
+      torsoY = P[4]; torsoX = Math.max(torsoX, 0) * 0.3 + P[5]; legL += P[6]; knL += P[6] * 0.6; knR += P[6] * 0.5; hipYaw += P[4] * 0.3;
+    }
     else if (s.aim === 'cast') { armR = [-1.57 - p, 0, -0.05]; elR = -0.05; armL = [-0.35 + sw * 0.2, 0, 0.25]; elL = -0.6; torsoY = 0.15; }
     else if (s.aim === 'heal') { armR = [-1.0, 0, -0.3]; elR = -1.45 + Math.sin(t * 8) * 0.1; armL = [-1.0, 0, 0.3]; elL = -1.45; }
     else { const kick = s.kick || 0; armR = [-1.5 - p + kick * 0.3, 0, -0.1]; elR = -0.15 - kick * 0.1; armL = [-1.35 - p + kick * 0.3, 0.6, 0.55]; elL = -0.9; torsoY = 0.14; torsoX = Math.min(torsoX, 0.12); }
@@ -2716,7 +2763,7 @@ function animateRig(R, s, dt) {
   // flinch when hit
   if (s.hurt > 0) { const q = Math.sin(clamp(s.hurt, 0, 0.35) / 0.35 * Math.PI); torsoX -= 0.22 * q; headX -= 0.25 * q; torsoZ += 0.08 * q; }
   // smoothing: joints ease toward their targets (fast enough to stay responsive, slow enough to never snap)
-  const k = 1 - Math.pow(0.00003, dt), kh = 1 - Math.pow(0.0005, dt);
+  const fastP = s.aim === 'melee', k = 1 - Math.pow(fastP ? 1e-12 : 0.00003, dt), kh = 1 - Math.pow(fastP ? 1e-9 : 0.0005, dt); // melee poses snap fast so the swing reads crisply
   const sm = (obj, prop, v, kk = k) => { obj[prop] += (v - obj[prop]) * kk; };
   const [aL, aR] = R.arms, [lL, lR] = R.legs;
   sm(aL.sh.rotation, 'x', armL[0]); sm(aL.sh.rotation, 'y', armL[1]); sm(aL.sh.rotation, 'z', armL[2]); sm(aL.el.rotation, 'x', elL);
@@ -3663,6 +3710,7 @@ function corneaMat() { let m = HUMAN.mats.get('cornea'); if (!m) { m = new THREE
 const _preQ = [];
 for (const lod of [1, 2, 0]) { for (const bk of ['standard', 'fstandard']) _preQ.push(() => bodyGeo(bk, lod)); for (let v = 0; v < 5; v++) for (const f of [false, true]) _preQ.push(() => headGeo(v, f, lod)); }
 (function humanPrecompute() { const job = _preQ.shift(); if (!job) return; try { job(); } catch (e) { console.warn(e); } setTimeout(humanPrecompute, 30); })();
+const BULLET_STRUCT = 1.7; // how hard bullets hit structures
 // ============================================================================
 // 05-combat — particles, tracers, debris, projectiles, hitscan, explosions,
 // damage to players and to structures (with material-specific destruction).
@@ -3826,7 +3874,7 @@ function fireHitscan(shooter, item, origin, dir, spread, aimedHit) {
       FX.burst(end.x, end.y, end.z, 4, { col: 0xff4040, speed: 3, life: 0.3, size: 0.25, solid: true });
     } else if (wh) {
       FX.burst(end.x, end.y, end.z, 5, { col: wh.c ? MAT_COLORS[wh.c.mat] || 0xcccccc : 0x8a7a5a, speed: 3, life: 0.4, size: 0.3, solid: true, grav: 9 });
-      if (wh.c && wh.c.ref) damageRef(wh.c.ref, dmg * (w.structMult || 1) * (w.cat === 'shotgun' ? 0.6 : 1), shooter, false, end);
+      if (wh.c && wh.c.ref) damageRef(wh.c.ref, dmg * (w.structMult || 1) * BULLET_STRUCT * (w.cat === 'shotgun' ? 0.75 : 1), shooter, false, end); // bullets chew through walls, floors and buildings
     }
   }
   return anyHit;
@@ -4026,7 +4074,7 @@ function updateCollapses(dt) {
   }
 }
 function destroyPiece(p, src, silent) {
-  if (!p.alive) return; p.alive = false; removeCollider(p.collider);
+  if (!p.alive) return; p.alive = false; removeCollider(p.collider); if (p.tower) towerFloorDestroyed(p);
   const pos = p.mesh ? p.mesh.getWorldPosition(new THREE.Vector3()) : p.pos;
   // the solid part is gone at once (gameplay); the model tips, sinks and crumbles for a moment
   const vis = p.pivot || p.mesh;
@@ -4506,20 +4554,21 @@ function useHeld(a, trigger, aim, ads) {
   if (it.mag <= 0) startReload(a);
 }
 function meleeSwing(a, w, aim) {
-  if (a.swingT > 0) return; a.swingT = 1 / w.rate; a.swinging = 0.25;
+  if (a.swingT > 0) return; a.swingT = 1 / w.rate; startSwing(a, w); a.meleePending = { w, aim: aim.clone(), t: SWING.strike * Math.min(1, a.swingDur / SWING.dur) }; // the hit lands on the strike frame
+}
+function meleeStrike(a, w, aim) { // the moment the swing connects
   const o = _v1.set(a.pos.x, a.pos.y + 1.3, a.pos.z), d = _v2.subVectors(aim, o).normalize();
   const range = (w.range || 3.4) + 0.4;
   {
     // players in a short cone first
     let best = null, bd = range;
     for (const t of ACTORS) { if (!t.alive || t === a || t.team === a.team || t.state === 'plane') continue; const dx = t.pos.x - a.pos.x, dz = t.pos.z - a.pos.z, dy = t.pos.y - a.pos.y, dl = Math.hypot(dx, dz); if (dl > bd || Math.abs(dy) > 2) continue; const dot = (dx * d.x + dz * d.z) / (dl || 1); if (dot < 0.6) continue; best = t; bd = dl; }
-    if (best) { if (w.pvpRate) a.swingT = Math.max(a.swingT, 1 / w.pvpRate); damageActor(best, w.dmg, a, { weapon: w.name, kind: 'melee', knock: w.knock ? new THREE.Vector3(d.x * w.knock, 3, d.z * w.knock) : null }); AUDIO.noise('sfx', { dur: 0.1, vol: 0.4, f: 600, pos: a.pos }); return; }
+    if (best) { if (w.pvpRate) a.swingT = Math.max(a.swingT, 1 / w.pvpRate); damageActor(best, w.dmg, a, { weapon: w.name, kind: 'melee', knock: w.knock ? new THREE.Vector3(d.x * w.knock, 3, d.z * w.knock) : null }); meleeImpact(a, best.pos.clone().setY(best.pos.y + 1.2), 'actor', w); return; }
     const o2 = new THREE.Vector3(a.pos.x, a.pos.y + 1.3, a.pos.z);
     const wh = raycastWorld(o2, d, range, { coarse: true });
-    if (wh && wh.c && wh.c.ref) { const hp = o2.clone().addScaledVector(d, wh.t); damageRef(wh.c.ref, w.tool ? CONFIG.harvest.structDmg : w.dmg * (w.structMult || 1), a, !!w.tool, hp); }
-    else if (wh) AUDIO.noise('sfx', { dur: 0.06, vol: 0.2, f: 300, pos: a.pos });
+    if (wh && wh.c && wh.c.ref) { const hp = o2.clone().addScaledVector(d, wh.t); damageRef(wh.c.ref, w.tool ? CONFIG.harvest.structDmg : w.dmg * (w.structMult || 1), a, !!w.tool, hp); meleeImpact(a, hp, wh.c.ref.mat || 'stone', w); }
+    else if (wh) meleeImpact(a, o2.clone().addScaledVector(d, wh.t), wh.c && wh.c.mat || 'dirt', w);
   }
-  AUDIO.shot(w, a === PLAYER ? null : a.pos);
 }
 function switchSlot(a, i) { if (a.mode === 'slot' && a.sel === i) return; a.mode = 'slot'; a.sel = i; a.reloadT = 0; a.healT = 0; a.fireCd = Math.max(a.fireCd, 0.25); }
 function cycleSlot(a, dir) {
@@ -4554,7 +4603,7 @@ function syncModel(a, dt) {
   const fy = a.visYaw + Math.PI, fx2 = Math.sin(fy), fz2 = Math.cos(fy), fwd = sp > 0.3 ? (a.vel.x * fx2 + a.vel.z * fz2) / sp : 1, side = sp > 0.3 ? (a.vel.x * fz2 - a.vel.z * fx2) / sp : 0;
   setCharLOD(a.rig, a === PLAYER || cd2 < 11 * 11 ? 0 : cd2 < 38 * 38 ? 1 : 2);
   if (a.castT > 0) a.castT -= dt;
-  animateRig(a.rig, { castT: a.castT, castKind: a.castKind, fwd, side, hurt: a.lastHit && MATCH ? 0.35 - (MATCH.time - a.lastHit.t) : 0, interact: a.interactT > 0, speed: sp, state: st, crouch: a.crouch && a.state === 'ground', slide: a.slide, aim: aim === null && (a.mode === 'tool') ? null : aim, pitch: a.pitch, kick: a.kick, swing: a.swinging > 0 ? 1 - a.swinging / 0.25 : 0, building: a.mode === 'build', vy: a.vel.y, turn: a.turnRate, glideT: a.glideT }, dt);
+  animateRig(a.rig, { castT: a.castT, castKind: a.castKind, fwd, side, hurt: a.lastHit && MATCH ? 0.35 - (MATCH.time - a.lastHit.t) : 0, interact: a.interactT > 0, speed: sp, state: st, crouch: a.crouch && a.state === 'ground', slide: a.slide, aim: aim === null && (a.mode === 'tool') ? null : aim, pitch: a.pitch, kick: a.kick, swing: a.swinging > 0 ? 1 - a.swinging / (a.swingDur || 0.25) : 0, swingDir: a.swingDir || 0, heavy: a.swingW === 'harvester' || a.swingW === 'hammer', building: a.mode === 'build', vy: a.vel.y, turn: a.turnRate, glideT: a.glideT }, dt);
   actorFX(a, st, sp, cd2, dt);
   refreshHeldModel(a); a.rig.weapon.visible = !a.emote && a.state === 'ground';
   // glider
@@ -4644,6 +4693,73 @@ function computeAim(a) {
   // don't aim at things between the camera and the player's chest
   const toAim = _v3.subVectors(AIM, a.pos); if (toAim.dot(_adir) < 1) AIM.copy(_ao).addScaledVector(_adir, 40);
   return AIM;
+}
+// ============================================================================
+// 07b-melee — melee that feels like melee. Every swing has a wind-up, a strike
+// and a follow-through (the hit lands on the strike, not on the click), swings
+// chain into a combo (forehand, backhand, overhead; heavy tools alternate
+// overhead and forehand), a glowing trail follows the weapon's head through
+// the arc, and hits throw sparks, chips or dust with a thud and a little shake.
+// ============================================================================
+const SWING = { dur: 0.42, strike: 0.13 }; // strike lands this long after the click
+const SWING_COL = { harvester: 0xcfe8ff, knife: 0xffffff, eblade: 0x3af0ff, baton: 0xffd84a, hammer: 0xffa040, staff: 0xc08aff };
+const SWING_REACH = { harvester: 0.62, knife: 0.55, eblade: 0.62, baton: 0.55, hammer: 0.78, staff: 0.9 };
+function startSwing(a, w) {
+  const heavy = w.tool || w.id === 'hammer', now = MATCH ? MATCH.time : 0;
+  const chain = now - (a.lastSwingAt ?? -9) < SWING.dur + 0.45;
+  a.swingDir = heavy ? (chain ? (a.swingDir === 2 ? 0 : 2) : 2) : chain ? ((a.swingDir ?? -1) + 1) % 3 : 0;
+  a.lastSwingAt = now; a.swingDur = Math.min(SWING.dur, 0.92 / w.rate); a.swinging = a.swingDur; a.swingW = w.id;
+  if (a === PLAYER || camera.position.distanceToSquared(a.pos) < 900) AUDIO.noise('sfx', { dur: 0.22, vol: a === PLAYER ? 0.22 : 0.12, f: 500, fEnd: 2200, type: 'bandpass', q: 1.4, pos: a === PLAYER ? null : a.pos }); // whoosh
+}
+// the glowing arc: a ribbon between the weapon's head and the hand, sampled every frame through the strike
+const _st1 = new THREE.Vector3(), _st2 = new THREE.Vector3();
+function swingTrailMat() {
+  return new THREE.ShaderMaterial({
+    uniforms: { uC: { value: new THREE.Color(0xffffff) } },
+    vertexShader: `attribute float alpha; varying float vA; varying float vE; attribute float edge; void main() { vA = alpha; vE = edge; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform vec3 uC; varying float vA; varying float vE; void main() { float a = clamp(vA * (0.25 + 0.75 * smoothstep(0.0, 0.7, vE)), 0.0, 1.0); gl_FragColor = vec4(mix(uC, vec3(1.0), vE * 0.5) * 1.3, a); }`,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+  });
+}
+const TRAIL_N = 16;
+function ensureTrail(a) {
+  if (a.trail) return a.trail;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL_N * 2 * 3), 3)); g.setAttribute('alpha', new THREE.BufferAttribute(new Float32Array(TRAIL_N * 2), 1));
+  const e = new Float32Array(TRAIL_N * 2); for (let i = 0; i < TRAIL_N; i++) { e[i * 2] = 1; e[i * 2 + 1] = 0; } g.setAttribute('edge', new THREE.BufferAttribute(e, 1));
+  const I = []; for (let i = 0; i < TRAIL_N - 1; i++) { const k = i * 2; I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } g.setIndex(I);
+  const m = new THREE.Mesh(g, swingTrailMat()); m.frustumCulled = false; m.renderOrder = 7; m.visible = false; scene.add(m);
+  return (a.trail = { m, pts: [], fade: 0 });
+}
+function updateMeleeFx(dt) {
+  for (const a of ACTORS) {
+    // the hit lands on the strike frame
+    if (a.meleePending) { a.meleePending.t -= dt; if (a.meleePending.t <= 0) { const P = a.meleePending; a.meleePending = null; if (a.alive) meleeStrike(a, P.w, P.aim); } }
+    const near = a.alive && a.model && a.model.visible && camera.position.distanceToSquared(a.pos) < 70 * 70;
+    if (!near) { if (a.trail) a.trail.m.visible = false; continue; }
+    const swinging = a.swinging > 0 && a.swingW, f = swinging ? 1 - a.swinging / a.swingDur : 1;
+    if (!swinging && !(a.trail && a.trail.pts.length)) continue;
+    const T = ensureTrail(a);
+    if (swinging && f > 0.22 && f < 0.8 && a.rig) {
+      const reach = SWING_REACH[a.swingW] ?? 0.6; a.rig.weapon.updateMatrixWorld(true);
+      a.rig.weapon.localToWorld(_st1.set(0, 0, reach)); a.rig.weapon.localToWorld(_st2.set(0, 0, reach * 0.35));
+      T.pts.push({ tip: _st1.clone(), base: _st2.clone(), age: 0 }); if (T.pts.length > TRAIL_N) T.pts.shift();
+      T.m.material.uniforms.uC.value.set(SWING_COL[a.swingW] ?? 0xffffff);
+    }
+    for (const p of T.pts) p.age += dt; while (T.pts.length && T.pts[0].age > 0.28) T.pts.shift();
+    const P = T.m.geometry.attributes.position.array, A = T.m.geometry.attributes.alpha.array, n = T.pts.length;
+    if (n < 2) { T.m.visible = false; continue; }
+    for (let i = 0; i < TRAIL_N; i++) { const p = T.pts[Math.min(n - 1, Math.max(0, i - (TRAIL_N - n)))], k = i * 6; P[k] = p.tip.x; P[k + 1] = p.tip.y; P[k + 2] = p.tip.z; P[k + 3] = p.base.x; P[k + 4] = p.base.y; P[k + 5] = p.base.z; const al = i < TRAIL_N - n ? 0 : (1 - p.age / 0.28) * 1.4 * ((i - (TRAIL_N - n)) / Math.max(1, n - 1)); A[i * 2] = al; A[i * 2 + 1] = al; }
+    T.m.geometry.attributes.position.needsUpdate = true; T.m.geometry.attributes.alpha.needsUpdate = true; T.m.visible = true;
+  }
+}
+function meleeImpact(a, at, kind, w) { // sparks on metal, chips on stone, splinters on wood, a red burst on a player
+  const q = GFXQ.q.particles, col = kind === 'actor' ? 0xff5050 : kind === 'metal' ? 0xffe08a : kind === 'stone' ? 0xc8c0b0 : kind === 'wood' ? 0xc89a5a : 0xd8d0c0;
+  FX.burst(at.x, at.y, at.z, Math.round(14 * q) + 2, { col, speed: kind === 'metal' ? 7 : 4, life: 0.35, size: kind === 'metal' ? 0.1 : 0.22, grav: 10, solid: kind !== 'metal' });
+  FX.burst(at.x, at.y, at.z, 6, { col: SWING_COL[w.id] ?? 0xffffff, speed: 2.5, life: 0.18, size: 0.5 });
+  shockRing(at.clone().setY(at.y - 0.3), w.id === 'hammer' ? 2.6 : 1.4, SWING_COL[w.id] ?? 0xffffff, 0.22);
+  if (a === PLAYER) { addShake(w.id === 'hammer' ? 0.35 : 0.14); if (SET.data.pad.vibration) padRumble(0.35, 80); }
+  AUDIO.noise('sfx', { dur: kind === 'actor' ? 0.12 : 0.09, vol: 0.4, f: kind === 'metal' ? 2600 : kind === 'actor' ? 500 : 800, fEnd: 200, type: 'bandpass', q: 2, pos: a === PLAYER ? null : at });
+  AUDIO.tone('sfx', { f: kind === 'actor' ? 110 : 90, fEnd: 50, dur: 0.12, vol: 0.25, type: 'sine', pos: a === PLAYER ? null : at });
 }
 // ============================================================================
 // 08-elements — Mythical artifacts (unique per match), M1 attacks, the three
@@ -5662,10 +5778,12 @@ function resetWorld() {
   BUILD.clear();
   for (const p of ENV_ALL) {
     p.hp = p.maxHp;
+    if (p.tower) { if (!p.alive) { p.alive = true; WORLD.pieces.set(p.id, p); addCollider(p.collider); } continue; }
     if (!p.alive) { p.alive = true; WORLD.pieces.set(p.id, p); if (p.pivot) WORLD.dynRoot.add(p.pivot); else WORLD.dynRoot.add(p.mesh); if (p.deco) WORLD.dynRoot.add(p.deco); addCollider(p.collider); }
     if (p.door) { p.open = false; p.target = 0; p.pivot.rotation.y = 0; p.collider.on = true; }
     else p.mesh.material = surfaceMat(p.hex ?? MAT_COLORS[p.mat], p.surf || SURF_OF[p.mat] || 'plain');
   }
+  for (const T of WORLD.towers || []) if (T.alive !== T.n) { T.alive = T.n; T.mesh.geometry.dispose(); T.mesh.geometry = towerGeo(T.w, T.n * T.fh, T.d); T.mesh.position.y = T.b + T.n * T.fh / 2; T.mesh.visible = true; T.deco.visible = true; }
   for (const p of WORLD.props) { p.hp = p.maxHp; if (!p.alive) { p.alive = true; addCollider(p.collider); showProp(p); } }
 }
 let _cullT = 0;
@@ -6136,7 +6254,7 @@ function updateMatch(dt) {
     if (MATCH.infinite && a === PLAYER) { for (const k in a.ammo) a.ammo[k] = 999; for (const k in a.mats) a.mats[k] = 999; }
     syncModel(a, dt);
   }
-  updateProjectiles(dt); updateAbilities(dt); updateSupers(dt); updateZone(dt);
+  updateProjectiles(dt); updateMeleeFx(dt); updateAbilities(dt); updateSupers(dt); updateZone(dt);
   BUILD.update(dt); updateVehicles(dt); updateWildlife(dt); updateNPCs(dt); updateDrops(dt); updateDoors(dt); updatePings(dt);
   updateLootVisuals(dt, MATCH.time); cullEnvironment(dt); updateCollapses(dt); updateArtifacts(dt, MATCH.time); updateEventFX(dt);
   // prop wobble when harvested

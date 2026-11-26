@@ -117,6 +117,13 @@ function buildWeaponModel(w, rarity, wrap) {
 // ---------------------------------------------------------------------------
 // state: idle | run | sprint | crouch | air | glide | fall | swim | downed | drive | emote
 // s: { speed, state, crouch, slide, aim, pitch, kick, swing, building, vy, turn }
+// melee keyframes: [right arm (x,y,z), right elbow, left arm (x,y,z), left elbow, chest turn, lean, step]
+const MELEE_POSES = {
+  guard: [[-0.9, 0, 0.15], -1.0, [-0.6, 0, 0.35], -1.1, 0, 0.05, 0],
+  0: { w: [[-2.3, 0.4, 1.0], -1.3, [-0.5, 0, 0.2], -1.0, 0.55, -0.05, 0], s: [[-0.7, -0.5, -0.75], -0.25, [-0.3, 0, -0.3], -0.8, -0.6, 0.2, 0.35] },   // forehand
+  1: { w: [[-1.4, -0.4, -0.9], -1.6, [-0.5, 0, 0.3], -1.0, -0.55, 0, 0], s: [[-1.3, 0.5, 1.2], -0.15, [-0.4, 0, 0.5], -0.9, 0.55, 0.15, 0.3] },      // backhand
+  2: { w: [[-3.0, 0, 0.15], -1.7, [-2.9, 0, 0.15], -1.5, 0.1, -0.25, 0], s: [[-0.55, 0, 0.05], -0.1, [-0.6, 0, 0.25], -0.3, 0, 0.45, 0.4] },        // overhead
+};
 function animateRig(R, s, dt) {
   const A = R.anim; A.t += dt; const t = A.t, sp = s.speed || 0, st = s.state;
   if (st === 'emote' && A.emote) { animateEmote(R, A.emote, t - A.emoteT0, dt); humanPost(R, s, dt); return; }
@@ -197,7 +204,13 @@ function animateRig(R, s, dt) {
   // upper body follows the held item (legs keep running underneath)
   if (s.aim && !['fall', 'glide', 'swim', 'downed', 'drive'].includes(st)) {
     const p = clamp(s.pitch || 0, -1.2, 1.2);
-    if (s.aim === 'melee') { const w = s.swing || 0; const wind = w < 0.3 ? w / 0.3 : 1 - (w - 0.3) / 0.7; armR = [-1.3 - wind * 1.5 + p, 0.3, -0.25 + wind * 0.45]; elR = -0.5 + wind * 0.4; armL = [-0.6, 0, 0.3]; elL = -0.9; torsoY = -0.35 * wind + 0.15 * (1 - wind); }
+    if (s.aim === 'melee') { // wind-up -> strike -> follow-through -> back to guard; the body turns and steps into it
+      const f = s.swing || 0, M = MELEE_POSES[s.swingDir || 0], G = MELEE_POSES.guard, heavy = !!s.heavy;
+      const ez = t2 => t2 * t2 * (3 - 2 * t2), mixP = (A2, B2, k2) => A2.map((v, i) => Array.isArray(v) ? v.map((q, j) => lerp(q, B2[i][j], k2)) : lerp(v, B2[i], k2));
+      let P = f < 0.3 ? mixP(G, M.w, ez(f / 0.3)) : f < 0.55 ? mixP(M.w, M.s, ez((f - 0.3) / 0.25)) : f < 0.75 ? M.s : mixP(M.s, G, ez((f - 0.75) / 0.25));
+      armR = [P[0][0] + p * 0.5, P[0][1], P[0][2]]; elR = P[1]; armL = heavy || s.swingDir === 2 ? [P[2][0] + p * 0.5, P[2][1], P[2][2]] : [-0.6, 0, 0.35]; elL = heavy || s.swingDir === 2 ? P[3] : -1.1;
+      torsoY = P[4]; torsoX = Math.max(torsoX, 0) * 0.3 + P[5]; legL += P[6]; knL += P[6] * 0.6; knR += P[6] * 0.5; hipYaw += P[4] * 0.3;
+    }
     else if (s.aim === 'cast') { armR = [-1.57 - p, 0, -0.05]; elR = -0.05; armL = [-0.35 + sw * 0.2, 0, 0.25]; elL = -0.6; torsoY = 0.15; }
     else if (s.aim === 'heal') { armR = [-1.0, 0, -0.3]; elR = -1.45 + Math.sin(t * 8) * 0.1; armL = [-1.0, 0, 0.3]; elL = -1.45; }
     else { const kick = s.kick || 0; armR = [-1.5 - p + kick * 0.3, 0, -0.1]; elR = -0.15 - kick * 0.1; armL = [-1.35 - p + kick * 0.3, 0.6, 0.55]; elL = -0.9; torsoY = 0.14; torsoX = Math.min(torsoX, 0.12); }
@@ -213,7 +226,7 @@ function animateRig(R, s, dt) {
   // flinch when hit
   if (s.hurt > 0) { const q = Math.sin(clamp(s.hurt, 0, 0.35) / 0.35 * Math.PI); torsoX -= 0.22 * q; headX -= 0.25 * q; torsoZ += 0.08 * q; }
   // smoothing: joints ease toward their targets (fast enough to stay responsive, slow enough to never snap)
-  const k = 1 - Math.pow(0.00003, dt), kh = 1 - Math.pow(0.0005, dt);
+  const fastP = s.aim === 'melee', k = 1 - Math.pow(fastP ? 1e-12 : 0.00003, dt), kh = 1 - Math.pow(fastP ? 1e-9 : 0.0005, dt); // melee poses snap fast so the swing reads crisply
   const sm = (obj, prop, v, kk = k) => { obj[prop] += (v - obj[prop]) * kk; };
   const [aL, aR] = R.arms, [lL, lR] = R.legs;
   sm(aL.sh.rotation, 'x', armL[0]); sm(aL.sh.rotation, 'y', armL[1]); sm(aL.sh.rotation, 'z', armL[2]); sm(aL.el.rotation, 'x', elL);

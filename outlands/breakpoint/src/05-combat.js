@@ -1,3 +1,4 @@
+const BULLET_STRUCT = 1.7; // how hard bullets hit structures
 // ============================================================================
 // 05-combat — particles, tracers, debris, projectiles, hitscan, explosions,
 // damage to players and to structures (with material-specific destruction).
@@ -161,7 +162,7 @@ function fireHitscan(shooter, item, origin, dir, spread, aimedHit) {
       FX.burst(end.x, end.y, end.z, 4, { col: 0xff4040, speed: 3, life: 0.3, size: 0.25, solid: true });
     } else if (wh) {
       FX.burst(end.x, end.y, end.z, 5, { col: wh.c ? MAT_COLORS[wh.c.mat] || 0xcccccc : 0x8a7a5a, speed: 3, life: 0.4, size: 0.3, solid: true, grav: 9 });
-      if (wh.c && wh.c.ref) damageRef(wh.c.ref, dmg * (w.structMult || 1) * (w.cat === 'shotgun' ? 0.6 : 1), shooter, false, end);
+      if (wh.c && wh.c.ref) damageRef(wh.c.ref, dmg * (w.structMult || 1) * BULLET_STRUCT * (w.cat === 'shotgun' ? 0.75 : 1), shooter, false, end); // bullets chew through walls, floors and buildings
     }
   }
   return anyHit;
@@ -361,7 +362,7 @@ function updateCollapses(dt) {
   }
 }
 function destroyPiece(p, src, silent) {
-  if (!p.alive) return; p.alive = false; removeCollider(p.collider);
+  if (!p.alive) return; p.alive = false; removeCollider(p.collider); if (p.tower) towerFloorDestroyed(p);
   const pos = p.mesh ? p.mesh.getWorldPosition(new THREE.Vector3()) : p.pos;
   // the solid part is gone at once (gameplay); the model tips, sinks and crumbles for a moment
   const vis = p.pivot || p.mesh;

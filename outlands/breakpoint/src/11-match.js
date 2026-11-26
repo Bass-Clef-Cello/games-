@@ -309,7 +309,7 @@ function updateMatch(dt) {
     if (MATCH.infinite && a === PLAYER) { for (const k in a.ammo) a.ammo[k] = 999; for (const k in a.mats) a.mats[k] = 999; }
     syncModel(a, dt);
   }
-  updateProjectiles(dt); updateAbilities(dt); updateSupers(dt); updateZone(dt);
+  updateProjectiles(dt); updateMeleeFx(dt); updateAbilities(dt); updateSupers(dt); updateZone(dt);
   BUILD.update(dt); updateVehicles(dt); updateWildlife(dt); updateNPCs(dt); updateDrops(dt); updateDoors(dt); updatePings(dt);
   updateLootVisuals(dt, MATCH.time); cullEnvironment(dt); updateCollapses(dt); updateArtifacts(dt, MATCH.time); updateEventFX(dt);
   // prop wobble when harvested

@@ -175,20 +175,21 @@ function useHeld(a, trigger, aim, ads) {
   if (it.mag <= 0) startReload(a);
 }
 function meleeSwing(a, w, aim) {
-  if (a.swingT > 0) return; a.swingT = 1 / w.rate; a.swinging = 0.25;
+  if (a.swingT > 0) return; a.swingT = 1 / w.rate; startSwing(a, w); a.meleePending = { w, aim: aim.clone(), t: SWING.strike * Math.min(1, a.swingDur / SWING.dur) }; // the hit lands on the strike frame
+}
+function meleeStrike(a, w, aim) { // the moment the swing connects
   const o = _v1.set(a.pos.x, a.pos.y + 1.3, a.pos.z), d = _v2.subVectors(aim, o).normalize();
   const range = (w.range || 3.4) + 0.4;
   {
     // players in a short cone first
     let best = null, bd = range;
     for (const t of ACTORS) { if (!t.alive || t === a || t.team === a.team || t.state === 'plane') continue; const dx = t.pos.x - a.pos.x, dz = t.pos.z - a.pos.z, dy = t.pos.y - a.pos.y, dl = Math.hypot(dx, dz); if (dl > bd || Math.abs(dy) > 2) continue; const dot = (dx * d.x + dz * d.z) / (dl || 1); if (dot < 0.6) continue; best = t; bd = dl; }
-    if (best) { if (w.pvpRate) a.swingT = Math.max(a.swingT, 1 / w.pvpRate); damageActor(best, w.dmg, a, { weapon: w.name, kind: 'melee', knock: w.knock ? new THREE.Vector3(d.x * w.knock, 3, d.z * w.knock) : null }); AUDIO.noise('sfx', { dur: 0.1, vol: 0.4, f: 600, pos: a.pos }); return; }
+    if (best) { if (w.pvpRate) a.swingT = Math.max(a.swingT, 1 / w.pvpRate); damageActor(best, w.dmg, a, { weapon: w.name, kind: 'melee', knock: w.knock ? new THREE.Vector3(d.x * w.knock, 3, d.z * w.knock) : null }); meleeImpact(a, best.pos.clone().setY(best.pos.y + 1.2), 'actor', w); return; }
     const o2 = new THREE.Vector3(a.pos.x, a.pos.y + 1.3, a.pos.z);
     const wh = raycastWorld(o2, d, range, { coarse: true });
-    if (wh && wh.c && wh.c.ref) { const hp = o2.clone().addScaledVector(d, wh.t); damageRef(wh.c.ref, w.tool ? CONFIG.harvest.structDmg : w.dmg * (w.structMult || 1), a, !!w.tool, hp); }
-    else if (wh) AUDIO.noise('sfx', { dur: 0.06, vol: 0.2, f: 300, pos: a.pos });
+    if (wh && wh.c && wh.c.ref) { const hp = o2.clone().addScaledVector(d, wh.t); damageRef(wh.c.ref, w.tool ? CONFIG.harvest.structDmg : w.dmg * (w.structMult || 1), a, !!w.tool, hp); meleeImpact(a, hp, wh.c.ref.mat || 'stone', w); }
+    else if (wh) meleeImpact(a, o2.clone().addScaledVector(d, wh.t), wh.c && wh.c.mat || 'dirt', w);
   }
-  AUDIO.shot(w, a === PLAYER ? null : a.pos);
 }
 function switchSlot(a, i) { if (a.mode === 'slot' && a.sel === i) return; a.mode = 'slot'; a.sel = i; a.reloadT = 0; a.healT = 0; a.fireCd = Math.max(a.fireCd, 0.25); }
 function cycleSlot(a, dir) {
@@ -223,7 +224,7 @@ function syncModel(a, dt) {
   const fy = a.visYaw + Math.PI, fx2 = Math.sin(fy), fz2 = Math.cos(fy), fwd = sp > 0.3 ? (a.vel.x * fx2 + a.vel.z * fz2) / sp : 1, side = sp > 0.3 ? (a.vel.x * fz2 - a.vel.z * fx2) / sp : 0;
   setCharLOD(a.rig, a === PLAYER || cd2 < 11 * 11 ? 0 : cd2 < 38 * 38 ? 1 : 2);
   if (a.castT > 0) a.castT -= dt;
-  animateRig(a.rig, { castT: a.castT, castKind: a.castKind, fwd, side, hurt: a.lastHit && MATCH ? 0.35 - (MATCH.time - a.lastHit.t) : 0, interact: a.interactT > 0, speed: sp, state: st, crouch: a.crouch && a.state === 'ground', slide: a.slide, aim: aim === null && (a.mode === 'tool') ? null : aim, pitch: a.pitch, kick: a.kick, swing: a.swinging > 0 ? 1 - a.swinging / 0.25 : 0, building: a.mode === 'build', vy: a.vel.y, turn: a.turnRate, glideT: a.glideT }, dt);
+  animateRig(a.rig, { castT: a.castT, castKind: a.castKind, fwd, side, hurt: a.lastHit && MATCH ? 0.35 - (MATCH.time - a.lastHit.t) : 0, interact: a.interactT > 0, speed: sp, state: st, crouch: a.crouch && a.state === 'ground', slide: a.slide, aim: aim === null && (a.mode === 'tool') ? null : aim, pitch: a.pitch, kick: a.kick, swing: a.swinging > 0 ? 1 - a.swinging / (a.swingDur || 0.25) : 0, swingDir: a.swingDir || 0, heavy: a.swingW === 'harvester' || a.swingW === 'hammer', building: a.mode === 'build', vy: a.vel.y, turn: a.turnRate, glideT: a.glideT }, dt);
   actorFX(a, st, sp, cd2, dt);
   refreshHeldModel(a); a.rig.weapon.visible = !a.emote && a.state === 'ground';
   // glider
