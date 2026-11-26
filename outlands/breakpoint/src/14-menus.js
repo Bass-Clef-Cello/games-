@@ -55,7 +55,7 @@ function renderLobby(dt) {
 }
 let TAB = 'play', MODE_SEL = 'solo';
 const MON = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const TABS = [['play', 'Play'], ['locker', 'Locker'], ['passes', 'Pass'], ['challenges', 'Challenges'], ['career', 'Career'], ['vault', 'Vault'], ['shop', 'Shop']];
+const TABS = [['play', 'Play'], ['locker', 'Locker'], ['passes', 'Pass'], ['challenges', 'Challenges'], ['career', 'Career'], ['armory', 'Armory'], ['vault', 'Vault'], ['shop', 'Shop']];
 function showMenu() {
   $('#hud').classList.add('hidden'); $('#menu').classList.remove('hidden'); closeOverlay(); LOBBY.active = true;
   lobbySeason(); lobbyCharacter(SAVE.data.equipped.skin, SAVE.data.equipped.back); lobbyMates(Math.min(2, MODES[MODE_SEL].team - 1));
@@ -67,7 +67,7 @@ function showMenu() {
 function updateChips() { $('#lvlChip').innerHTML = `Level ${SAVE.level()} <span class="lvbar"><i style="width:${Math.max(4, SAVE.levelProgress() * 100)}%"></i></span>`; $('#crChip').innerHTML = `<span class="coin"></span>${SAVE.data.credits.toLocaleString()}`; }
 function renderTab() {
   const b = $('#tabBody');
-  ({ play: tabPlay, locker: tabLocker, passes: tabPasses, challenges: tabChallenges, shop: tabShop, vault: tabVault, career: tabCareer, settings: () => { b.innerHTML = '<div class="full"><div class="pane" id="setHost"></div></div>'; renderSettings(SET_TAB, $('#setHost')); } })[TAB](b);
+  ({ play: tabPlay, locker: tabLocker, passes: tabPasses, challenges: tabChallenges, shop: tabShop, vault: tabVault, career: tabCareer, armory: tabArmory, settings: () => { b.innerHTML = '<div class="full"><div class="pane" id="setHost"></div></div>'; renderSettings(SET_TAB, $('#setHost')); } })[TAB](b);
 }
 function bannerHTML(id) { const it = COSMETICS[id] || COSMETICS.ban_default; return `<div style="width:54px;height:54px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:28px;background:linear-gradient(135deg,${it.c1},${it.c2})">${it.icon}</div>`; }
 let BUILD_ON = true, PLAY_OPEN = { players: true, modes: false };

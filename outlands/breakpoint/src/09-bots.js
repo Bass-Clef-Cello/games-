@@ -190,7 +190,7 @@ function botShoot(a, T, aimP, w, d) {
   const target = maybeMiss(a, T, aimP, d, w.range);
   const m = muzzlePos(a, new THREE.Vector3()); const dir = new THREE.Vector3().subVectors(target, m).normalize();
   if (it.mag <= 0) { startReload(a); return; }
-  if (w.proj) spawnProjectile({ owner: a, pos: m.clone(), vel: dir.clone().multiplyScalar(w.proj.speed), grav: w.proj.grav, dmg: w.dmg * RARITY[it.rarity].mult, aoe: w.proj.aoe, struct: w.proj.struct, kind: w.proj.kind, knock: w.proj.knock, slow: w.proj.slow, name: w.name, life: 5 });
+  if (w.proj) fireWeaponProjectile(a, it, m, dir);
   else { const hit = fireHitscan(a, it, m, dir, a.lastShotHit ? w.spread * 0.15 : w.spread * 0.6); if (hit) a.stats.hits++; }
   a.stats.shots++; it.mag--; a.fireCd = 1 / w.rate * (a.isBoss ? 1 : rand(1, 1.25)); AUDIO.shot(w, a.pos); a.kick = 0.5;
   FX.emit(m.x, m.y, m.z, { col: 0xffd080, speed: 0.5, life: 0.06, size: 0.9 });

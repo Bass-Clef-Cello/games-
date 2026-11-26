@@ -41,6 +41,7 @@ const AUDIO = {
   },
   shot(w, pos) {
     const c = w.cat;
+    if (w.exotic) { const f = { solar: 520, rift: 300, aegis: 660, arc: 1400, thermal: 820, seismic: 90, cryo: 1800, focus: 980, mark: 240, rebound: 360, celestial: 1250, gravity: 70, storm: 1100, ember: 440 }[w.exotic.fx] || 600; this.tone('weapons', { f, fEnd: f * 0.5, dur: 0.16, vol: 0.14, type: 'sawtooth', pos }); this.tone('weapons', { f: f * 1.5, fEnd: f * 2, dur: 0.1, vol: 0.08, type: 'sine', pos, delay: 0.02 }); }
     if (c === 'melee') return this.noise('weapons', { dur: 0.12, vol: 0.25, f: 2500, fEnd: 600, type: 'bandpass', pos });
     if (w.beam) { this.tone('weapons', { f: 900, fEnd: 300, dur: 0.12, vol: 0.2, type: 'sawtooth', pos }); return; }
     if (w.proj) { this.noise('weapons', { dur: 0.35, vol: 0.4, f: 700, fEnd: 200, pos }); return; }
@@ -92,10 +93,10 @@ const AUDIO = {
 const DEFAULT_BINDS = {
   forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', sprint: 'ShiftLeft', crouch: 'KeyC',
   interact: 'KeyE', reload: 'KeyR', harvest: 'KeyF', build: 'KeyQ', ability1: 'KeyZ', ability2: 'KeyX', ability3: 'KeyV',
-  super: 'KeyT', emote: 'KeyB', map: 'KeyM', ping: 'KeyG', slot1: 'Digit1', slot2: 'Digit2', slot3: 'Digit3', slot4: 'Digit4',
+  super: 'KeyT', emote: 'KeyB', map: 'KeyM', inventory: 'KeyI', ping: 'KeyG', slot1: 'Digit1', slot2: 'Digit2', slot3: 'Digit3', slot4: 'Digit4',
   slot5: 'Digit5', element: 'Digit6', material: 'Tab', rotate: 'KeyR', wall: 'Digit1', floor: 'Digit2', ramp: 'Digit3', roof: 'Digit4',
 };
-const BIND_LABEL = { forward: 'Move forward', back: 'Move back', left: 'Move left', right: 'Move right', jump: 'Jump', sprint: 'Sprint', crouch: 'Crouch / slide', interact: 'Interact / pick up / revive', reload: 'Reload', harvest: 'Harvesting tool', build: 'Build mode', ability1: 'Elemental ability 1', ability2: 'Elemental ability 2', ability3: 'Elemental ability 3', super: 'Super Attack', emote: 'Emote wheel', map: 'World map', ping: 'Ping / marker', slot1: 'Slot 1', slot2: 'Slot 2', slot3: 'Slot 3', slot4: 'Slot 4', slot5: 'Slot 5', element: 'Elemental power (M1)', material: 'Build: change material', rotate: 'Build: rotate', wall: 'Build: wall', floor: 'Build: floor', ramp: 'Build: ramp', roof: 'Build: roof' };
+const BIND_LABEL = { inventory: 'Inventory', forward: 'Move forward', back: 'Move back', left: 'Move left', right: 'Move right', jump: 'Jump', sprint: 'Sprint', crouch: 'Crouch / slide', interact: 'Interact / pick up / revive', reload: 'Reload', harvest: 'Harvesting tool', build: 'Build mode', ability1: 'Elemental ability 1', ability2: 'Elemental ability 2', ability3: 'Elemental ability 3', super: 'Super Attack', emote: 'Emote wheel', map: 'World map', ping: 'Ping / marker', slot1: 'Slot 1', slot2: 'Slot 2', slot3: 'Slot 3', slot4: 'Slot 4', slot5: 'Slot 5', element: 'Elemental power (M1)', material: 'Build: change material', rotate: 'Build: rotate', wall: 'Build: wall', floor: 'Build: floor', ramp: 'Build: ramp', roof: 'Build: roof' };
 function gfxPresetValues(id) { const Q = QUALITY[id]; return { preset: id, shadows: Q.shadows, renderScale: Q.renderScale, viewDist: Q.viewDist, fpsCap: 0, effects: Q.particles >= 1 ? 'high' : Q.particles >= 0.7 ? 'medium' : 'low', grass: Q.grass }; }
 const SET = {
   key: 'outlands_bp_settings_v1',

@@ -301,7 +301,7 @@ function updateDrops(dt) {
 function openDrop(d, a) {
   if (d.opened || !d.landed) return; d.opened = true; scene.remove(d.mesh);
   const base = d.pos.clone(); base.y += 1;
-  for (let i = 0; i < 2; i++) { const w = rollWeapon(3); if (RARITY[w.rarity].order < 3) w.rarity = 'epic'; spawnPickup('weapon', w, base, true); const am = ammoFor(w.wid); if (am) spawnPickup('ammo', { type: am, n: AMMO_PACK[am] * 2 }, base, true); }
+  for (let i = 0; i < 2; i++) { const w = i === 0 && Math.random() < CONFIG.chests.dropExoticChance ? exoticItem() : rollWeapon(3); if (RARITY[w.rarity].order < 3) w.rarity = 'epic'; spawnPickup('weapon', w, base, true); const am = ammoFor(w.wid); if (am) spawnPickup('ammo', { type: am, n: AMMO_PACK[am] * 2 }, base, true); }
   spawnPickup('heal', { kind: 'heal', hid: 'shieldbat', count: 2 }, base, true); spawnPickup('mats', { mat: 'metal', n: 60 }, base, true);
   a.stats.chests++; AUDIO.pickup();
 }

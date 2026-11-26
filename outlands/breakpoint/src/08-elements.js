@@ -247,4 +247,5 @@ function bossDefeated(t, src) {
   const B = BOSSES[t.event]; if (!B) return;
   announce(`${B.name.toUpperCase()} DEFEATED`, `${src ? src.name : 'Someone'} broke the curse — ${ELEMENTS[B.core].artifact} has dropped!`, 4); AUDIO.jingle(true);
   placeArtifact(B.core, t.pos.clone().setY(groundAt(t.pos.x, t.pos.z, t.pos.y + 1) + 0.05), false);
+  spawnPickup('weapon', exoticItem(), t.pos.clone().setY(t.pos.y + 1), true); // bosses always drop an Exotic
 }

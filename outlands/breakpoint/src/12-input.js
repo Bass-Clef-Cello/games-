@@ -68,7 +68,7 @@ function keyName(act) {
 addEventListener('keydown', e => {
   if (INPUT.rebinding) { e.preventDefault(); const act = INPUT.rebinding; INPUT.rebinding = null; if (e.code !== 'Escape') { SET.data.binds[act] = e.code; SET.save(); } renderSettings && renderSettings('controls'); return; }
   if (e.code === 'Tab' || e.code === 'Space') e.preventDefault();
-  if (e.code === 'Escape') { if (!$('#bigmap').classList.contains('hidden')) { toggleMap(); return; } if (!$('#wheel').classList.contains('hidden')) { toggleEmoteWheel(); return; } if (MATCH && MATCH.phase !== 'ended') togglePause(); else if (MATCH && MATCH.phase === 'ended') leaveMatch(); else closeOverlay(); return; }
+  if (e.code === 'Escape') { if ($('#inv') && !$('#inv').classList.contains('hidden')) { toggleInventory(false); return; } if (!$('#bigmap').classList.contains('hidden')) { toggleMap(); return; } if (!$('#wheel').classList.contains('hidden')) { toggleEmoteWheel(); return; } if (MATCH && MATCH.phase !== 'ended') togglePause(); else if (MATCH && MATCH.phase === 'ended') leaveMatch(); else closeOverlay(); return; }
   if (!e.repeat) INPUT.tapKeys.add(e.code); INPUT.keys.add(e.code); INPUT.padActive = false; AUDIO.init(); AUDIO.resume();
 });
 addEventListener('keyup', e => INPUT.keys.delete(e.code));
@@ -86,5 +86,5 @@ addEventListener('mousemove', e => {
   const g = SET.data.game, s = 0.0022 * g.sens * (PLAYER.ads ? g.adsSens : 1);
   PLAYER.yaw -= e.movementX * s; PLAYER.pitch = clamp(PLAYER.pitch - e.movementY * s * (g.invertY ? -1 : 1), -1.45, 1.45);
 });
-document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && MATCH && !MATCH.paused && MATCH.phase !== 'ended' && $('#bigmap').classList.contains('hidden') && $('#wheel').classList.contains('hidden') && !MATCH.training) togglePause(true); });
+document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && MATCH && !MATCH.paused && MATCH.phase !== 'ended' && $('#bigmap').classList.contains('hidden') && $('#wheel').classList.contains('hidden') && (!$('#inv') || $('#inv').classList.contains('hidden')) && !MATCH.training) togglePause(true); });
 addEventListener('gamepadconnected', () => { INPUT.padActive = true; });

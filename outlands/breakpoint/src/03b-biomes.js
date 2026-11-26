@@ -317,7 +317,7 @@ Object.assign(GEN, {
     if (ax) envPiece(p.x + L / 2, y - 0.5, p.z - W / 2, 2.5, Hh + 1, W, 'stone', 0x5a524a, { hp: 1e6 }); else envPiece(p.x - W / 2, y - 0.5, p.z + L / 2, W, Hh + 1, 2.5, 'stone', 0x5a524a, { hp: 1e6 });
     for (let k = 0; k < 10; k++) { const a = rand(0, 6.28), d = rand(10, 22); sgeo(new THREE.DodecahedronGeometry(rand(3, 6), 0), p.x + Math.cos(a) * d, y + rand(1, 6), p.z + Math.sin(a) * d, 0x6a625a); }
     for (let k = 0; k < 5; k++) { const t = rand(-L / 2 + 3, L / 2 - 3), o = rand(-2, 2); prop('crystal', ax ? p.x + t : p.x + o, ax ? p.z + o : p.z + t, rand(0.5, 0.8)); }
-    const cx = ax ? p.x + L / 2 - 4 : p.x, cz = ax ? p.z : p.z + L / 2 - 4; WORLD.chestSpots && WORLD.chestSpots.push(new THREE.Vector3(cx, y + 0.2, cz)); WORLD.lootSpots.push(new THREE.Vector3(ax ? p.x : p.x, y + 0.4, ax ? p.z : p.z), new THREE.Vector3(cx, y + 0.4, cz + 1.5));
+    const cx = ax ? p.x + L / 2 - 4 : p.x, cz = ax ? p.z : p.z + L / 2 - 4; WORLD.chestSpots && WORLD.chestSpots.push(Object.assign(new THREE.Vector3(cx, y + 0.2, cz), { hidden: true })); WORLD.chestSpots.push(Object.assign(new THREE.Vector3(ax ? p.x - 2 : p.x + 1.5, y + 0.2, ax ? p.z + 1.5 : p.z - 2), { hidden: true })); WORLD.lootSpots.push(new THREE.Vector3(ax ? p.x : p.x, y + 0.4, ax ? p.z : p.z), new THREE.Vector3(cx, y + 0.4, cz + 1.5));
     scatter('rock', p.x, p.z, p.r + 30, 12, 1.2, 2.6, 20);
   },
   lakeside(p) {

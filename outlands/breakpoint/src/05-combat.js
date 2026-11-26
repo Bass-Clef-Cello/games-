@@ -139,9 +139,8 @@ function rayActors(o, d, maxT, shooter, ignoreSet) {
 // ---------------------------------------------------------------------------
 // Firing
 // ---------------------------------------------------------------------------
-function weaponDamage(item) { const w = WEAPONS[item.wid]; return w.dmg * (RARITY[item.rarity]?.mult || 1); }
 function fireHitscan(shooter, item, origin, dir, spread, aimedHit) {
-  const w = WEAPONS[item.wid], dmg = weaponDamage(item), pellets = w.pellets || 1;
+  const w = WEAPONS[item.wid], dmg = weaponDamage(item) * exoticShotMult(shooter, item), pellets = w.pellets || 1, xHits = new Map(); let xEnd = null;
   let anyHit = false;
   for (let i = 0; i < pellets; i++) {
     const d = _v1.copy(dir);
@@ -154,10 +153,10 @@ function fireHitscan(shooter, item, origin, dir, spread, aimedHit) {
     if (an) { hurtAnimal(an.an, dmg, shooter); FX.tracer(_v3.copy(origin).addScaledVector(d, 0.6), _v2.copy(origin).addScaledVector(d, an.t), 0xffe0a0); continue; }
     const endT = ah ? ah.t : wh ? wh.t : range;
     const end = _v2.copy(origin).addScaledVector(d, endT);
-    if (i < 3) FX.tracer(_v3.copy(origin).addScaledVector(d, 0.6), end, w.beam ? 0x6af0ff : w.tint || 0xffe0a0, w.beam ? 0.12 : 0.07);
+    if (i < 3) FX.tracer(_v3.copy(origin).addScaledVector(d, 0.6), end, w.beam ? 0x6af0ff : w.tracer || w.tint || 0xffe0a0, w.beam ? 0.12 : 0.07);
     const fall = clamp(1 - Math.max(0, endT - range * 0.5) / (range * 0.5) * 0.4, 0.6, 1);
     if (ah) {
-      anyHit = true; const head = ah.head; const amt = dmg * fall * (head ? w.head : 1);
+      anyHit = true; xHits.set(ah.a, (xHits.get(ah.a) || 0) + 1); xEnd = end.clone(); const head = ah.head; const amt = dmg * fall * (head ? w.head : 1);
       damageActor(ah.a, amt, shooter, { head, weapon: w.name, slow: w.slow, kind: 'bullet', from: origin });
       FX.burst(end.x, end.y, end.z, 4, { col: 0xff4040, speed: 3, life: 0.3, size: 0.25, solid: true });
     } else if (wh) {
@@ -165,10 +164,12 @@ function fireHitscan(shooter, item, origin, dir, spread, aimedHit) {
       if (wh.c && wh.c.ref) damageRef(wh.c.ref, dmg * (w.structMult || 1) * BULLET_STRUCT * (w.cat === 'shotgun' ? 0.75 : 1), shooter, false, end); // bullets chew through walls, floors and buildings
     }
   }
-  return anyHit;
+  exoticAfterShot(shooter, item, xHits, xEnd || origin.clone().addScaledVector(dir, 20)); return anyHit;
 }
 const PROJ = [];
 const PROJ_LOOK = {
+  void: { col: 0x2a0a4a, size: 0.55, trail: 0x8a4aff, glow: 0xb07aff },
+  tempest: { col: 0xc8f8ff, size: 0.4, trail: 0x3af0ff, glow: 0x3af0ff },
   rocket: { col: 0xffd0a0, size: 0.22, trail: 0x999999, glow: 0xff8a3a, solid: true },
   pulse: { col: 0x8af0ff, size: 0.45, trail: 0x4ad0ff, glow: 0x4ad0ff },
   bolt: { col: 0xd0d0d0, size: 0.12, trail: 0xffffff, glow: 0xffffff },
@@ -222,9 +223,10 @@ function updateProjectiles(dt) {
       damageActor(ah.a, p.dmg * (ah.head && p.headMult ? p.headMult : 1), p.owner, { head: ah.head, weapon: p.name, elem: p.elem, kind: 'proj', slow: p.slow, burn: p.burn, knock: p.knock ? _v3.copy(seg).multiplyScalar(p.knock) : null, from: p.prev });
       sparkChain(p, ah.a);
       if (p.pierce) p.hitSet.add(ah.a); else { p.pos.copy(hp); done = true; }
+      if (p.item) exoticImpact(p, hp);
       if (p.aoe && !p.pierce) explode(hp, p.aoe, p.dmg * 0.5, p.owner, { struct: p.struct, knock: p.knock, elem: p.elem, slow: p.slow, burn: p.burn, col: L.glow, skip: ah.a, name: p.name });
     } else if (wh) {
-      const hp = _v2.copy(p.prev).addScaledVector(seg, Math.max(0, wh.t - 0.05)); p.pos.copy(hp); done = true;
+      const hp = _v2.copy(p.prev).addScaledVector(seg, Math.max(0, wh.t - 0.05)); p.pos.copy(hp); done = true; if (p.item) exoticImpact(p, hp);
       if (wh.c && wh.c.ref && !p.aoe) damageRef(wh.c.ref, p.struct ? p.dmg * p.struct : p.dmg, p.owner, false, hp);
       if (p.aoe) explode(hp, p.aoe, p.dmg, p.owner, { struct: p.struct, knock: p.knock, elem: p.elem, slow: p.slow, burn: p.burn, col: L.glow, name: p.name });
       else FX.burst(hp.x, hp.y, hp.z, 10, { col: L.trail, speed: 4, life: 0.5, size: 0.35 });
@@ -268,7 +270,7 @@ function damageActor(t, amount, src, info = {}) {
   if (!t.alive || amount <= 0 || t.invuln > 0) return 0;
   if (src && src !== t && src.team === t.team && t.team != null) return 0;
   if (MATCH && MATCH.phase !== 'live' && !MATCH.training) return 0;
-  amount = elementalDefense(t, amount, src, info); if (amount <= 0) return 0;
+  amount = elementalDefense(t, amount, src, info); amount = wardAbsorb(t, amount); if (amount <= 0) return 0;
   amount = Math.round(amount);
   let dealt = 0;
   if (t.state === 'downed') { t.downHp -= amount; dealt = amount; if (t.downHp <= 0) eliminate(t, src, info); }
@@ -307,7 +309,7 @@ function eliminate(t, src, info = {}) {
   if (t.vehicle) exitVehicle(t);
   const how = info.weapon ? ` <span class="muted">(${esc(info.weapon)})</span>` : '';
   if (src && src !== t) {
-    src.stats.elims++; if (t.isBot) src.stats.botElims++; else src.stats.humanElims++;
+    exoticOnElim(src, info); src.stats.elims++; if (t.isBot) src.stats.botElims++; else src.stats.humanElims++;
     if (src.element) { src.superCharge = Math.min(CONFIG.superElims, src.superCharge + 1); if (src === PLAYER && src.superCharge === CONFIG.superElims && src.superCd <= 0) announce('ELEMENTAL SUPREMACY READY!', `Press ${keyName('super')} to unleash ${ELEMENTS[src.element.id].super.name}`, 3); }
     if (t.isBoss) { src.stats.bosses++; }
     feed(`${nameTag(src)} eliminated ${nameTag(t)}${how}`, src === PLAYER || t === PLAYER);

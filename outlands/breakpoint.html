@@ -11,7 +11,7 @@
 :root{
   --bg:#0a0e13; --panel:rgba(14,20,28,.88); --panel2:rgba(24,32,44,.94); --line:rgba(255,255,255,.10);
   --ink:#f2f5f7; --dim:#93a1b0; --amber:#ffb020; --teal:#2ee6c5; --red:#ff4d5e; --blue:#4da3ff; --violet:#b06bff;
-  --c-common:#a3abb6; --c-uncommon:#5fd36e; --c-rare:#43a0ff; --c-epic:#b85cff; --c-legendary:#ffa630; --c-exotic:#33f0e0; --c-mythic:#ffe04a;
+  --c-common:#a3abb6; --c-uncommon:#5fd36e; --c-rare:#43a0ff; --c-epic:#b85cff; --c-legendary:#ffc23a; --c-exotic:#ff7a2a; --c-mythic:#7fe8ff;
   --head:'Teko',system-ui,sans-serif; --body:'Inter',system-ui,sans-serif; --hud-scale:1; --text-scale:1;
 }
 *{box-sizing:border-box;margin:0;padding:0}
@@ -302,6 +302,41 @@ h1,h2,h3,.head{font-family:var(--head);font-weight:800;font-style:italic;letter-
 .invite b{font-family:var(--head);font-style:italic;font-weight:900;font-size:14px;letter-spacing:.04em;text-shadow:0 1px 3px #000}
 #buildTag{position:fixed;left:10px;bottom:6px;font-size:11px;color:rgba(200,215,255,.35)}
 @media (max-width:820px){.setl{display:none}#menu header .right .chip{padding:8px 12px;font-size:14px}.lvbar{width:60px}.lb-col{position:static;width:auto;margin-top:58vh}#namePlate{font-size:16px;padding:5px 24px}.invite{display:none}}
+
+/* ---- Inventory, inspection, comparison, pickup card, Armory ---- */
+.rbadge{display:inline-block;padding:2px 8px;border-radius:6px;font-weight:800;font-size:.85em;color:#0b1020;background:var(--rc)}
+#inv{position:fixed;inset:0;z-index:18;background:rgba(4,10,26,.78);backdrop-filter:blur(6px);overflow:auto}
+#inv .invBox{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:16px;padding:18px;max-width:1400px;margin:0 auto}
+#inv .invL{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;max-height:calc(100vh - 36px);overflow:auto}
+#inv .invR{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;min-height:300px}
+#inv h4{margin:14px 0 6px;font-size:12px;letter-spacing:.12em;color:#9fb8e8;text-transform:uppercase}
+#inv .head{font-size:26px}
+.ic{display:flex;align-items:center;gap:10px;padding:8px 10px;margin:5px 0;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-left:5px solid var(--rc,#556);cursor:pointer}
+.ic.on{outline:2px solid var(--rc);background:rgba(255,255,255,.1)} .ic.empty{opacity:.5;cursor:default;border-left-color:#445}
+.ic .k{font-weight:800;opacity:.6;width:14px} .ic .am{margin-left:auto;font-weight:700} .ic .eq{color:#7fe8a0}
+.ic.exotic{box-shadow:0 0 14px rgba(255,122,42,.45) inset}
+.row2{display:flex;gap:8px;align-items:center;padding:3px 2px} .row2 b{margin-left:auto} .row2.dim{opacity:.5}
+.mini{font-size:11px;padding:2px 6px;border-radius:6px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:inherit;cursor:pointer}
+.small{font-size:12px} .acts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px} .btn.red{border-color:#ff5a6a;color:#ffb0b8}
+.insp{display:grid;grid-template-columns:minmax(300px,430px) 1fr;gap:18px}
+.insp .prev{width:100%;aspect-ratio:420/260;border-radius:12px;background:radial-gradient(circle at 50% 60%,color-mix(in srgb,var(--rc) 35%,transparent),rgba(0,0,0,.25) 70%);overflow:hidden}
+.insp .prev canvas{width:100%!important;height:100%!important}
+.insp.exotic .prev{box-shadow:0 0 30px rgba(255,122,42,.5)} .insp .nm{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:34px;margin:8px 0 4px;text-transform:uppercase} .insp .desc{opacity:.85}
+.bars{margin-bottom:10px} .sbar{display:grid;grid-template-columns:96px 1fr 110px;gap:8px;align-items:center;margin:4px 0;font-size:13px}
+.sbar i{height:9px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden} .sbar i b{display:block;height:100%;background:linear-gradient(90deg,var(--rc),#fff)} .sbar em{font-style:normal;text-align:right;font-weight:700}
+.exbox{border:1px solid #ff7a2a;background:linear-gradient(135deg,rgba(255,122,42,.22),rgba(120,40,0,.2));border-radius:10px;padding:10px 12px;margin:10px 0}
+.exh{font-weight:900;letter-spacing:.06em;color:#ffb070} .exc{color:#ffb070}
+.attach{margin-top:10px;font-size:12px}
+.cmp td.win{color:#7fe8a0;font-weight:800} .cmp td.win::after{content:' ▲'}
+#pickCard{position:absolute;left:calc(50% + 230px);top:50%;width:260px;background:rgba(8,18,44,.9);border:1px solid var(--line);border-top:4px solid var(--rc);border-radius:10px;padding:10px 12px;font-size:13px}
+#pickCard.exotic{box-shadow:0 0 22px rgba(255,122,42,.6)} #pickCard .pcH{color:var(--rc);font-weight:800;font-size:11px;letter-spacing:.08em} #pickCard .pcN{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:22px;text-transform:uppercase}
+#pickCard table{width:100%} #pickCard td:nth-child(2){text-align:right;font-weight:700} #pickCard td:nth-child(3){text-align:right;width:52px}
+#pickCard i{font-style:normal;font-size:12px} #pickCard i.up{color:#7fe8a0} #pickCard i.dn{color:#ff8a95} #pickCard i.eqv{opacity:.5} #pickCard .pcX{color:#ffb070;margin-top:6px}
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-top:8px}
+.acard{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-bottom:4px solid var(--rc);border-radius:10px;padding:8px;cursor:pointer}
+.acard img{width:100%;aspect-ratio:420/260;object-fit:cover;border-radius:8px;background:radial-gradient(circle,color-mix(in srgb,var(--rc) 30%,transparent),transparent 70%)}
+.acard.unk img{filter:brightness(0) opacity(.55)} .acard.unk b{opacity:.7} .acard.exotic{box-shadow:0 0 14px rgba(255,122,42,.35)}
+@media (max-width:820px){#inv .invBox,.insp{grid-template-columns:1fr} #pickCard{left:50%;transform:translateX(-50%);top:auto;bottom:150px}}
 </style>
 </head>
 <body>
@@ -410,6 +445,7 @@ const CONFIG = {
   },
   build: { grid: 4.6, cost: 10, hp: { wood: 150, stone: 300, metal: 500 }, buildTime: { wood: 0.24, stone: 0.45, metal: 0.7 } }, // a wall is about twice a player's height
   matName: { wood: 'Wood', stone: 'Brick', metal: 'Metal' },
+  chests: { legendaryChance: 0.05, hiddenLegendaryChance: 0.35, dropExoticChance: 0.2 }, // legendary chests replace 5% of chests (35% of hidden cave caches)
   harvest: { perHit: { wood: 8, stone: 7, metal: 6 }, rate: 2.2, structDmg: 50 },
 };
 
@@ -418,11 +454,13 @@ const RARITY = {
   uncommon: { name: 'Uncommon', color: '#5fd36e', hex: 0x5fd36e, mult: 1.07, order: 1 },
   rare: { name: 'Rare', color: '#43a0ff', hex: 0x43a0ff, mult: 1.14, order: 2 },
   epic: { name: 'Epic', color: '#b85cff', hex: 0xb85cff, mult: 1.22, order: 3 },
-  legendary: { name: 'Legendary', color: '#ffa630', hex: 0xffa630, mult: 1.3, order: 4 },
-  exotic: { name: 'Exotic', color: '#33f0e0', hex: 0x33f0e0, mult: 1.38, order: 5 },
-  mythic: { name: 'Mythical', color: '#ffe04a', hex: 0xffe04a, mult: 1.5, order: 6 },
+  legendary: { name: 'Legendary', color: '#ffc23a', hex: 0xffc23a, mult: 1.3, order: 4 },
+  exotic: { name: 'Exotic', color: '#ff7a2a', hex: 0xff7a2a, mult: 1.0, order: 5 }, // exotic weapons carry their own tuned stats (no multiplier)
+  mythic: { name: 'Mythical', color: '#7fe8ff', hex: 0x7fe8ff, mult: 1.5, order: 6 }, // reserved for the elemental artifacts
 };
 const RARITY_IDS = Object.keys(RARITY);
+// rarity symbols, so rarity never depends on colour alone
+Object.assign(RARITY.common, { sym: '●' }); Object.assign(RARITY.uncommon, { sym: '◆' }); Object.assign(RARITY.rare, { sym: '▲' }); Object.assign(RARITY.epic, { sym: '★' }); Object.assign(RARITY.legendary, { sym: '♛' }); Object.assign(RARITY.exotic, { sym: '✦' }); Object.assign(RARITY.mythic, { sym: '☀' });
 
 // ---------------------------------------------------------------------------
 // WEAPONS — category templates + per-weapon tweaks
@@ -481,14 +519,35 @@ const WEAPON_LIST = [
   ['icicle', 'Icicle Repeater', 'ar', { event: 'christmas', dmg: 27, rate: 7, mag: 35, tint: 0x9fe8ff, slow: 0.15 }],
   ['northstar', 'Northstar Bow', 'special', { event: 'christmas', dmg: 90, rate: 0.85, mag: 1, reload: 1.4, ammo: 'bolts', proj: { speed: 125, aoe: 0, grav: 8, struct: 1, kind: 'star' } }],
   ['snowburst', 'Snowburst Launcher', 'special', { event: 'christmas', dmg: 55, rate: 1.2, mag: 4, proj: { speed: 55, aoe: 6, grav: 12, struct: 2, kind: 'snow', slow: 0.4 } }],
+  // EXOTICS — one of a kind, each with a working special mechanic (06b-exotics). Final stats; no rarity multiplier.
+  ['solar', 'Solar Vengeance', 'ar', { dmg: 38, rate: 5.5, mag: 30, reload: 2.1, spread: 0.026, ads: 0.007, exotic: { fx: 'solar', col: 0xffa020, ability: 'Solar Overcharge', desc: 'Consecutive hits on enemies build solar charge (5). The next hit releases a 2.5 m energy burst for 22 damage. A miss drains the charge.' } }],
+  ['riftbreaker', 'Riftbreaker AR', 'ar', { dmg: 36, rate: 5.0, mag: 28, reload: 2.2, exotic: { fx: 'rift', col: 0xd84aff, ability: 'Phase Impact', desc: 'Hits tear a brief rift on the target that collapses 0.35 s later for 7 extra damage. At most once every 0.4 s per target.' } }],
+  ['aegis', 'Aegis Carbine', 'ar', { dmg: 34, rate: 5.5, mag: 25, reload: 2.0, exotic: { fx: 'aegis', col: 0x4ab8ff, ability: 'Kinetic Ward', desc: 'Each hit on an enemy adds 2 points of Ward, up to 30. Ward absorbs damage before your shield and fades 4 s after your last hit.' } }],
+  ['voltage9', 'Voltage-9', 'smg', { dmg: 23, rate: 11, mag: 32, reload: 2.0, exotic: { fx: 'arc', col: 0x6ab8ff, ability: 'Arc Cascade', desc: 'Every 8th hit is charged: it arcs to the nearest other enemy within 10 m for 55% damage. One jump only.' } }],
+  ['ghostfire', 'Ghostfire SMG', 'smg', { dmg: 21, rate: 12, mag: 35, reload: 2.1, exotic: { fx: 'thermal', col: 0x3affb0, ability: 'Thermal Surge', desc: 'Hits landed less than 0.5 s apart heat the barrel by +4% damage each, up to +28%. The heat drains away 1 s after you stop hitting.' } }],
+  ['earthshatter', 'Earthshatter', 'shotgun', { dmg: 12.5, rate: 0.9, mag: 5, reload: 3.8, exotic: { fx: 'seismic', col: 0xd89a3a, ability: 'Seismic Impact', desc: 'A blast that lands 3 or more pellets on an enemy within 9 m sends a 4 m ground shockwave: 15 damage, a knock-up and a 0.4 s stagger to everyone caught. Once per shot.' } }],
+  ['frostbite', 'Frostbite-12', 'shotgun', { dmg: 12, rate: 1.0, mag: 6, reload: 3.6, exotic: { fx: 'cryo', col: 0x9fe8ff, ability: 'Cryogenic Impact', desc: 'Hits slow the target by 40% for 1.6 s. Re-applying it within 4 s halves the duration each time (down to 0.4 s).' } }],
+  ['horizonzero', 'Horizon Zero', 'sniper', { dmg: 150, rate: 0.45, mag: 3, reload: 2.6, exotic: { fx: 'focus', col: 0xfff0c0, ability: 'Precision Focus', desc: 'Each consecutive hit adds a Focus stack (max 2): -30% hip-fire spread and -30% recoil per stack. A miss clears Focus.' } }],
+  ['phantomsight', 'Phantom Sight', 'sniper', { dmg: 140, rate: 0.5, mag: 4, reload: 2.8, exotic: { fx: 'mark', col: 0xb07aff, ability: 'Spectral Mark', desc: 'A hit marks the target for 5 s: only you can see their position through walls and on your minimap. 10 s cooldown between marks.' } }],
+  ['reaper', "Reaper's Touch", 'pistol', { dmg: 36, rate: 5, mag: 12, reload: 1.4, exotic: { fx: 'rebound', col: 0xff3a4a, ability: 'Energy Rebound', desc: 'Eliminating or knocking down an enemy with this pistol instantly refills half of its magazine (free rounds).' } }],
+  ['starfall', 'Starfall Magnum', 'pistol', { dmg: 74, rate: 1.6, mag: 6, reload: 2.2, ammo: 'heavy', exotic: { fx: 'celestial', col: 0xffe24a, ability: 'Celestial Impact', desc: 'The final round in the magazine deals +40% damage and detonates in a 3 m starburst for 20 damage.' } }],
+  ['singularity', 'Singularity Cannon', 'special', { dmg: 90, rate: 0.8, mag: 2, reload: 3.2, ammo: 'cells', proj: { speed: 60, aoe: 5, grav: 0, struct: 2.5, kind: 'void' }, exotic: { fx: 'gravity', col: 0x8a4aff, ability: 'Gravity Pulse', desc: 'The impact collapses into a gravity well that drags enemies within 9 m toward its centre for 0.6 s. The pull is gentle and never deals damage itself.' } }],
+  ['tempest', 'Tempest Launcher', 'special', { dmg: 75, rate: 0.9, mag: 3, reload: 3.0, proj: { speed: 75, aoe: 5, grav: 6, struct: 2, kind: 'tempest' }, exotic: { fx: 'storm', col: 0x3af0ff, ability: 'Storm Detonation', desc: 'The impact leaves a 5 m storm field for 3 s: 6 damage a second and a 30% slow to enemies inside.' } }],
+  ['cinderfang', 'Cinderfang', 'melee', { dmg: 40, rate: 2.2, exotic: { fx: 'ember', col: 0xff6a1a, ability: 'Searing Edge', desc: 'Hits set the target ablaze for 3 s (4 damage a second). It refreshes rather than stacks.' } }],
   // default harvesting tool
   ['harvester', 'Harvesting Tool', 'melee', { dmg: 12, rate: CONFIG.harvest.rate, tool: true, noLoot: true, pvpRate: 1.2 }],
 ];
 const WEAPONS = {};
+const RECOIL = { ar: 0.012, smg: 0.008, shotgun: 0.05, sniper: 0.06, pistol: 0.018, special: 0.03, melee: 0 };
+const CAT_DESC = { ar: 'A dependable automatic rifle for mid-range fights.', smg: 'Very fast fire, strongest up close.', shotgun: 'Fires a spread of pellets: devastating at close range, weak far away.', sniper: 'Slow, powerful shots. Aim down sights for perfect accuracy.', pistol: 'A light sidearm with a quick reload.', special: 'An unusual weapon with its own projectile.', melee: 'Close-quarters weapon. Swings chain into a combo.' };
 for (const [id, name, cat, o] of WEAPON_LIST) {
   const t = CAT[cat];
-  WEAPONS[id] = Object.assign({ id, name, cat, icon: t.icon, structMult: 1, knock: 0 }, t, o, { label: t.label });
+  WEAPONS[id] = Object.assign({ id, name, cat, icon: t.icon, structMult: 1, knock: 0, recoil: RECOIL[cat], desc: CAT_DESC[cat] }, t, o, { label: t.label });
+  if (o.exotic) Object.assign(WEAPONS[id], { noLoot: true, fixedRarity: 'exotic', tracer: o.exotic.col, desc: o.exotic.desc });
 }
+const EXOTIC_IDS = Object.keys(WEAPONS).filter(id => WEAPONS[id].exotic);
+// where each exotic can turn up (shown in the Armory)
+const EXOTIC_SOURCES = 'Legendary chests (always one), supply drops, the seasonal bosses and very rare floor loot (0.5%).';
 const lootWeapons = (event) => Object.values(WEAPONS).filter(w => !w.noLoot && (!w.event || w.event === event));
 
 // ---------------------------------------------------------------------------
@@ -921,6 +980,7 @@ const AUDIO = {
   },
   shot(w, pos) {
     const c = w.cat;
+    if (w.exotic) { const f = { solar: 520, rift: 300, aegis: 660, arc: 1400, thermal: 820, seismic: 90, cryo: 1800, focus: 980, mark: 240, rebound: 360, celestial: 1250, gravity: 70, storm: 1100, ember: 440 }[w.exotic.fx] || 600; this.tone('weapons', { f, fEnd: f * 0.5, dur: 0.16, vol: 0.14, type: 'sawtooth', pos }); this.tone('weapons', { f: f * 1.5, fEnd: f * 2, dur: 0.1, vol: 0.08, type: 'sine', pos, delay: 0.02 }); }
     if (c === 'melee') return this.noise('weapons', { dur: 0.12, vol: 0.25, f: 2500, fEnd: 600, type: 'bandpass', pos });
     if (w.beam) { this.tone('weapons', { f: 900, fEnd: 300, dur: 0.12, vol: 0.2, type: 'sawtooth', pos }); return; }
     if (w.proj) { this.noise('weapons', { dur: 0.35, vol: 0.4, f: 700, fEnd: 200, pos }); return; }
@@ -972,10 +1032,10 @@ const AUDIO = {
 const DEFAULT_BINDS = {
   forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', sprint: 'ShiftLeft', crouch: 'KeyC',
   interact: 'KeyE', reload: 'KeyR', harvest: 'KeyF', build: 'KeyQ', ability1: 'KeyZ', ability2: 'KeyX', ability3: 'KeyV',
-  super: 'KeyT', emote: 'KeyB', map: 'KeyM', ping: 'KeyG', slot1: 'Digit1', slot2: 'Digit2', slot3: 'Digit3', slot4: 'Digit4',
+  super: 'KeyT', emote: 'KeyB', map: 'KeyM', inventory: 'KeyI', ping: 'KeyG', slot1: 'Digit1', slot2: 'Digit2', slot3: 'Digit3', slot4: 'Digit4',
   slot5: 'Digit5', element: 'Digit6', material: 'Tab', rotate: 'KeyR', wall: 'Digit1', floor: 'Digit2', ramp: 'Digit3', roof: 'Digit4',
 };
-const BIND_LABEL = { forward: 'Move forward', back: 'Move back', left: 'Move left', right: 'Move right', jump: 'Jump', sprint: 'Sprint', crouch: 'Crouch / slide', interact: 'Interact / pick up / revive', reload: 'Reload', harvest: 'Harvesting tool', build: 'Build mode', ability1: 'Elemental ability 1', ability2: 'Elemental ability 2', ability3: 'Elemental ability 3', super: 'Super Attack', emote: 'Emote wheel', map: 'World map', ping: 'Ping / marker', slot1: 'Slot 1', slot2: 'Slot 2', slot3: 'Slot 3', slot4: 'Slot 4', slot5: 'Slot 5', element: 'Elemental power (M1)', material: 'Build: change material', rotate: 'Build: rotate', wall: 'Build: wall', floor: 'Build: floor', ramp: 'Build: ramp', roof: 'Build: roof' };
+const BIND_LABEL = { inventory: 'Inventory', forward: 'Move forward', back: 'Move back', left: 'Move left', right: 'Move right', jump: 'Jump', sprint: 'Sprint', crouch: 'Crouch / slide', interact: 'Interact / pick up / revive', reload: 'Reload', harvest: 'Harvesting tool', build: 'Build mode', ability1: 'Elemental ability 1', ability2: 'Elemental ability 2', ability3: 'Elemental ability 3', super: 'Super Attack', emote: 'Emote wheel', map: 'World map', ping: 'Ping / marker', slot1: 'Slot 1', slot2: 'Slot 2', slot3: 'Slot 3', slot4: 'Slot 4', slot5: 'Slot 5', element: 'Elemental power (M1)', material: 'Build: change material', rotate: 'Build: rotate', wall: 'Build: wall', floor: 'Build: floor', ramp: 'Build: ramp', roof: 'Build: roof' };
 function gfxPresetValues(id) { const Q = QUALITY[id]; return { preset: id, shadows: Q.shadows, renderScale: Q.renderScale, viewDist: Q.viewDist, fpsCap: 0, effects: Q.particles >= 1 ? 'high' : Q.particles >= 0.7 ? 'medium' : 'low', grass: Q.grass }; }
 const SET = {
   key: 'outlands_bp_settings_v1',
@@ -1861,6 +1921,7 @@ function house(x, z, w, d, h, o = {}) {
   // loot inside
   WORLD.lootSpots.push(new THREE.Vector3(x + rand(-w / 4, w / 4), y + 0.4, z + rand(-d / 4, d / 4)));
   if (Math.random() < (o.chest ?? 0.55)) WORLD.chestSpots.push(new THREE.Vector3(x + (w / 2 - 1.4) * (Math.random() < 0.5 ? -1 : 1), y + 0.3, z + (d / 2 - 1.4) * (Math.random() < 0.5 ? -1 : 1)));
+  if (Math.random() < (o.chest ?? 0.55)) WORLD.chestSpots.push(new THREE.Vector3(x - (w / 2 - 1.4) * (Math.random() < 0.5 ? -1 : 1) * 0.2, y + 0.3, z - (d / 2 - 1.2) * (Math.random() < 0.5 ? -1 : 1))); // a second chest along another wall
   return grp;
 }
 const _GC = {}; function geoC(k, f) { return _GC[k] || (_GC[k] = f()); }
@@ -2507,7 +2568,7 @@ Object.assign(GEN, {
     if (ax) envPiece(p.x + L / 2, y - 0.5, p.z - W / 2, 2.5, Hh + 1, W, 'stone', 0x5a524a, { hp: 1e6 }); else envPiece(p.x - W / 2, y - 0.5, p.z + L / 2, W, Hh + 1, 2.5, 'stone', 0x5a524a, { hp: 1e6 });
     for (let k = 0; k < 10; k++) { const a = rand(0, 6.28), d = rand(10, 22); sgeo(new THREE.DodecahedronGeometry(rand(3, 6), 0), p.x + Math.cos(a) * d, y + rand(1, 6), p.z + Math.sin(a) * d, 0x6a625a); }
     for (let k = 0; k < 5; k++) { const t = rand(-L / 2 + 3, L / 2 - 3), o = rand(-2, 2); prop('crystal', ax ? p.x + t : p.x + o, ax ? p.z + o : p.z + t, rand(0.5, 0.8)); }
-    const cx = ax ? p.x + L / 2 - 4 : p.x, cz = ax ? p.z : p.z + L / 2 - 4; WORLD.chestSpots && WORLD.chestSpots.push(new THREE.Vector3(cx, y + 0.2, cz)); WORLD.lootSpots.push(new THREE.Vector3(ax ? p.x : p.x, y + 0.4, ax ? p.z : p.z), new THREE.Vector3(cx, y + 0.4, cz + 1.5));
+    const cx = ax ? p.x + L / 2 - 4 : p.x, cz = ax ? p.z : p.z + L / 2 - 4; WORLD.chestSpots && WORLD.chestSpots.push(Object.assign(new THREE.Vector3(cx, y + 0.2, cz), { hidden: true })); WORLD.chestSpots.push(Object.assign(new THREE.Vector3(ax ? p.x - 2 : p.x + 1.5, y + 0.2, ax ? p.z + 1.5 : p.z - 2), { hidden: true })); WORLD.lootSpots.push(new THREE.Vector3(ax ? p.x : p.x, y + 0.4, ax ? p.z : p.z), new THREE.Vector3(cx, y + 0.4, cz + 1.5));
     scatter('rock', p.x, p.z, p.r + 30, 12, 1.2, 2.6, 20);
   },
   lakeside(p) {
@@ -2645,7 +2706,7 @@ function buildWeaponModel(w, rarity, wrap) {
       else { m(geo('blade', () => G.box(0.02, 0.06, 0.55)), 0, 0, 0.32, w.id === 'eblade' ? 0x3af0ff : 0xc8d0d8, w.id === 'eblade' ? { emissive: 0x3af0ff, ei: 1.5 } : { metal: 0.8, rough: 0.2 }); m(geo('hilt', () => G.box(0.05, 0.05, 0.14)), 0, 0, 0, 0x222222, {}); }
       break; }
   }
-  return g;
+  return dressWeaponModel(g, w, rarity);
 }
 
 // ---------------------------------------------------------------------------
@@ -3851,9 +3912,8 @@ function rayActors(o, d, maxT, shooter, ignoreSet) {
 // ---------------------------------------------------------------------------
 // Firing
 // ---------------------------------------------------------------------------
-function weaponDamage(item) { const w = WEAPONS[item.wid]; return w.dmg * (RARITY[item.rarity]?.mult || 1); }
 function fireHitscan(shooter, item, origin, dir, spread, aimedHit) {
-  const w = WEAPONS[item.wid], dmg = weaponDamage(item), pellets = w.pellets || 1;
+  const w = WEAPONS[item.wid], dmg = weaponDamage(item) * exoticShotMult(shooter, item), pellets = w.pellets || 1, xHits = new Map(); let xEnd = null;
   let anyHit = false;
   for (let i = 0; i < pellets; i++) {
     const d = _v1.copy(dir);
@@ -3866,10 +3926,10 @@ function fireHitscan(shooter, item, origin, dir, spread, aimedHit) {
     if (an) { hurtAnimal(an.an, dmg, shooter); FX.tracer(_v3.copy(origin).addScaledVector(d, 0.6), _v2.copy(origin).addScaledVector(d, an.t), 0xffe0a0); continue; }
     const endT = ah ? ah.t : wh ? wh.t : range;
     const end = _v2.copy(origin).addScaledVector(d, endT);
-    if (i < 3) FX.tracer(_v3.copy(origin).addScaledVector(d, 0.6), end, w.beam ? 0x6af0ff : w.tint || 0xffe0a0, w.beam ? 0.12 : 0.07);
+    if (i < 3) FX.tracer(_v3.copy(origin).addScaledVector(d, 0.6), end, w.beam ? 0x6af0ff : w.tracer || w.tint || 0xffe0a0, w.beam ? 0.12 : 0.07);
     const fall = clamp(1 - Math.max(0, endT - range * 0.5) / (range * 0.5) * 0.4, 0.6, 1);
     if (ah) {
-      anyHit = true; const head = ah.head; const amt = dmg * fall * (head ? w.head : 1);
+      anyHit = true; xHits.set(ah.a, (xHits.get(ah.a) || 0) + 1); xEnd = end.clone(); const head = ah.head; const amt = dmg * fall * (head ? w.head : 1);
       damageActor(ah.a, amt, shooter, { head, weapon: w.name, slow: w.slow, kind: 'bullet', from: origin });
       FX.burst(end.x, end.y, end.z, 4, { col: 0xff4040, speed: 3, life: 0.3, size: 0.25, solid: true });
     } else if (wh) {
@@ -3877,10 +3937,12 @@ function fireHitscan(shooter, item, origin, dir, spread, aimedHit) {
       if (wh.c && wh.c.ref) damageRef(wh.c.ref, dmg * (w.structMult || 1) * BULLET_STRUCT * (w.cat === 'shotgun' ? 0.75 : 1), shooter, false, end); // bullets chew through walls, floors and buildings
     }
   }
-  return anyHit;
+  exoticAfterShot(shooter, item, xHits, xEnd || origin.clone().addScaledVector(dir, 20)); return anyHit;
 }
 const PROJ = [];
 const PROJ_LOOK = {
+  void: { col: 0x2a0a4a, size: 0.55, trail: 0x8a4aff, glow: 0xb07aff },
+  tempest: { col: 0xc8f8ff, size: 0.4, trail: 0x3af0ff, glow: 0x3af0ff },
   rocket: { col: 0xffd0a0, size: 0.22, trail: 0x999999, glow: 0xff8a3a, solid: true },
   pulse: { col: 0x8af0ff, size: 0.45, trail: 0x4ad0ff, glow: 0x4ad0ff },
   bolt: { col: 0xd0d0d0, size: 0.12, trail: 0xffffff, glow: 0xffffff },
@@ -3934,9 +3996,10 @@ function updateProjectiles(dt) {
       damageActor(ah.a, p.dmg * (ah.head && p.headMult ? p.headMult : 1), p.owner, { head: ah.head, weapon: p.name, elem: p.elem, kind: 'proj', slow: p.slow, burn: p.burn, knock: p.knock ? _v3.copy(seg).multiplyScalar(p.knock) : null, from: p.prev });
       sparkChain(p, ah.a);
       if (p.pierce) p.hitSet.add(ah.a); else { p.pos.copy(hp); done = true; }
+      if (p.item) exoticImpact(p, hp);
       if (p.aoe && !p.pierce) explode(hp, p.aoe, p.dmg * 0.5, p.owner, { struct: p.struct, knock: p.knock, elem: p.elem, slow: p.slow, burn: p.burn, col: L.glow, skip: ah.a, name: p.name });
     } else if (wh) {
-      const hp = _v2.copy(p.prev).addScaledVector(seg, Math.max(0, wh.t - 0.05)); p.pos.copy(hp); done = true;
+      const hp = _v2.copy(p.prev).addScaledVector(seg, Math.max(0, wh.t - 0.05)); p.pos.copy(hp); done = true; if (p.item) exoticImpact(p, hp);
       if (wh.c && wh.c.ref && !p.aoe) damageRef(wh.c.ref, p.struct ? p.dmg * p.struct : p.dmg, p.owner, false, hp);
       if (p.aoe) explode(hp, p.aoe, p.dmg, p.owner, { struct: p.struct, knock: p.knock, elem: p.elem, slow: p.slow, burn: p.burn, col: L.glow, name: p.name });
       else FX.burst(hp.x, hp.y, hp.z, 10, { col: L.trail, speed: 4, life: 0.5, size: 0.35 });
@@ -3980,7 +4043,7 @@ function damageActor(t, amount, src, info = {}) {
   if (!t.alive || amount <= 0 || t.invuln > 0) return 0;
   if (src && src !== t && src.team === t.team && t.team != null) return 0;
   if (MATCH && MATCH.phase !== 'live' && !MATCH.training) return 0;
-  amount = elementalDefense(t, amount, src, info); if (amount <= 0) return 0;
+  amount = elementalDefense(t, amount, src, info); amount = wardAbsorb(t, amount); if (amount <= 0) return 0;
   amount = Math.round(amount);
   let dealt = 0;
   if (t.state === 'downed') { t.downHp -= amount; dealt = amount; if (t.downHp <= 0) eliminate(t, src, info); }
@@ -4019,7 +4082,7 @@ function eliminate(t, src, info = {}) {
   if (t.vehicle) exitVehicle(t);
   const how = info.weapon ? ` <span class="muted">(${esc(info.weapon)})</span>` : '';
   if (src && src !== t) {
-    src.stats.elims++; if (t.isBot) src.stats.botElims++; else src.stats.humanElims++;
+    exoticOnElim(src, info); src.stats.elims++; if (t.isBot) src.stats.botElims++; else src.stats.humanElims++;
     if (src.element) { src.superCharge = Math.min(CONFIG.superElims, src.superCharge + 1); if (src === PLAYER && src.superCharge === CONFIG.superElims && src.superCd <= 0) announce('ELEMENTAL SUPREMACY READY!', `Press ${keyName('super')} to unleash ${ELEMENTS[src.element.id].super.name}`, 3); }
     if (t.isBoss) { src.stats.bosses++; }
     feed(`${nameTag(src)} eliminated ${nameTag(t)}${how}`, src === PLAYER || t === PLAYER);
@@ -4254,9 +4317,11 @@ function rollRarity(boost = 0) {
   for (let i = 0; i < boost; i++) { const r2 = weighted(CONFIG.lootRarity); if (RARITY[r2].order > RARITY[r].order) r = r2; }
   return r;
 }
+function exoticItem(wid) { const w = WEAPONS[wid || pick(EXOTIC_IDS)]; return { kind: 'weapon', wid: w.id, rarity: 'exotic', mag: w.mag }; }
 function rollWeapon(boost = 0) {
   const pool = lootWeapons(MATCH ? MATCH.event : null);
   const w = pick(pool); let r = rollRarity(boost);
+  if (r === 'exotic') return exoticItem(); // an Exotic roll is always a real Exotic weapon
   if (w.cat === 'special' && RARITY[r].order < 2) r = 'rare';
   if (w.event && RARITY[r].order < 3) r = 'epic';
   return { kind: 'weapon', wid: w.id, rarity: r, mag: w.mag };
@@ -4280,6 +4345,14 @@ function spawnFloorLoot(pos) {
 function openChest(ch, a) {
   if (ch.opened) return; ch.opened = true; a.stats.chests++;
   const base = ch.pos.clone(); base.y += 0.6;
+  if (ch.legendary) { // always an Exotic, plus a Legendary-or-better weapon, shields and supplies
+    const ex = exoticItem(); spawnPickup('weapon', ex, base, true); const am0 = ammoFor(ex.wid); if (am0) spawnPickup('ammo', { type: am0, n: AMMO_PACK[am0] * 2 }, base, true);
+    const w2 = rollWeapon(4); if (RARITY[w2.rarity].order < 4) w2.rarity = 'legendary'; spawnPickup('weapon', w2, base, true); const am2 = ammoFor(w2.wid); if (am2) spawnPickup('ammo', { type: am2, n: AMMO_PACK[am2] * 1.5 }, base, true);
+    spawnPickup('heal', { kind: 'heal', hid: 'shieldbat', count: 1 }, base, true); spawnPickup('mats', { mat: 'metal', n: 40 }, base, true);
+    AUDIO.tone('sfx', { f: 392, fEnd: 784, dur: 0.6, vol: 0.3, type: 'triangle', pos: ch.pos }); AUDIO.tone('sfx', { f: 587, fEnd: 1175, dur: 0.7, vol: 0.25, type: 'sine', pos: ch.pos, delay: 0.12 }); AUDIO.tone('sfx', { f: 784, fEnd: 1568, dur: 0.8, vol: 0.2, type: 'sine', pos: ch.pos, delay: 0.24 });
+    FX.burst(base.x, base.y, base.z, 50, { col: pick([0x7ac8ff, 0xffffff, 0x3a8aff]), speed: 5, life: 1.1, size: 0.3, vy: 4 }); shockRing(ch.pos, 5, 0x7ac8ff, 0.7);
+    ch.openT = 0; if (ch.mesh) ch.mesh.userData.glow.visible = false; return;
+  }
   const w = rollWeapon(1); spawnPickup('weapon', w, base, true); const am = ammoFor(w.wid); if (am) spawnPickup('ammo', { type: am, n: AMMO_PACK[am] * 1.5 }, base, true);
   spawnPickup('heal', rollHeal(), base, true); spawnPickup('mats', { mat: 'wood', n: 30 }, base, true);
   if (Math.random() < 0.4) spawnPickup('heal', rollHeal(), base, true);
@@ -4311,11 +4384,11 @@ function tryPickup(a, p, swap) {
   if (!p.alive) return false;
   if (p.kind === 'artifact') return pickupArtifact(a, p);
   const item = p.kind === 'ammo' ? { kind: 'ammo', type: p.data.type, n: p.data.n } : p.kind === 'mats' ? { kind: 'mats', mat: p.data.mat, n: p.data.n } : Object.assign({}, p.data);
-  if (giveItem(a, item)) { removePickup(p, a); if (a === PLAYER) { AUDIO.pickup(); } return true; }
+  if (giveItem(a, item)) { removePickup(p, a); if (a === PLAYER) { AUDIO.pickup(); onPlayerGotItem(p.data); } return true; }
   if (item.kind === 'mats') { p.data.n = item.n; return false; }
   if (swap && (item.kind === 'weapon' || item.kind === 'heal')) { // swap with held slot
     const idx = a.mode === 'slot' ? a.sel : a.slots.findIndex(s => s);
-    if (idx >= 0) { const old = a.slots[idx]; a.slots[idx] = item; if (old) spawnPickup(old.kind, old, a.pos.clone().add(new THREE.Vector3(0, 0.5, 0)), true); removePickup(p, a); if (a === PLAYER) AUDIO.pickup(); a.mode = 'slot'; a.sel = idx; return true; }
+    if (idx >= 0) { const old = a.slots[idx]; a.slots[idx] = item; if (old) spawnPickup(old.kind, old, a.pos.clone().add(new THREE.Vector3(0, 0.5, 0)), true); removePickup(p, a); if (a === PLAYER) { AUDIO.pickup(); onPlayerGotItem(p.data); } a.mode = 'slot'; a.sel = idx; return true; }
   }
   return false;
 }
@@ -4327,11 +4400,11 @@ function updateFlying(dt) { // picked-up items arc into the player and shrink aw
     if (k >= 1) { scene.remove(f.m); FX.burst(f.to.pos.x, f.to.pos.y + 1.2, f.to.pos.z, 6, { col: 0xfff2b0, speed: 1.6, life: 0.4, size: 0.18 }); FLYING.splice(i, 1); } }
 }
 function pickupLabel(p) {
-  if (p.kind === 'weapon') { const w = WEAPONS[p.data.wid]; return `<span style="color:${RARITY[p.data.rarity].color}">${RARITY[p.data.rarity].name} ${esc(w.name)}</span>`; }
+  if (p.kind === 'weapon') { const w = WEAPONS[p.data.wid], R = RARITY[p.data.rarity]; return `<span style="color:${R.color}">${R.sym} ${R.name} ${esc(w.name)}</span>`; }
   if (p.kind === 'heal') { const h = HEALS[p.data.hid]; return `${h.icon} ${h.name}${p.data.count > 1 ? ' ×' + p.data.count : ''}`; }
   if (p.kind === 'ammo') return `${AMMO[p.data.type]} ammo ×${Math.round(p.data.n)}`;
   if (p.kind === 'mats') return `${p.data.mat[0].toUpperCase() + p.data.mat.slice(1)} ×${p.data.n}`;
-  if (p.kind === 'artifact') { const e = ELEMENTS[p.data.el]; return `<span style="color:#ffe04a">MYTHICAL · ${esc(e.artifact)}</span>`; }
+  if (p.kind === 'artifact') { const e = ELEMENTS[p.data.el]; return `<span style="color:${RARITY.mythic.color}">${RARITY.mythic.sym} MYTHICAL · ${esc(e.artifact)}</span>`; }
   return '';
 }
 // visuals (built lazily near the camera)
@@ -4339,7 +4412,7 @@ const BEAM_GEO = new THREE.CylinderGeometry(0.06, 0.06, 6, 6, 1, true);
 function pickupMesh(p) {
   const g = new THREE.Group();
   if (p.kind === 'weapon') {
-    const m = buildWeaponModel(WEAPONS[p.data.wid], p.data.rarity); m.rotation.y = Math.PI / 2; m.scale.setScalar(1.3); g.add(m);
+    const m = buildWeaponModel(WEAPONS[p.data.wid], p.data.rarity); m.rotation.y = Math.PI / 2; m.scale.setScalar(1.3); g.add(m); if (WEAPONS[p.data.wid].exotic) exoticLootFx(g, p);
     const beam = new THREE.Mesh(BEAM_GEO, new THREE.MeshBasicMaterial({ color: RARITY[p.data.rarity].hex, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false })); beam.position.y = 3; g.add(beam);
     const ring = new THREE.Mesh(geo('lootRing', () => { const q = new THREE.RingGeometry(0.35, 0.75, 24); q.rotateX(-Math.PI / 2); return q; }), new THREE.MeshBasicMaterial({ color: RARITY[p.data.rarity].hex, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false })); ring.position.y = -0.3; g.add(ring); g.userData.ring = ring;
   } else if (p.kind === 'heal') { const h = HEALS[p.data.hid]; const col = p.data.hid.startsWith('shield') ? 0x3d8bff : p.data.hid === 'stim' ? 0xb85cff : 0xe8e8e8; g.add(part(geo('healBox', () => new THREE.BoxGeometry(0.4, 0.3, 0.3)), col, { emissive: col, ei: 0.25 })); const c = part(geo('healCross', () => new THREE.BoxGeometry(0.42, 0.08, 0.08)), p.data.hid.startsWith('shield') ? 0xffffff : 0xd83a3a); g.add(c); }
@@ -4348,12 +4421,47 @@ function pickupMesh(p) {
   else if (p.kind === 'artifact') return artifactMesh(p);
   g.position.copy(p.pos); scene.add(g); return g;
 }
+// chests: a gold-painted plank chest bound in dark iron with a golden glow leaking out, and the rare
+// Legendary chest: blue steel framed in silver with a glowing sigil lock and drifting blue wisps
+let _haloTex = null;
+function haloTex() { if (_haloTex) return _haloTex; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return (_haloTex = new THREE.CanvasTexture(c)); }
 function chestMesh(ch) {
+  if (ch.gift) return giftMesh(ch);
+  const L = !!ch.legendary, g = new THREE.Group(), W = 1.3, Hb = 0.62, D = 0.82, R = D / 2;
+  const bodyM = L ? getMat(0x2f6fd0, { metal: 0.35, rough: 0.35 }) : surfaceMat(0xe8ad2a, 'wood'), lidM = L ? getMat(0x3a80e0, { metal: 0.35, rough: 0.35 }) : surfaceMat(0xf0b832, 'wood');
+  const bandM = L ? getMat(0xcfd8e2, { metal: 0.9, rough: 0.25 }) : getMat(0x25262b, { metal: 0.6, rough: 0.45 }), rivM = getMat(L ? 0xeef4fa : 0xb8bcc4, { metal: 0.9, rough: 0.2 });
+  const glowCol = L ? 0x7ac8ff : 0xffc23a, glowM = new THREE.MeshBasicMaterial({ color: glowCol, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+  const box = (w, h, d, m, x, y, z, parent = g) => { const q = new THREE.Mesh(GEO_BOX, m); q.scale.set(w, h, d); q.position.set(x, y, z); q.castShadow = true; parent.add(q); return q; };
+  box(W, Hb, D, bodyM, 0, Hb / 2 + (L ? 0.08 : 0), 0);
+  if (L) { for (const sx of [-1, 1]) for (const sz of [-1, 1]) { box(0.14, Hb + 0.12, 0.14, bandM, sx * (W / 2 - 0.04), Hb / 2 + 0.02, sz * (D / 2 - 0.04)); box(0.22, 0.1, 0.22, bandM, sx * (W / 2 - 0.06), 0.05, sz * (D / 2 - 0.06)); } box(W + 0.04, 0.09, D + 0.04, bandM, 0, Hb + 0.04, 0); box(0.36, Hb + 0.04, D + 0.06, bandM, 0, Hb / 2 + 0.08, 0); }
+  else { for (const x of [-0.45, 0.45]) box(0.13, Hb + 0.02, D + 0.04, bandM, x, Hb / 2, 0); box(W + 0.04, 0.08, D + 0.04, bandM, 0, 0.04, 0); for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.16, 0.16, 0.16, bandM, sx * (W / 2 - 0.05), Hb - 0.06, sz * (D / 2 - 0.05)); }
+  // rivets along the bands
+  for (const x of L ? [-0.12, 0.12] : [-0.45, 0.45]) for (const y of [0.15, 0.38]) { const r = new THREE.Mesh(geo('rivet', () => new THREE.SphereGeometry(0.025, 6, 4)), rivM); r.position.set(x, y + (L ? 0.08 : 0), D / 2 + 0.03); g.add(r); }
+  // the lock: an iron plate with a keyhole, or the legendary sigil
+  if (L) { const disc = new THREE.Mesh(geo('lgDisc', () => new THREE.CylinderGeometry(0.17, 0.17, 0.05, 24)), bandM); disc.rotation.x = Math.PI / 2; disc.position.set(0, Hb * 0.6 + 0.08, D / 2 + 0.05); g.add(disc);
+    const sig = new THREE.Mesh(geo('lgSig', () => new THREE.TorusGeometry(0.09, 0.022, 6, 20, Math.PI * 1.6)), glowM); sig.position.set(0, Hb * 0.6 + 0.08, D / 2 + 0.085); sig.onBeforeRender = () => { sig.rotation.z = ART.uTime.value * 1.5; }; g.add(sig);
+    const dot = new THREE.Mesh(geo('lgDot', () => new THREE.CircleGeometry(0.04, 12)), glowM); dot.position.set(0, Hb * 0.6 + 0.08, D / 2 + 0.086); g.add(dot); }
+  else { box(0.24, 0.28, 0.04, rivM, 0, Hb * 0.62, D / 2 + 0.03); box(0.04, 0.09, 0.02, getMat(0x111111), 0, Hb * 0.58, D / 2 + 0.055); for (const sx of [-1, 1]) { const ring = new THREE.Mesh(geo('chHandle', () => new THREE.TorusGeometry(0.09, 0.018, 6, 14)), rivM); ring.position.set(sx * (W / 2 + 0.03), Hb * 0.55, 0); ring.rotation.y = Math.PI / 2; g.add(ring); } }
+  // curved lid (hinged at the back) with its own bands
+  const lid = new THREE.Group(); lid.position.set(0, Hb + (L ? 0.08 : 0), -R); g.add(lid);
+  const lidG = geo('chLidC', () => { const q = new THREE.CylinderGeometry(R, R, W, 20, 1, false, 0, Math.PI); q.rotateZ(Math.PI / 2); q.rotateX(Math.PI / 2); q.scale(1, 0.62, 1); q.translate(0, 0, R); return q; });
+  const lm = new THREE.Mesh(lidG, lidM); lm.castShadow = true; lid.add(lm);
+  const lbG = geo('chLidB', () => { const q = new THREE.CylinderGeometry(R + 0.025, R + 0.025, 1, 20, 1, true, 0, Math.PI); q.rotateZ(Math.PI / 2); q.rotateX(Math.PI / 2); q.scale(1, 0.64, 1); q.translate(0, 0, R); return q; });
+  for (const x of L ? [-W / 2 + 0.05, 0, W / 2 - 0.05] : [-0.45, 0.45]) { const b = new THREE.Mesh(lbG, bandM); b.material.side = THREE.DoubleSide; b.scale.x = L && x === 0 ? 0.36 : 0.13; b.position.x = x; lid.add(b); }
+  // light leaking from under the lid, a soft halo and a pool of light on the ground
+  const seam = box(W - 0.04, 0.035, D - 0.04, glowM, 0, Hb + (L ? 0.08 : 0) + 0.01, 0); seam.castShadow = false;
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex(), color: glowCol, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false })); halo.scale.setScalar(L ? 3.4 : 2.4); halo.position.y = 0.6; g.add(halo);
+  const pool = new THREE.Mesh(geo('chPool', () => { const q = new THREE.CircleGeometry(1, 24); q.rotateX(-Math.PI / 2); return q; }), new THREE.MeshBasicMaterial({ map: haloTex(), color: glowCol, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })); pool.scale.setScalar(L ? 2.4 : 1.8); pool.position.y = 0.03; g.add(pool);
+  g.userData = { lid, glow: halo, seam, pool, legendary: L };
+  if (ch.opened) { lid.rotation.x = -1.6; halo.visible = false; seam.visible = false; pool.visible = false; }
+  g.position.copy(ch.pos); g.rotation.y = ch.rot || 0; scene.add(g); return g;
+}
+function giftMesh(ch) {
   const g = new THREE.Group();
-  const base = part(geo('chestB', () => { const q = new THREE.BoxGeometry(1.2, 0.6, 0.75); q.translate(0, 0.3, 0); return q; }), ch.gift ? 0xc23a3a : 0x8a5a2a); g.add(base);
-  if (ch.gift) { const rb = part(geo('giftRib', () => { const q = new THREE.BoxGeometry(0.16, 0.62, 0.77); q.translate(0, 0.3, 0); return q; }), 0xffd24a); g.add(rb); }
+  const base = part(geo('chestB', () => { const q = new THREE.BoxGeometry(1.2, 0.6, 0.75); q.translate(0, 0.3, 0); return q; }), 0xc23a3a); g.add(base);
+  const rb = part(geo('giftRib', () => { const q = new THREE.BoxGeometry(0.16, 0.62, 0.77); q.translate(0, 0.3, 0); return q; }), 0xffd24a); g.add(rb);
   const lid = new THREE.Group(); lid.position.set(0, 0.6, -0.37); g.add(lid);
-  const lm = part(geo('chestL', () => { const q = new THREE.BoxGeometry(1.22, 0.24, 0.77); q.translate(0, 0.12, 0.37); return q; }), ch.gift ? 0xffd24a : 0xd8a83a, { metal: 0.4, rough: 0.4 }); lid.add(lm);
+  const lm = part(geo('chestL', () => { const q = new THREE.BoxGeometry(1.22, 0.24, 0.77); q.translate(0, 0.12, 0.37); return q; }), 0xffd24a, { metal: 0.4, rough: 0.4 }); lid.add(lm);
   const glow = new THREE.Mesh(geo('chestGlow', () => new THREE.SphereGeometry(0.9, 10, 8)), new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.15, blending: THREE.AdditiveBlending, depthWrite: false })); glow.position.y = 0.5; g.add(glow);
   g.userData = { lid, glow }; if (ch.opened) { lid.rotation.x = -1.6; glow.visible = false; }
   g.position.copy(ch.pos); g.rotation.y = ch.rot || 0; scene.add(g); return g;
@@ -4370,13 +4478,150 @@ function updateLootVisuals(dt, t) {
     if (p.vel) { p.vel.y -= 18 * dt; p.pos.addScaledVector(p.vel, dt); const gy = groundAt(p.pos.x, p.pos.z, p.pos.y + 0.5) + 0.35; if (p.pos.y <= gy) { p.pos.y = gy; p.vel = null; } }
     if (p.mesh && p.kind !== 'artifact') { p.mesh.position.set(p.pos.x, p.pos.y + Math.sin(t * 2 + p.id) * 0.08, p.pos.z); p.mesh.rotation.y = t * 0.8 + p.id; }
   }
-  for (const c of CHESTS) { if (!c.mesh) continue; if (!c.opened) { c.mesh.userData.glow.material.opacity = 0.1 + Math.sin(t * 4) * 0.06; if (Math.random() < dt * 2) FX.emit(c.pos.x + rand(-0.5, 0.5), c.pos.y + 0.7, c.pos.z + rand(-0.3, 0.3), { col: 0xffe27a, speed: 0.3, vy: 0.8, life: 0.9, size: 0.12 }); }
-    else if (c.openT != null && c.openT < 1) { c.openT = Math.min(1, c.openT + dt / 0.45); const e = c.openT, sp = 1 - Math.cos(e * Math.PI * 2.2) * Math.exp(-e * 4.5); c.mesh.userData.lid.rotation.x = -1.75 * sp; } }
+  for (const c of CHESTS) { if (!c.mesh) continue; if (!c.opened) { const U = c.mesh.userData, L = U.legendary;
+      if (U.seam) { U.glow.material.opacity = (L ? 0.5 : 0.42) + Math.sin(t * 3 + c.pos.x) * 0.12; U.pool.material.opacity = 0.45 + Math.sin(t * 2.2 + c.pos.z) * 0.12; U.seam.material.opacity = 0.75 + Math.sin(t * 5) * 0.2; } else U.glow.material.opacity = 0.1 + Math.sin(t * 4) * 0.06;
+      const near = dist2(c.pos.x, c.pos.z, cam.x, cam.z) < 60 * 60, q = GFXQ.q.particles;
+      if (near && Math.random() < dt * (L ? 10 : 6) * q) { const an = rand(0, 6.28); // golden mist rolling out from the seam / blue wisps rising
+        if (L) FX.emit(c.pos.x + rand(-0.5, 0.5), c.pos.y + rand(0.4, 0.9), c.pos.z + rand(-0.4, 0.4), { col: pick([0xbfe6ff, 0x7ac8ff, 0xffffff]), speed: 0.15, vy: rand(0.6, 1.3), life: 1.8, size: rand(0.18, 0.32), grow: 1.8 });
+        else FX.emit(c.pos.x + Math.cos(an) * 0.5, c.pos.y + rand(0.1, 0.6), c.pos.z + Math.sin(an) * 0.35, { col: pick([0xffc23a, 0xffe08a, 0xffa020]), vx: Math.cos(an) * 0.8, vz: Math.sin(an) * 0.8, vy: 0.15, speed: 0.1, life: 1.4, size: rand(0.25, 0.45), grow: 2.2, drag: 1.5 }); } }
+    else if (c.openT != null && c.openT < 1) { c.openT = Math.min(1, c.openT + dt / 0.45); const e = c.openT, sp = 1 - Math.cos(e * Math.PI * 2.2) * Math.exp(-e * 4.5); c.mesh.userData.lid.rotation.x = -1.75 * sp; const U = c.mesh.userData; if (U.seam) { U.seam.visible = false; U.pool.visible = false; } } }
   // rarity glow rings and sparkles on good weapons
+  for (const p of PICKUPS) if (p.mesh && p.mesh.userData.exotic && dist2(p.pos.x, p.pos.z, cam.x, cam.z) < 80 * 80) { const X = p.mesh.userData.exotic, an = t * 3 + p.id; if (Math.random() < dt * 24 * GFXQ.q.particles) FX.emit(p.pos.x + Math.cos(an) * 0.6, p.pos.y + ((t * 2 + p.id) % 4), p.pos.z + Math.sin(an) * 0.6, { col: pick([0xff7a2a, 0xffc070, X.col]), speed: 0.1, vy: 1.4, life: 0.9, size: 0.14 }); if (Math.random() < dt * 0.8) shockRing(p.pos.clone().setY(p.pos.y - 0.3), 1.6, 0xff7a2a, 0.6); }
   for (const p of PICKUPS) if (p.mesh && p.kind === 'weapon' && p.mesh.userData.ring) { p.mesh.userData.ring.material.opacity = 0.35 + Math.sin(t * 3 + p.id) * 0.15; if (RARITY[p.data.rarity].order >= 3 && Math.random() < dt * 3) FX.emit(p.pos.x + rand(-0.4, 0.4), p.pos.y + rand(0, 0.8), p.pos.z + rand(-0.4, 0.4), { col: RARITY[p.data.rarity].hex, speed: 0.2, vy: 0.6, life: 0.8, size: 0.14 }); }
   updateFlying(dt);
 }
 function clearLoot() { for (const f of FLYING) scene.remove(f.m); FLYING.length = 0; for (const p of [...PICKUPS]) removePickup(p); for (const c of CHESTS) if (c.mesh) scene.remove(c.mesh); CHESTS.length = 0; }
+
+// discoveries: the Armory remembers every weapon you've picked up; an Exotic gets its own moment
+function onPlayerGotItem(d) {
+  if (!d || d.kind !== 'weapon') return; const w = WEAPONS[d.wid]; if (!w) return;
+  const A = SAVE.data.armory || (SAVE.data.armory = {}), rec = A[d.wid] || (A[d.wid] = { first: Date.now(), picks: 0, best: d.rarity }); rec.picks++; if (RARITY[d.rarity].order > RARITY[rec.best].order) rec.best = d.rarity; SAVE.save();
+  if (!w.exotic || d.found) return; d.found = true;
+  announce('EXOTIC WEAPON DISCOVERED!', `<span style="color:${RARITY.exotic.color}">${RARITY.exotic.sym} ${esc(w.name)}</span> · ${esc(w.exotic.ability)} — open your inventory (${keyName('inventory')}) to inspect it`, 4.5);
+  [523, 659, 784, 1047, 1319].forEach((f, i) => AUDIO.tone('ui', { f, dur: 0.4, vol: 0.18, type: 'triangle', delay: i * 0.09 })); AUDIO.tone('ui', { f: 131, fEnd: 262, dur: 1.2, vol: 0.2, type: 'sawtooth' });
+  const p = PLAYER.pos; shockRing(p, 6, 0xff7a2a, 0.8); FX.burst(p.x, p.y + 1.2, p.z, 60, { col: pick([0xff7a2a, 0xffc070, w.exotic.col]), speed: 6, vy: 3, life: 1.1, size: 0.3 });
+}
+// ============================================================================
+// 06b-exotics — the one weapon database every screen reads (weaponStats), the
+// Exotic weapon mechanics, their looks and sounds, and shared firing helpers.
+// Damage shown in the inventory comes from the same functions combat uses.
+// ============================================================================
+function weaponDamage(item) { const w = WEAPONS[item.wid]; return w.dmg * (w.exotic ? 1 : RARITY[item.rarity]?.mult || 1); }
+const STAT_SCALE = { dmg: 200, rate: 15, acc: 100, range: 700, stab: 100, reload: 5 }; // fixed scales: bars compare across every weapon
+function weaponStats(item) {
+  const w = WEAPONS[item.wid], raw = weaponDamage(item), body = Math.round(raw), pellets = w.pellets || 1, P = w.proj; // the game rounds every hit to a whole number
+  const headMul = P ? (P.aoe ? 1 : 1.5) : w.head || 1;
+  const perShot = body * pellets, burst = perShot * w.rate;
+  const sustained = w.mag > 0 ? perShot * w.mag / (w.mag / w.rate + w.reload) : burst;
+  const acc = w.cat === 'melee' ? 100 : Math.round(clamp(100 - w.ads * 1500, 0, 100)), hip = w.cat === 'melee' ? 100 : Math.round(clamp(100 - w.spread * 800, 0, 100));
+  const stab = Math.round(clamp(100 - (w.recoil || 0) * 1200, 0, 100));
+  return {
+    body, head: Math.round(raw * headMul), headMul, pellets, perShot, dps: burst, sustained, rate: w.rate, mag: w.mag, reload: w.reload, range: w.range,
+    falloff: !P && w.cat !== 'melee' ? 'Full damage to ' + Math.round(w.range * 0.5) + ' m, down to 60% at ' + w.range + ' m' : null,
+    projSpeed: P ? P.speed : null, splash: P && P.aoe ? { radius: P.aoe, max: body, edge: body * 0.45, onDirect: body * 0.5 } : null,
+    acc, hip, stab, recoil: w.recoil || 0, ammo: w.ammo, struct: w.structMult || 1,
+  };
+}
+const fmt1 = v => (Math.round(v * 10) / 10).toString();
+
+// --- mechanics -------------------------------------------------------------------
+function exoticOf(item) { return item && item.kind === 'weapon' ? WEAPONS[item.wid].exotic || null : null; }
+// multiplier applied to a shot before it is fired (Ghostfire heat, Starfall last round)
+function exoticShotMult(a, item) {
+  const X = exoticOf(item); if (!X) return 1; const now = MATCH ? MATCH.time : 0;
+  if (X.fx === 'thermal') { if (now - (item.lastHitT || -9) > 1) item.heat = 0; return 1 + (item.heat || 0); }
+  if (X.fx === 'celestial' && item.mag === 1) { item.lastRound = true; return 1.4; }
+  return 1;
+}
+function exoticSpreadMult(a, item) { const X = exoticOf(item); return X && X.fx === 'focus' ? 1 - 0.3 * (item.focus || 0) : 1; }
+// after a hitscan shot: hits = Map(actor -> pellets that hit), end = last impact point
+function exoticAfterShot(a, item, hits, end) {
+  const X = exoticOf(item); if (!X) return; const now = MATCH ? MATCH.time : 0, w = WEAPONS[item.wid], any = hits.size > 0, col = X.col;
+  switch (X.fx) {
+    case 'solar':
+      if (!any) { item.charge = 0; break; }
+      if ((item.charge || 0) >= 5) { item.charge = 0; const t = [...hits.keys()][0], at = t.pos.clone().setY(t.pos.y + 1.1); explode(at, 2.5, 22, a, { col, name: w.name, skip: null }); FX.burst(at.x, at.y, at.z, 26, { col: 0xffe08a, speed: 6, life: 0.4, size: 0.3 }); }
+      else item.charge = (item.charge || 0) + 1;
+      break;
+    case 'rift': for (const t of hits.keys()) { if (now - (t.riftT || -9) < 0.4) continue; t.riftT = now; const at = t.pos.clone().setY(t.pos.y + 1.1); exoticRing(at, col, 0.6); setTimeout(() => { if (t.alive && MATCH) { damageActor(t, 7, a, { weapon: w.name, kind: 'exotic' }); FX.burst(t.pos.x, t.pos.y + 1.1, t.pos.z, 14, { col, speed: 3, life: 0.35, size: 0.25 }); } }, 350); } break;
+    case 'aegis': if (any) { a.ward = Math.min(30, (a.ward || 0) + 2); a.wardT = now; } break;
+    case 'arc':
+      for (const t of hits.keys()) { item.charge = (item.charge || 0) + 1; if (item.charge < 8) continue; item.charge = 0; let nx = null, nd = 10;
+        for (const o of ACTORS) { if (!o.alive || o === t || o === a || o.team === a.team || o.state === 'plane') continue; const d = o.pos.distanceTo(t.pos); if (d < nd) { nd = d; nx = o; } }
+        if (nx) { boltLine(t.pos.clone().setY(t.pos.y + 1.1), nx.pos.clone().setY(nx.pos.y + 1.1), col, 0.2, 0.5); damageActor(nx, weaponDamage(item) * 0.55, a, { weapon: w.name, kind: 'exotic' }); } }
+      break;
+    case 'thermal': if (any) { item.heat = now - (item.lastHitT || -9) < 0.5 ? Math.min(0.28, (item.heat || 0) + 0.04) : item.heat || 0; item.lastHitT = now; } break;
+    case 'seismic':
+      for (const [t, n] of hits) { if (n < 3 || t.pos.distanceTo(a.pos) > 9) continue; const c = t.pos.clone(); shockRing(c, 4, col, 0.5); FX.burst(c.x, c.y + 0.2, c.z, 30, { col: 0x9a7a4a, speed: 6, vy: 3, life: 0.6, size: 0.35, solid: true, grav: 14 });
+        for (const o of ACTORS) { if (!o.alive || o === a || o.team === a.team || o.state === 'plane') continue; const d = Math.hypot(o.pos.x - c.x, o.pos.z - c.z); if (d > 4 || Math.abs(o.pos.y - c.y) > 2) continue; damageActor(o, 15, a, { weapon: w.name, kind: 'exotic', lift: 6 }); o.rootT = Math.max(o.rootT || 0, 0.4); }
+        AUDIO.boom(c, 0.5); break; }
+      break;
+    case 'cryo': for (const t of hits.keys()) { const rep = now - (t.cryoT || -9) < 4; t.cryoDur = rep ? Math.max(0.4, (t.cryoDur || 1.6) / 2) : 1.6; t.cryoT = now; t.slowT = Math.max(t.slowT || 0, t.cryoDur); t.slowAmt = Math.max(t.slowAmt || 0, 0.4); FX.burst(t.pos.x, t.pos.y + 1, t.pos.z, 12, { col, speed: 2, life: 0.6, size: 0.22 }); } break;
+    case 'focus': item.focus = any ? Math.min(2, (item.focus || 0) + 1) : 0; break;
+    case 'mark': for (const t of hits.keys()) { if (now - (a.markCdT || -99) < 10) break; a.markCdT = now; t.markedBy = a; t.markUntil = now + 5; if (a === PLAYER) toast(`Spectral Mark: ${t.name}`); } break;
+    case 'celestial': if (item.lastRound) { item.lastRound = false; explode(end.clone(), 3, 20, a, { col, name: w.name }); FX.burst(end.x, end.y, end.z, 30, { col: 0xffffff, speed: 7, life: 0.5, size: 0.25 }); } break;
+  }
+}
+// projectile impacts (Singularity, Tempest)
+function exoticImpact(p, at) {
+  const X = exoticOf(p.item); if (!X) return; const a = p.owner, w = WEAPONS[p.item.wid];
+  if (X.fx === 'gravity') { const c = at.clone(); exoticRing(c, X.col, 0.6, 9); for (const o of ACTORS) { if (!o.alive || o === a || o.team === a.team || o.state === 'plane' || o.state === 'vehicle') continue; const d = o.pos.distanceTo(c); if (d > 9 || d < 0.5) continue; o.pullT = 0.6; o.pullTo = c; }
+    for (let i = 0; i < 30; i++) { const an = rand(0, 6.28), r = rand(4, 9); FX.emit(c.x + Math.cos(an) * r, c.y + rand(0, 3), c.z + Math.sin(an) * r, { col: X.col, vx: -Math.cos(an) * r * 1.6, vz: -Math.sin(an) * r * 1.6, speed: 0.1, life: 0.6, size: 0.25 }); } }
+  if (X.fx === 'storm') FIELDS.push({ owner: a, pos: at.clone().setY(groundAt(at.x, at.z, at.y + 2)), ab: { name: w.name, radius: 5, life: 3, dmg: 6, slow: 0.3, stun: 0 }, life: 3, tick: 0, stunned: new Set(), arcT: 0 });
+}
+function exoticOnElim(src, info) { // Reaper's Touch
+  if (!src || !src.slots) return; const it = heldItem(src); const X = exoticOf(it); if (!X || X.fx !== 'rebound' || info.weapon !== WEAPONS[it.wid].name) return;
+  it.mag = Math.min(WEAPONS[it.wid].mag, it.mag + Math.ceil(WEAPONS[it.wid].mag / 2)); FX.burst(src.pos.x, src.pos.y + 1.2, src.pos.z, 20, { col: X.col, speed: 3, life: 0.5, size: 0.25 }); if (src === PLAYER) { toast('Energy Rebound: +' + Math.ceil(WEAPONS[it.wid].mag / 2) + ' rounds'); AUDIO.tone('sfx', { f: 400, fEnd: 1200, dur: 0.25, vol: 0.2, type: 'triangle' }); }
+}
+function wardAbsorb(t, amount) { if (!(t.ward > 0)) return amount; const a = Math.min(t.ward, amount); t.ward -= a; FX.burst(t.pos.x, t.pos.y + 1.1, t.pos.z, 6, { col: 0x4ab8ff, speed: 3, life: 0.3, size: 0.2 }); return amount - a; }
+function exoticRing(pos, col, life, r = 1.6) { shockRing(pos, r, col, life); }
+const _mk = new THREE.Vector3();
+let MARKS = null;
+function updateExotics(dt) {
+  const now = MATCH ? MATCH.time : 0;
+  for (const a of ACTORS) {
+    if (a.ward > 0 && now - (a.wardT || 0) > 4) a.ward = Math.max(0, a.ward - dt * 15);
+    if (a.pullT > 0) { a.pullT -= dt; const d = _mk.subVectors(a.pullTo, a.pos).setY(0), l = d.length(); if (l > 0.6) { a.vel.x += d.x / l * 40 * dt; a.vel.z += d.z / l * 40 * dt; a.knockT = 0.1; } }
+    // exotic weapons shimmer in the hand
+    const it = a.alive && a.state === 'ground' ? heldItem(a) : null, X = exoticOf(it);
+    if (X && a.model && a.model.visible && Math.random() < dt * 10 && camera.position.distanceToSquared(a.pos) < 60 * 60) { const m = muzzlePos(a, _mk); FX.emit(m.x + rand(-0.15, 0.15), m.y + rand(-0.1, 0.1), m.z + rand(-0.15, 0.15), { col: X.col, speed: 0.3, vy: 0.5, life: 0.5, size: 0.08 }); }
+  }
+  // Spectral Mark: a marker over marked enemies that only the shooter sees, through walls
+  if (!MARKS) { MARKS = []; }
+  let k = 0;
+  for (const a of ACTORS) { if (!a.alive || a.markedBy !== PLAYER || !(a.markUntil > now)) continue; let s = MARKS[k]; if (!s) { s = new THREE.Sprite(new THREE.SpriteMaterial({ map: markTex(), color: 0xc8a0ff, depthTest: false, transparent: true })); s.renderOrder = 9; scene.add(s); MARKS[k] = s; } s.visible = true; s.position.set(a.pos.x, a.pos.y + 2.4 + Math.sin(now * 4) * 0.1, a.pos.z); s.scale.setScalar(0.6 + a.pos.distanceTo(camera.position) * 0.02); k++; }
+  for (; k < MARKS.length; k++) MARKS[k].visible = false;
+}
+let _markTex = null;
+function markTex() { if (_markTex) return _markTex; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.moveTo(32, 6); g.lineTo(58, 32); g.lineTo(32, 58); g.lineTo(6, 32); g.closePath(); g.stroke(); g.fillStyle = 'rgba(255,255,255,.35)'; g.fill(); return (_markTex = new THREE.CanvasTexture(c)); }
+
+// --- shared projectile firing (players and bots use the same numbers) -------------
+function fireWeaponProjectile(a, it, m, dir) {
+  const w = WEAPONS[it.wid], p = w.proj;
+  return spawnProjectile({ owner: a, item: it, pos: m.clone(), vel: dir.clone().multiplyScalar(p.speed), grav: p.grav, dmg: weaponDamage(it), aoe: p.aoe, struct: p.struct, kind: p.kind, knock: p.knock, slow: p.slow, name: w.name, life: 5, headMult: p.aoe ? 1 : 1.5 });
+}
+
+// --- looks: rarity finishes and exotic designs ---------------------------------------
+function dressWeaponModel(g, w, rarity) {
+  const R = RARITY[rarity] || RARITY.common, ord = R.order, L = w.cat === 'sniper' ? 1 : w.cat === 'pistol' ? 0.4 : w.cat === 'melee' ? 0.6 : 0.75;
+  if (w.exotic) { // copper shell, a glowing core, spinning rings and fins in the weapon's signature colour
+    const X = w.exotic, glow = new THREE.MeshBasicMaterial({ color: X.col }), copper = getMat(0xb8642a, { metal: 0.85, rough: 0.3, emissive: 0x401800, ei: 0.4 });
+    const core = new THREE.Mesh(geo('exCore', () => new THREE.CylinderGeometry(0.035, 0.035, 0.32, 8)), glow); core.rotation.x = Math.PI / 2; core.position.set(0, 0.05, L * 0.25); g.add(core);
+    for (let i = 0; i < 2; i++) { const r = new THREE.Mesh(geo('exRing', () => new THREE.TorusGeometry(0.09, 0.012, 6, 20)), i ? glow : copper); r.position.set(0, 0.02, L * (0.45 + i * 0.12)); r.onBeforeRender = () => { r.rotation.z = ART.uTime.value * (i ? -3 : 2); }; g.add(r); }
+    for (const s of [-1, 1]) { const fin = new THREE.Mesh(geo('exFin', () => { const q = new THREE.BoxGeometry(0.012, 0.09, 0.22); q.translate(0, 0.04, 0); return q; }), copper); fin.position.set(s * 0.05, 0.06, L * 0.1); fin.rotation.z = s * 0.5; g.add(fin); }
+    const strip = new THREE.Mesh(geo('exStrip', () => new THREE.BoxGeometry(0.088, 0.03, 0.5)), copper); strip.position.set(0, 0.07, L * 0.15); g.add(strip); const strip2 = new THREE.Mesh(geo('exStrip2', () => new THREE.BoxGeometry(0.09, 0.012, 0.42)), glow); strip2.position.set(0, -0.02, L * 0.15); g.add(strip2);
+  } else if (ord >= 4) { // legendary: polished gold trim
+    const gold = getMat(0xe8b830, { metal: 0.9, rough: 0.25, emissive: 0x3a2800, ei: 0.3 }); const t = new THREE.Mesh(geo('lgTrim', () => new THREE.BoxGeometry(0.09, 0.02, 0.4)), gold); t.position.set(0, 0.075, L * 0.15); g.add(t);
+  } else if (ord >= 3) { const s = new THREE.Mesh(geo('epSight', () => new THREE.BoxGeometry(0.03, 0.03, 0.06)), new THREE.MeshBasicMaterial({ color: R.hex })); s.position.set(0, 0.1, 0); g.add(s); }
+  return g;
+}
+// loot presentation: exotics get a thick copper beam with a white core, a spiral of embers and a pulsing ring
+function exoticLootFx(g, p) {
+  const X = WEAPONS[p.data.wid].exotic, col = X ? 0xff7a2a : 0;
+  const beam = new THREE.Mesh(geo('exBeam', () => new THREE.CylinderGeometry(0.22, 0.5, 14, 12, 1, true)), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = 7; g.add(beam);
+  const core = new THREE.Mesh(geo('exBeamC', () => new THREE.CylinderGeometry(0.06, 0.06, 14, 6, 1, true)), new THREE.MeshBasicMaterial({ color: 0xfff2e0, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false })); core.position.y = 7; g.add(core);
+  g.userData.exotic = X;
+}
 // ============================================================================
 // 07-actors — players (human and bot share everything here): movement,
 // stamina, collision, swimming, mantling, weapons, reloading, healing,
@@ -4543,14 +4788,14 @@ function useHeld(a, trigger, aim, ads) {
   a.healT = 0;
   const m = muzzlePos(a, _mz); const dir = _ad.subVectors(aim, m).normalize();
   const moving = Math.hypot(a.vel.x, a.vel.z) > 1;
-  let spread = (ads ? w.ads : w.spread) * (moving ? 1.35 : 1) * (a.onGround ? 1 : 1.8) * (a.crouch ? 0.8 : 1);
+  let spread = exoticSpreadMult(a, it) * (ads ? w.ads : w.spread) * (moving ? 1.35 : 1) * (a.onGround ? 1 : 1.8) * (a.crouch ? 0.8 : 1);
   if (w.proj) {
-    const p = w.proj; spawnProjectile({ owner: a, pos: m.clone(), vel: dir.clone().multiplyScalar(p.speed), grav: p.grav, dmg: w.dmg * RARITY[it.rarity].mult, aoe: p.aoe, struct: p.struct, kind: p.kind, knock: p.knock, slow: p.slow, name: w.name, life: 5, headMult: p.aoe ? 1 : 1.5 });
+    fireWeaponProjectile(a, it, m, dir);
   } else { const hit = fireHitscan(a, it, m, dir, spread); if (hit) a.stats.hits++; }
   a.stats.shots++; it.mag--; a.fireCd = 1 / w.rate; a.kick = Math.min(1, a.kick + (w.cat === 'sniper' || w.cat === 'shotgun' ? 1 : 0.35));
   AUDIO.shot(w, a === PLAYER ? null : a.pos);
   FX.emit(m.x, m.y, m.z, { col: 0xffd080, speed: 0.5, life: 0.06, size: 0.9 });
-  if (a === PLAYER) { addRecoil(w); if (SET.data.pad.vibration) padRumble(0.2, 60); }
+  if (a === PLAYER) { addRecoil(w, it); if (SET.data.pad.vibration) padRumble(0.2, 60); }
   if (it.mag <= 0) startReload(a);
 }
 function meleeSwing(a, w, aim) {
@@ -4563,7 +4808,7 @@ function meleeStrike(a, w, aim) { // the moment the swing connects
     // players in a short cone first
     let best = null, bd = range;
     for (const t of ACTORS) { if (!t.alive || t === a || t.team === a.team || t.state === 'plane') continue; const dx = t.pos.x - a.pos.x, dz = t.pos.z - a.pos.z, dy = t.pos.y - a.pos.y, dl = Math.hypot(dx, dz); if (dl > bd || Math.abs(dy) > 2) continue; const dot = (dx * d.x + dz * d.z) / (dl || 1); if (dot < 0.6) continue; best = t; bd = dl; }
-    if (best) { if (w.pvpRate) a.swingT = Math.max(a.swingT, 1 / w.pvpRate); damageActor(best, w.dmg, a, { weapon: w.name, kind: 'melee', knock: w.knock ? new THREE.Vector3(d.x * w.knock, 3, d.z * w.knock) : null }); meleeImpact(a, best.pos.clone().setY(best.pos.y + 1.2), 'actor', w); return; }
+    if (best) { if (w.pvpRate) a.swingT = Math.max(a.swingT, 1 / w.pvpRate); damageActor(best, w.dmg, a, { weapon: w.name, burn: w.exotic && w.exotic.fx === 'ember' ? 4 : undefined, kind: 'melee', knock: w.knock ? new THREE.Vector3(d.x * w.knock, 3, d.z * w.knock) : null }); meleeImpact(a, best.pos.clone().setY(best.pos.y + 1.2), 'actor', w); return; }
     const o2 = new THREE.Vector3(a.pos.x, a.pos.y + 1.3, a.pos.z);
     const wh = raycastWorld(o2, d, range, { coarse: true });
     if (wh && wh.c && wh.c.ref) { const hp = o2.clone().addScaledVector(d, wh.t); damageRef(wh.c.ref, w.tool ? CONFIG.harvest.structDmg : w.dmg * (w.structMult || 1), a, !!w.tool, hp); meleeImpact(a, hp, wh.c.ref.mat || 'stone', w); }
@@ -4639,7 +4884,7 @@ function actorFX(a, st, sp, cd2, dt) {
 // ---------------------------------------------------------------------------
 const CAM = { shake: 0, recoilP: 0, recoilY: 0, dist: 3.6, fov: 75, specTarget: null, orbit: 0, dip: 0, dipCur: 0, piv: new THREE.Vector3(), pivOK: false, crY: 1.7 };
 function addShake(n) { if (SET.data.acc.shake) CAM.shake = Math.min(1, CAM.shake + n); }
-function addRecoil(w) { const k = { ar: 0.012, smg: 0.008, shotgun: 0.05, sniper: 0.06, pistol: 0.018, special: 0.03 }[w.cat] || 0.01; PLAYER.pitch += k * (PLAYER.ads ? 0.6 : 1); PLAYER.yaw += rand(-k, k) * 0.4; }
+function addRecoil(w, it) { const k = (w.recoil ?? 0.01) * exoticSpreadMult(PLAYER, it); PLAYER.pitch += k * (PLAYER.ads ? 0.6 : 1); PLAYER.yaw += rand(-k, k) * 0.4; }
 const _cp = new THREE.Vector3(), _cd = new THREE.Vector3();
 function updateCamera(dt) { updateCameraInner(dt); if (!window.__CAMO) cameraBlendApply(dt); }
 function updateCameraInner(dt) {
@@ -5010,6 +5255,7 @@ function bossDefeated(t, src) {
   const B = BOSSES[t.event]; if (!B) return;
   announce(`${B.name.toUpperCase()} DEFEATED`, `${src ? src.name : 'Someone'} broke the curse — ${ELEMENTS[B.core].artifact} has dropped!`, 4); AUDIO.jingle(true);
   placeArtifact(B.core, t.pos.clone().setY(groundAt(t.pos.x, t.pos.z, t.pos.y + 1) + 0.05), false);
+  spawnPickup('weapon', exoticItem(), t.pos.clone().setY(t.pos.y + 1), true); // bosses always drop an Exotic
 }
 // ============================================================================
 // 08b-auras — elemental powers as forces around the body, not things in the hand.
@@ -5390,7 +5636,7 @@ function botShoot(a, T, aimP, w, d) {
   const target = maybeMiss(a, T, aimP, d, w.range);
   const m = muzzlePos(a, new THREE.Vector3()); const dir = new THREE.Vector3().subVectors(target, m).normalize();
   if (it.mag <= 0) { startReload(a); return; }
-  if (w.proj) spawnProjectile({ owner: a, pos: m.clone(), vel: dir.clone().multiplyScalar(w.proj.speed), grav: w.proj.grav, dmg: w.dmg * RARITY[it.rarity].mult, aoe: w.proj.aoe, struct: w.proj.struct, kind: w.proj.kind, knock: w.proj.knock, slow: w.proj.slow, name: w.name, life: 5 });
+  if (w.proj) fireWeaponProjectile(a, it, m, dir);
   else { const hit = fireHitscan(a, it, m, dir, a.lastShotHit ? w.spread * 0.15 : w.spread * 0.6); if (hit) a.stats.hits++; }
   a.stats.shots++; it.mag--; a.fireCd = 1 / w.rate * (a.isBoss ? 1 : rand(1, 1.25)); AUDIO.shot(w, a.pos); a.kick = 0.5;
   FX.emit(m.x, m.y, m.z, { col: 0xffd080, speed: 0.5, life: 0.06, size: 0.9 });
@@ -5716,7 +5962,7 @@ function updateDrops(dt) {
 function openDrop(d, a) {
   if (d.opened || !d.landed) return; d.opened = true; scene.remove(d.mesh);
   const base = d.pos.clone(); base.y += 1;
-  for (let i = 0; i < 2; i++) { const w = rollWeapon(3); if (RARITY[w.rarity].order < 3) w.rarity = 'epic'; spawnPickup('weapon', w, base, true); const am = ammoFor(w.wid); if (am) spawnPickup('ammo', { type: am, n: AMMO_PACK[am] * 2 }, base, true); }
+  for (let i = 0; i < 2; i++) { const w = i === 0 && Math.random() < CONFIG.chests.dropExoticChance ? exoticItem() : rollWeapon(3); if (RARITY[w.rarity].order < 3) w.rarity = 'epic'; spawnPickup('weapon', w, base, true); const am = ammoFor(w.wid); if (am) spawnPickup('ammo', { type: am, n: AMMO_PACK[am] * 2 }, base, true); }
   spawnPickup('heal', { kind: 'heal', hid: 'shieldbat', count: 2 }, base, true); spawnPickup('mats', { mat: 'metal', n: 60 }, base, true);
   a.stats.chests++; AUDIO.pickup();
 }
@@ -5973,7 +6219,7 @@ function startMatch(modeId, opt = {}) {
   Object.assign(MATCH, { teamAliveCount, aliveCount: matchAliveCount, onEliminated, dummyDown });
   resetWorld(); clearLoot(); applyEventLook(ev);
   // loot & chests
-  for (const s of WORLD.chestSpots) CHESTS.push({ pos: s.clone().setY(groundAt(s.x, s.z, s.y + 1)), opened: false, rot: rand(0, 6) });
+  for (const s of WORLD.chestSpots) CHESTS.push({ pos: s.clone().setY(groundAt(s.x, s.z, s.y + 1)), opened: false, rot: rand(0, 6), legendary: Math.random() < (s.hidden ? CONFIG.chests.hiddenLegendaryChance : CONFIG.chests.legendaryChance) });
   for (const s of WORLD.lootSpots) if (Math.random() < 0.72) spawnFloorLoot(s.clone().setY(groundAt(s.x, s.z, s.y + 1) + 0.35));
   // vehicles
   const landTypes = ['sedan', 'sports', 'truck', 'armored', 'moto', 'dirtbike', 'atv', 'hover'];
@@ -6103,6 +6349,7 @@ function updatePlayer(dt) {
   const fx = -Math.sin(a.yaw), fz = -Math.cos(a.yaw), rx = Math.cos(a.yaw), rz = -Math.sin(a.yaw);
   let wish = { x: fx * mv.y + rx * mv.x, z: fz * mv.y + rz * mv.x }; const wl = Math.hypot(wish.x, wish.z); if (wl > 1) { wish.x /= wl; wish.z /= wl; }
   if (I.pressed('map')) toggleMap();
+  if (I.pressed('inventory') && a.alive && a.state !== 'plane') toggleInventory();
   if (a.state === 'plane') { if (I.pressed('jump') && MATCH.plane.t >= MATCH.plane.doorsAt) skybusBeginExit(a); if (skybusTickExit(a, dt)) jumpFromPlane(a); return; }
   if (a.state === 'fall' || a.state === 'glide') { skydive(a, wish, dt, I.pressed('jump')); return; }
   if (a.state === 'vehicle') { driveVehicle(a.vehicle, { x: mv.x, y: mv.y, brake: I.down('jump') }, dt); if (I.pressed('interact')) exitVehicle(a); return; }
@@ -6161,7 +6408,7 @@ function updateInteraction(a, dt) {
   const fx = -Math.sin(a.yaw), fz = -Math.cos(a.yaw);
   const consider = (pos, range, obj, text) => { const dx = pos.x - a.pos.x, dz = pos.z - a.pos.z, dy = pos.y - a.pos.y, d = Math.hypot(dx, dz); if (d > range || Math.abs(dy) > 2.6) return; const facing = (dx * fx + dz * fz) / (d || 1); const score = d - facing * 1.2; if (score < bd) { bd = score; best = obj; label = text; } };
   for (const p of PICKUPS) if (p.alive && !p.vel) consider(p.pos, 2.6, p, (p.kind === 'artifact' && p.data.dormant ? 'Dormant · ' : '') + pickupLabel(p));
-  for (const c of CHESTS) if (!c.opened) consider(c.pos, 2.6, c, c.gift ? 'Open gift' : 'Open chest');
+  for (const c of CHESTS) if (!c.opened) consider(c.pos, 2.6, c, c.gift ? 'Open gift' : c.legendary ? '<span style="color:#7ac8ff">Open Legendary chest</span>' : 'Open chest');
   for (const d of WORLD.doors) if (d.alive) consider(d.pos, 2.4, d, d.open ? 'Close door' : 'Open door');
   for (const v of VEHICLES) if (v.alive && !v.driver) consider(v.pos, 3.8, v, `Drive ${v.T.name}`);
   for (const n of NPCS) consider(n.pos, 3.2, n, npcPrompt(n));
@@ -6171,6 +6418,7 @@ function updateInteraction(a, dt) {
   const pr = $('#prompt');
   if (best) { pr.classList.remove('hidden'); pr.innerHTML = `<span class="kbd">${keyName('interact')}</span> ${label}${best.kind === 'weapon' && !a.slots.includes(null) ? ' <span class="muted">(swaps held item)</span>' : ''}`; }
   else pr.classList.add('hidden');
+  updatePickupCard(a, best);
   // auto pickup of ammo / materials / stackable heals
   if (SET.data.game.autoPickup) for (const p of PICKUPS) if (p.alive && !p.vel && (p.kind === 'ammo' || p.kind === 'mats' || p.kind === 'heal') && dist2(p.pos.x, p.pos.z, a.pos.x, a.pos.z) < 1.6 && Math.abs(p.pos.y - a.pos.y) < 1.8) { tryPickup(a, p, false); break; }
   if (!best) { PC.holdE = 0; return; }
@@ -6254,7 +6502,7 @@ function updateMatch(dt) {
     if (MATCH.infinite && a === PLAYER) { for (const k in a.ammo) a.ammo[k] = 999; for (const k in a.mats) a.mats[k] = 999; }
     syncModel(a, dt);
   }
-  updateProjectiles(dt); updateMeleeFx(dt); updateAbilities(dt); updateSupers(dt); updateZone(dt);
+  updateProjectiles(dt); updateMeleeFx(dt); updateExotics(dt); updateAbilities(dt); updateSupers(dt); updateZone(dt);
   BUILD.update(dt); updateVehicles(dt); updateWildlife(dt); updateNPCs(dt); updateDrops(dt); updateDoors(dt); updatePings(dt);
   updateLootVisuals(dt, MATCH.time); cullEnvironment(dt); updateCollapses(dt); updateArtifacts(dt, MATCH.time); updateEventFX(dt);
   // prop wobble when harvested
@@ -6477,7 +6725,7 @@ function keyName(act) {
 addEventListener('keydown', e => {
   if (INPUT.rebinding) { e.preventDefault(); const act = INPUT.rebinding; INPUT.rebinding = null; if (e.code !== 'Escape') { SET.data.binds[act] = e.code; SET.save(); } renderSettings && renderSettings('controls'); return; }
   if (e.code === 'Tab' || e.code === 'Space') e.preventDefault();
-  if (e.code === 'Escape') { if (!$('#bigmap').classList.contains('hidden')) { toggleMap(); return; } if (!$('#wheel').classList.contains('hidden')) { toggleEmoteWheel(); return; } if (MATCH && MATCH.phase !== 'ended') togglePause(); else if (MATCH && MATCH.phase === 'ended') leaveMatch(); else closeOverlay(); return; }
+  if (e.code === 'Escape') { if ($('#inv') && !$('#inv').classList.contains('hidden')) { toggleInventory(false); return; } if (!$('#bigmap').classList.contains('hidden')) { toggleMap(); return; } if (!$('#wheel').classList.contains('hidden')) { toggleEmoteWheel(); return; } if (MATCH && MATCH.phase !== 'ended') togglePause(); else if (MATCH && MATCH.phase === 'ended') leaveMatch(); else closeOverlay(); return; }
   if (!e.repeat) INPUT.tapKeys.add(e.code); INPUT.keys.add(e.code); INPUT.padActive = false; AUDIO.init(); AUDIO.resume();
 });
 addEventListener('keyup', e => INPUT.keys.delete(e.code));
@@ -6495,7 +6743,7 @@ addEventListener('mousemove', e => {
   const g = SET.data.game, s = 0.0022 * g.sens * (PLAYER.ads ? g.adsSens : 1);
   PLAYER.yaw -= e.movementX * s; PLAYER.pitch = clamp(PLAYER.pitch - e.movementY * s * (g.invertY ? -1 : 1), -1.45, 1.45);
 });
-document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && MATCH && !MATCH.paused && MATCH.phase !== 'ended' && $('#bigmap').classList.contains('hidden') && $('#wheel').classList.contains('hidden') && !MATCH.training) togglePause(true); });
+document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && MATCH && !MATCH.paused && MATCH.phase !== 'ended' && $('#bigmap').classList.contains('hidden') && $('#wheel').classList.contains('hidden') && (!$('#inv') || $('#inv').classList.contains('hidden')) && !MATCH.training) togglePause(true); });
 addEventListener('gamepadconnected', () => { INPUT.padActive = true; });
 // ============================================================================
 // 13-hud — in-match interface: vitals, slots, ammo, materials, elemental bar,
@@ -6540,7 +6788,7 @@ function updateHUD(dt) {
   if (key !== _hudSlotsKey) {
     _hudSlotsKey = key; let h = `<div class="slot ${a.mode === 'tool' ? 'sel' : ''}"><span class="k">${keyName('harvest')}</span><span class="ic">⛏️</span><span class="nm">Harvest</span></div>`;
     a.slots.forEach((s, i) => { if (!s) { h += `<div class="slot ${a.mode === 'slot' && a.sel === i ? 'sel' : ''}"><span class="k">${i + 1}</span></div>`; return; }
-      if (s.kind === 'weapon') { const w = WEAPONS[s.wid]; h += `<div class="slot ${a.mode === 'slot' && a.sel === i ? 'sel' : ''}" style="--rc:${RCOL(s.rarity)}"><span class="k">${i + 1}</span><span class="ic">${w.icon}</span><span class="nm">${esc(w.name)}</span></div>`; }
+      if (s.kind === 'weapon') { const w = WEAPONS[s.wid]; h += `<div class="slot ${a.mode === 'slot' && a.sel === i ? 'sel' : ''}" style="--rc:${RCOL(s.rarity)}"><span class="k">${i + 1}</span><span class="ic">${w.icon}</span><span class="nm">${RARITY[s.rarity].sym} ${esc(w.name)}</span></div>`; }
       else { const hd = HEALS[s.hid]; h += `<div class="slot ${a.mode === 'slot' && a.sel === i ? 'sel' : ''}" style="--rc:${RCOL(hd.rarity)}"><span class="k">${i + 1}</span><span class="q">×${s.count}</span><span class="ic">${hd.icon}</span><span class="nm">${hd.name}</span></div>`; } });
     if (a.element) { const e = ELEMENTS[a.element.id]; h += `<div class="slot ${a.mode === 'element' ? 'sel' : ''}" style="--rc:var(--c-mythic)"><span class="k">${keyName('element')}</span><span class="ic">${e.icon}</span><span class="nm">${e.m1.name}</span></div>`; }
     $('#slots').innerHTML = h;
@@ -6674,6 +6922,149 @@ function showResults(r) {
   const sp = $('#rSpec'); if (sp) sp.onclick = () => { CAM.specTarget = (CAM.specTarget && CAM.specTarget.alive) ? CAM.specTarget : aliveParticipants()[0]; closeOverlay(); toast('Spectating — press Esc for the lobby'); };
 }
 // ============================================================================
+// 13b-inventory — the inventory screen (I), weapon inspection with a rotating
+// 3D model and real stats, side-by-side comparison, the pickup card that
+// compares a weapon on the ground with what you carry, and the Armory
+// collection in the main menu. Every number comes from weaponStats() — the
+// same functions combat uses.
+// ============================================================================
+const INV = { sel: 0, cmp: null, picking: false, key: '' };
+const rBadge = r => { const R = RARITY[r]; return `<span class="rbadge" style="--rc:${R.color}">${R.sym} ${R.name}</span>`; };
+// --- 3D preview: one small renderer, reused for the live preview and for snapshots
+const PREV = { r: null, scene: null, cam: null, obj: null, host: null, raf: 0 };
+function previewInit() {
+  if (PREV.r) return; PREV.r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); PREV.r.setPixelRatio(Math.min(2, devicePixelRatio)); PREV.r.setSize(420, 260); PREV.r.outputColorSpace = THREE.SRGBColorSpace; PREV.r.toneMapping = THREE.NeutralToneMapping;
+  PREV.scene = new THREE.Scene(); PREV.scene.add(new THREE.HemisphereLight(0xffffff, 0x334455, 1.6)); const d = new THREE.DirectionalLight(0xffffff, 2.2); d.position.set(2, 3, 2); PREV.scene.add(d); const b = new THREE.DirectionalLight(0x9fc8ff, 1.2); b.position.set(-2, 1, -2); PREV.scene.add(b);
+  PREV.cam = new THREE.PerspectiveCamera(30, 420 / 260, 0.05, 20); PREV.cam.position.set(0, 0.35, 2.2); PREV.cam.lookAt(0, 0, 0);
+}
+function previewSet(item) {
+  previewInit(); if (PREV.obj) PREV.scene.remove(PREV.obj); const w = WEAPONS[item.wid], m = buildWeaponModel(w, item.rarity); const g = new THREE.Group(); g.add(m);
+  const bb = new THREE.Box3().setFromObject(m), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()), s = 1.25 / Math.max(sz.x, sz.y, sz.z, 0.3); m.position.sub(c); g.scale.setScalar(s); g.rotation.y = Math.PI / 2; PREV.obj = g; PREV.scene.add(g);
+}
+function previewSnapshot(item) { previewSet(item); PREV.obj.rotation.set(0.25, Math.PI / 2 + 0.5, 0); PREV.r.render(PREV.scene, PREV.cam); return PREV.r.domElement.toDataURL(); }
+function previewMount(host, item) {
+  previewSet(item); PREV.host = host; host.innerHTML = ''; host.appendChild(PREV.r.domElement); cancelAnimationFrame(PREV.raf);
+  const loop = () => { if (!PREV.r.domElement.isConnected || !PREV.obj) return; PREV.obj.rotation.y += 0.012; PREV.obj.rotation.x = Math.sin(performance.now() / 1400) * 0.15; PREV.r.render(PREV.scene, PREV.cam); PREV.raf = requestAnimationFrame(loop); }; loop();
+}
+// --- stats presentation -----------------------------------------------------------
+function statBar(label, v, max, txt, inv = false) { const f = clamp(inv ? (max - v) / max : v / max, 0, 1); return `<div class="sbar"><span>${label}</span><i><b style="width:${(f * 100).toFixed(1)}%"></b></i><em>${txt}</em></div>`; }
+function weaponStatsHTML(item, carrier) {
+  const w = WEAPONS[item.wid], S = weaponStats(item), melee = w.cat === 'melee', X = w.exotic;
+  const dmgTxt = S.pellets > 1 ? `${fmt1(S.body)} × ${S.pellets} pellets = ${fmt1(S.perShot)}` : fmt1(S.body);
+  const rows = [['Damage (body, per hit)', dmgTxt], ['Headshot', S.pellets > 1 ? `${fmt1(S.head)} per pellet (×${S.headMul})` : `${fmt1(S.head)} (×${S.headMul})`], ['Body shot', S.pellets > 1 ? `${fmt1(S.body)} per pellet` : fmt1(S.body)],
+    ['DPS', melee ? fmt1(S.dps) : `${fmt1(S.dps)} burst · ${fmt1(S.sustained)} with reloads`], ['Fire rate', `${fmt1(S.rate)} ${melee ? 'swings' : 'shots'}/s`]];
+  if (!melee) rows.push(['Magazine', S.mag], ['Reload', S.reload + ' s'], ['Range', `${S.range} m${S.falloff ? ' · ' + S.falloff : ''}`]); else rows.push(['Reach', S.range + ' m']);
+  if (S.projSpeed) rows.push(['Projectile speed', S.projSpeed + ' m/s']);
+  if (S.splash) rows.push(['Explosion', `Direct hit ${fmt1(S.body)} · splash radius ${S.splash.radius} m (${fmt1(S.splash.max)} at the centre → ${fmt1(S.splash.edge)} at the edge; ${fmt1(S.splash.onDirect)} to others when it hits a player)`]);
+  if (!melee) rows.push(['Accuracy', `${S.acc} aimed · ${S.hip} hip-fire`], ['Stability', `${S.stab} (recoil ${S.recoil})`], ['Ammunition', AMMO[S.ammo] || '—']);
+  if (S.struct !== 1) rows.push(['Structure damage', '×' + S.struct]);
+  if (carrier && !melee) rows.push(['Loaded', `${item.mag ?? S.mag} / ${S.mag}`], ['Reserve', `${carrier.ammo[S.ammo] || 0} / 999 ${AMMO[S.ammo]}`]);
+  const bars = statBar('Damage', S.perShot, STAT_SCALE.dmg, fmt1(S.perShot)) + statBar('Fire rate', S.rate, STAT_SCALE.rate, fmt1(S.rate) + '/s') + (melee ? '' : statBar('Accuracy', S.acc, 100, S.acc) + statBar('Range', S.range, STAT_SCALE.range, S.range + ' m') + statBar('Stability', S.stab, 100, S.stab) + statBar('Reload speed', S.reload, STAT_SCALE.reload, S.reload + ' s', true));
+  const ex = X ? `<div class="exbox"><div class="exh">EXOTIC ABILITY: ${esc(X.ability.toUpperCase())}</div><p>${esc(X.desc)}</p></div>` : '';
+  return `<div class="bars">${bars}<div class="muted small">Bars use the same fixed scale for every weapon: damage per shot out of ${STAT_SCALE.dmg}, fire rate out of ${STAT_SCALE.rate}/s, range out of ${STAT_SCALE.range} m, reload out of ${STAT_SCALE.reload} s (shorter is fuller).</div></div>${ex}<table class="stats">${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>
+    <div class="attach"><b>Attachments</b> <span class="muted">This weapon has no attachment slots. There's no optic, muzzle, magazine, grip or stock system in this build yet, so no attachment bonuses are shown or applied.</span></div>`;
+}
+function inspectHTML(item, carrier) {
+  const w = WEAPONS[item.wid];
+  return `<div class="insp ${w.exotic ? 'exotic' : ''}" style="--rc:${RARITY[item.rarity].color}"><div class="insL"><div class="prev" id="prevHost"></div><div class="nm">${esc(w.name)}</div><div>${rBadge(item.rarity)} <span class="muted">${w.label}</span></div><p class="desc">${esc(w.desc)}</p></div><div class="insR">${weaponStatsHTML(item, carrier)}</div></div>`;
+}
+// comparison: real numbers side by side, the better value in each row marked, no overall verdict
+function compareHTML(A, B) {
+  const a = weaponStats(A), b = weaponStats(B), wa = WEAPONS[A.wid], wb = WEAPONS[B.wid];
+  const row = (label, va, vb, fmt, lowBetter = false) => { if (va == null && vb == null) return ''; const d = (vb ?? 0) - (va ?? 0), better = va == null || vb == null || Math.abs(d) < 1e-6 ? 0 : (d > 0) !== lowBetter ? 1 : -1; return `<tr><td>${label}</td><td class="${better < 0 ? 'win' : ''}">${va == null ? '—' : fmt(va)}</td><td class="${better > 0 ? 'win' : ''}">${vb == null ? '—' : fmt(vb)}</td><td class="muted">${va == null || vb == null || Math.abs(d) < 1e-6 ? '' : (d > 0 ? '+' : '') + fmt1(d)}</td></tr>`; };
+  const melee = wa.cat === 'melee' || wb.cat === 'melee';
+  return `<div class="cmp"><table class="stats"><tr><th></th><th style="color:${RARITY[A.rarity].color}">${RARITY[A.rarity].sym} ${esc(wa.name)}<div class="muted small">${RARITY[A.rarity].name} ${wa.label}</div></th><th style="color:${RARITY[B.rarity].color}">${RARITY[B.rarity].sym} ${esc(wb.name)}<div class="muted small">${RARITY[B.rarity].name} ${wb.label}</div></th><th>Difference</th></tr>
+    ${row('Body damage (per pellet / hit)', a.body, b.body, fmt1)}${row('Pellets', a.pellets, b.pellets, v => v)}${row('Damage per shot', a.perShot, b.perShot, fmt1)}${row('Headshot', a.head, b.head, fmt1)}${row('Fire rate (/s)', a.rate, b.rate, fmt1)}${row('DPS (burst)', a.dps, b.dps, fmt1)}${melee ? '' : row('DPS (with reloads)', a.sustained, b.sustained, fmt1)}
+    ${melee ? '' : row('Magazine', a.mag, b.mag, v => v) + row('Reload (s)', a.reload, b.reload, v => v, true) + row('Range (m)', a.range, b.range, v => v) + row('Accuracy (aimed)', a.acc, b.acc, v => v) + row('Stability', a.stab, b.stab, v => v)}
+    <tr><td>Special effect</td><td>${wa.exotic ? `<b class="exc">${esc(wa.exotic.ability)}</b>` : 'None'}</td><td>${wb.exotic ? `<b class="exc">${esc(wb.exotic.ability)}</b>` : 'None'}</td><td></td></tr></table>
+    <p class="muted small">Highlighted values are better on that line only. Which weapon is better depends on range and role, for example a shotgun up close versus a rifle at range.</p></div>`;
+}
+// --- the inventory screen ------------------------------------------------------------
+function invRoot() { let r = $('#inv'); if (!r) { r = document.createElement('div'); r.id = 'inv'; r.className = 'hidden'; document.body.appendChild(r); r.addEventListener('click', invClick); } return r; }
+function toggleInventory(force) {
+  const r = invRoot(), show = force ?? r.classList.contains('hidden'); r.classList.toggle('hidden', !show);
+  if (show) { if (document.pointerLockElement) document.exitPointerLock(); INV.cmp = null; INV.picking = false; const i = PLAYER.mode === 'slot' && PLAYER.slots[PLAYER.sel] ? PLAYER.sel : PLAYER.slots.findIndex(s => s && s.kind === 'weapon'); INV.sel = i; renderInventory(true); }
+  else if (MATCH && !MATCH.paused && MATCH.phase !== 'ended') renderer.domElement.requestPointerLock();
+}
+function invKey(a) { return a.slots.map(s => s ? (s.wid || s.hid) + s.rarity + (s.count || '') + (s.mag ?? '') : '-').join('|') + JSON.stringify(a.ammo) + JSON.stringify(a.mats) + (a.element ? a.element.id + a.abCd.map(Math.ceil) : '') + a.sel + a.mode; }
+function renderInventory(full) {
+  const r = invRoot(), a = PLAYER; if (!a) return; INV.key = invKey(a);
+  const slotCard = (s, i) => { if (!s) return `<div class="ic empty" data-slot="${i}"><span class="k">${i + 1}</span><span class="muted">Empty</span></div>`;
+    if (s.kind === 'weapon') { const w = WEAPONS[s.wid], R = RARITY[s.rarity]; return `<div class="ic wep ${INV.sel === i ? 'on' : ''} ${w.exotic ? 'exotic' : ''}" style="--rc:${R.color}" data-slot="${i}"><span class="k">${i + 1}</span><div><b>${esc(w.name)}</b><div class="small">${R.sym} ${R.name} · ${w.label}${a.mode === 'slot' && a.sel === i ? ' · <span class="eq">equipped</span>' : ''}</div></div><span class="am">${w.ammo ? `${s.mag}/${w.mag}` : '∞'}</span></div>`; }
+    const h = HEALS[s.hid]; return `<div class="ic ${INV.sel === i ? 'on' : ''}" style="--rc:${RARITY[h.rarity].color}" data-slot="${i}"><span class="k">${i + 1}</span><div><b>${h.icon} ${h.name} ×${s.count}</b><div class="small">${RARITY[h.rarity].sym} ${RARITY[h.rarity].name}</div></div></div>`; };
+  const heals = a.slots.map((s, i) => [s, i]).filter(([s]) => s && s.kind === 'heal'), cls = hid => hid.startsWith('shield') ? 'sh' : hid === 'stim' ? 'ut' : 'hp';
+  const healList = k => heals.filter(([s]) => cls(s.hid) === k).map(([s, i]) => `<div class="row2" data-slot="${i}">${HEALS[s.hid].icon} ${HEALS[s.hid].name} <b>×${s.count}</b><span class="muted small">slot ${i + 1}</span></div>`).join('') || '<div class="muted small">None carried</div>';
+  const used = new Set(a.slots.filter(s => s && s.kind === 'weapon').map(s => WEAPONS[s.wid].ammo));
+  const ammo = Object.keys(AMMO).map(t => `<div class="row2 ${used.has(t) ? '' : 'dim'}">${AMMO[t]} <b>${a.ammo[t] || 0}</b><span class="muted small">/ 999</span>${a.ammo[t] > 0 ? `<button class="mini" data-dropammo="${t}">Drop 30</button>` : ''}</div>`).join('');
+  const mats = ['wood', 'stone', 'metal'].map(m => `<div class="row2">${CONFIG.matName[m]} <b>${a.mats[m]}</b><span class="muted small">/ 999</span></div>`).join('');
+  const E = a.element ? ELEMENTS[a.element.id] : null;
+  const elem = E ? `<div class="ic" style="--rc:${RARITY.mythic.color}"><div><b>${E.icon} ${esc(E.artifact)}</b><div class="small">${RARITY.mythic.sym} Mythical · ${E.name}</div><div class="small">M1 ${esc(E.m1.name)} · ${E.abilities.map((ab, i) => `${esc(ab.name)}${a.abCd[i] > 0 ? ` (${Math.ceil(a.abCd[i])} s)` : ''}`).join(' · ')}</div></div></div>` : '<div class="muted small">No artifact. The Mythical elemental artifacts wake 90 s into the match.</div>';
+  const gl = COSMETICS[a.glider], bb = COSMETICS[a.back];
+  const left = `<div class="invL"><div class="spread"><div class="head">INVENTORY</div><button class="btn small" data-act="close">Close (${keyName('inventory')})</button></div>
+    <h4>Weapons &amp; items</h4>${a.slots.map(slotCard).join('')}
+    <h4>Ammunition</h4>${ammo}<h4>Healing</h4>${healList('hp')}<h4>Shields</h4>${healList('sh')}<h4>Utility</h4>${healList('ut')}
+    <h4>Building materials</h4>${mats}<h4>Elemental artifact</h4>${elem}
+    <h4>Special equipment</h4><div class="row2">⛏️ Harvesting Tool <span class="muted small">always carried</span></div><div class="row2">🪂 ${esc(gl ? gl.name : 'Glider')}</div>${bb ? `<div class="row2">🎒 ${esc(bb.name)}</div>` : ''}</div>`;
+  const s = a.slots[INV.sel]; let right;
+  if (INV.cmp != null && s && s.kind === 'weapon' && a.slots[INV.cmp]) right = `<div class="spread"><div class="head">COMPARE</div><button class="btn small" data-act="endcmp">Back to inspect</button></div>${compareHTML(s, a.slots[INV.cmp])}`;
+  else if (s && s.kind === 'weapon') right = `<div class="acts"><button class="btn small" data-act="equip">Equip</button><button class="btn small" data-act="left">◀ Move</button><button class="btn small" data-act="right">Move ▶</button><button class="btn small" data-act="compare">${INV.picking ? 'Pick a weapon to compare…' : 'Compare'}</button><button class="btn small red" data-act="drop">Drop</button></div>${inspectHTML(s, a)}`;
+  else if (s) right = `<div class="acts"><button class="btn small" data-act="equip">Equip</button><button class="btn small" data-act="left">◀ Move</button><button class="btn small" data-act="right">Move ▶</button><button class="btn small red" data-act="drop">Drop</button></div><div class="pane"><b>${HEALS[s.hid].icon} ${HEALS[s.hid].name}</b><p class="muted">${healDesc(s.hid)}</p></div>`;
+  else right = '<div class="muted" style="padding:30px">Select a weapon or item on the left to inspect it.</div>';
+  r.innerHTML = `<div class="invBox">${left}<div class="invR">${right}</div></div>`;
+  if (s && s.kind === 'weapon' && INV.cmp == null) previewMount($('#prevHost'), s);
+}
+function healDesc(hid) { const h = HEALS[hid]; return [h.hp ? `+${h.hp} health${h.hpCap && h.hpCap < 100 ? ` (up to ${h.hpCap})` : ''}` : '', h.sh ? `+${h.sh} shield${h.shCap && h.shCap < 100 ? ` (up to ${h.shCap})` : ''}` : '', `${h.time} s to use`, `stacks to ${h.stack}`].filter(Boolean).join(' · '); }
+function invClick(e) {
+  const a = PLAYER; if (!a) return; const t = e.target.closest('[data-slot],[data-act],[data-dropammo]'); if (!t) return; AUDIO.ui();
+  if (t.dataset.dropammo) { const ty = t.dataset.dropammo, n = Math.min(30, a.ammo[ty]); a.ammo[ty] -= n; spawnPickup('ammo', { type: ty, n }, dropPos(a), true); renderInventory(); return; }
+  if (t.dataset.slot != null) { const i = +t.dataset.slot; if (!a.slots[i]) return; if (INV.picking) { if (i !== INV.sel && a.slots[i].kind === 'weapon') { INV.cmp = i; INV.picking = false; } } else INV.sel = i; renderInventory(); return; }
+  const act = t.dataset.act, i = INV.sel;
+  if (act === 'close') return toggleInventory(false);
+  if (act === 'equip' && a.slots[i]) { a.mode = 'slot'; a.sel = i; a.reloadT = 0; }
+  if ((act === 'left' || act === 'right') && a.slots[i]) { const j = act === 'left' ? i - 1 : i + 1; if (j >= 0 && j < 5) { [a.slots[i], a.slots[j]] = [a.slots[j], a.slots[i]]; if (a.sel === i) a.sel = j; else if (a.sel === j) a.sel = i; INV.sel = j; } }
+  if (act === 'drop' && a.slots[i]) { const it = a.slots[i]; a.slots[i] = null; spawnPickup(it.kind, it, dropPos(a), true); if (a.mode === 'slot' && a.sel === i) a.mode = 'tool'; INV.sel = a.slots.findIndex(x => x); }
+  if (act === 'compare') { const others = a.slots.map((x, k) => [x, k]).filter(([x, k]) => x && x.kind === 'weapon' && k !== i); if (others.length === 1) INV.cmp = others[0][1]; else if (others.length) INV.picking = !INV.picking; else toast('Carry a second weapon to compare.'); }
+  if (act === 'endcmp') INV.cmp = null;
+  renderInventory();
+}
+function dropPos(a) { return a.pos.clone().add(new THREE.Vector3(-Math.sin(a.yaw) * 1.2, 1, -Math.cos(a.yaw) * 1.2)); }
+function updateInventory(dt) { const r = $('#inv'); if (!r || r.classList.contains('hidden') || !PLAYER) return; if (!PLAYER.alive || !MATCH) return toggleInventory(false); INV.t = (INV.t || 0) - dt; if (INV.t > 0) return; INV.t = 0.3; if (invKey(PLAYER) !== INV.key) renderInventory(); }
+
+// --- pickup card: what's on the ground, compared with what you'd be replacing -----------------
+let _pcKey = '';
+function updatePickupCard(a, best) {
+  let c = $('#pickCard'); if (!c) { c = document.createElement('div'); c.id = 'pickCard'; c.className = 'hidden'; $('#hud').appendChild(c); }
+  if (!best || best.kind !== 'weapon' || !best.data || !WEAPONS[best.data.wid]) { c.classList.add('hidden'); _pcKey = ''; return; }
+  const it = best.data, w = WEAPONS[it.wid], S = weaponStats(it), held = heldItem(a);
+  const mine = a.slots.find(s => s && s.kind === 'weapon' && WEAPONS[s.wid].cat === w.cat) || (held && held.kind === 'weapon' ? held : null);
+  const key = it.wid + it.rarity + (mine ? mine.wid + mine.rarity : ''); if (key === _pcKey) return; _pcKey = key;
+  const M = mine ? weaponStats(mine) : null, d = (x, y, low) => { if (!M) return ''; const v = x - y; if (Math.abs(v) < 0.05) return '<i class="eqv">=</i>'; return `<i class="${(v > 0) !== !!low ? 'up' : 'dn'}">${v > 0 ? '+' : ''}${fmt1(v)}</i>`; };
+  c.style.setProperty('--rc', RARITY[it.rarity].color); c.classList.toggle('exotic', !!w.exotic);
+  c.innerHTML = `<div class="pcH">${RARITY[it.rarity].sym} ${RARITY[it.rarity].name.toUpperCase()} · ${w.label}</div><div class="pcN">${esc(w.name)}</div>
+    <table><tr><td>Damage</td><td>${S.pellets > 1 ? `${fmt1(S.body)}×${S.pellets}` : fmt1(S.body)}</td><td>${M ? d(S.perShot, M.perShot) : ''}</td></tr><tr><td>Fire rate</td><td>${fmt1(S.rate)}/s</td><td>${M ? d(S.rate, M.rate) : ''}</td></tr><tr><td>DPS</td><td>${fmt1(S.dps)}</td><td>${M ? d(S.dps, M.dps) : ''}</td></tr>${w.cat !== 'melee' ? `<tr><td>Magazine</td><td>${S.mag}</td><td>${M ? d(S.mag, M.mag) : ''}</td></tr><tr><td>Reload</td><td>${S.reload} s</td><td>${M ? d(S.reload, M.reload, true) : ''}</td></tr>` : ''}</table>
+    ${w.exotic ? `<div class="pcX">✦ ${esc(w.exotic.ability)}: ${esc(w.exotic.desc)}</div>` : '<div class="muted small">Special effect: none</div>'}
+    ${mine ? `<div class="muted small">Compared with your ${RARITY[mine.rarity].name} ${esc(WEAPONS[mine.wid].name)}</div>` : ''}`;
+  c.classList.remove('hidden');
+}
+
+// --- the Armory: every weapon in the game, discovered or not -----------------------------------
+const ARMORY_CATS = ['ar', 'smg', 'shotgun', 'sniper', 'pistol', 'special', 'melee'];
+const _snap = new Map();
+function snap(item) { const k = item.wid + item.rarity; if (!_snap.has(k)) _snap.set(k, previewSnapshot(item)); return _snap.get(k); }
+function tabArmory(b) {
+  const A = SAVE.data.armory || (SAVE.data.armory = {}), all = Object.values(WEAPONS).filter(w => !w.tool), found = all.filter(w => A[w.id]).length;
+  const card = w => { const rec = A[w.id], r = w.exotic ? 'exotic' : rec ? rec.best : (w.event ? 'epic' : 'common'), R = RARITY[r];
+    const how = w.exotic ? EXOTIC_SOURCES : w.event ? `Only during the ${CONFIG.events[w.event].name} event (Epic or better).` : `Floor loot, chests and supply drops (${w.cat === 'special' ? 'Rare' : 'Common'} to Legendary).`;
+    return `<div class="acard ${rec ? '' : 'unk'} ${w.exotic ? 'exotic' : ''}" style="--rc:${R.color}" data-wid="${w.id}"><img src="${snap({ wid: w.id, rarity: w.exotic ? 'exotic' : rec ? rec.best : 'legendary' })}" alt=""><b>${esc(w.name)}</b><div class="small">${w.exotic ? rBadge('exotic') : w.event ? rBadge('epic') + ' <span class="muted">seasonal</span>' : '<span class="muted">Common → Legendary</span>'} · ${w.label}</div>
+      <div class="small muted">${rec ? `Found ${new Date(rec.first).toLocaleDateString()} · picked up ${rec.picks}× · best ${RARITY[rec.best].sym} ${RARITY[rec.best].name}` : 'Not discovered · ' + esc(how)}</div></div>`; };
+  b.innerHTML = `<div class="full"><div class="pane"><div class="spread"><div class="head" style="font-size:32px">Armory</div><div class="chip">${found} / ${all.length} discovered</div></div><p class="muted">Every weapon in the game. Pick one up in a match to discover it. Discovered weapons show their full model and stats (click one to inspect it). Exotics come from ${esc(EXOTIC_SOURCES.toLowerCase())}</p></div>
+    ${ARMORY_CATS.map(c => `<div class="pane"><div class="head" style="font-size:22px">${CAT[c].label}s</div><div class="agrid">${all.filter(w => w.cat === c).sort((x, y) => (x.exotic ? 1 : 0) - (y.exotic ? 1 : 0)).map(card).join('')}</div></div>`).join('')}</div>`;
+  b.querySelectorAll('.acard').forEach(el => el.onclick = () => { const w = WEAPONS[el.dataset.wid], rec = A[w.id]; AUDIO.ui();
+    if (!rec) { overlay(`<div class="head">${esc(w.name)}</div><p>${w.label} · ${w.exotic ? rBadge('exotic') : 'rarity varies'}</p><p class="muted">Not discovered yet. ${esc(w.exotic ? EXOTIC_SOURCES : 'Find it in a match to unlock its full stats.')}</p><button class="btn" onclick="closeOverlay()">Close</button>`); return; }
+    const item = { kind: 'weapon', wid: w.id, rarity: w.exotic ? 'exotic' : rec.best, mag: w.mag };
+    overlay(`<div class="spread"><div class="head">${esc(w.name)}</div><button class="btn small" onclick="closeOverlay()">Close</button></div>${inspectHTML(item, null)}`); $('#overlay .box').style.width = 'min(1100px,96vw)'; previewMount($('#prevHost'), item); });
+}
+// ============================================================================
 // 14-menus — lobby, locker, two passes, challenges, Credit shop, The Vault,
 // career, settings. All Credits here are earned in-game.
 // ============================================================================
@@ -6730,7 +7121,7 @@ function renderLobby(dt) {
 }
 let TAB = 'play', MODE_SEL = 'solo';
 const MON = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const TABS = [['play', 'Play'], ['locker', 'Locker'], ['passes', 'Pass'], ['challenges', 'Challenges'], ['career', 'Career'], ['vault', 'Vault'], ['shop', 'Shop']];
+const TABS = [['play', 'Play'], ['locker', 'Locker'], ['passes', 'Pass'], ['challenges', 'Challenges'], ['career', 'Career'], ['armory', 'Armory'], ['vault', 'Vault'], ['shop', 'Shop']];
 function showMenu() {
   $('#hud').classList.add('hidden'); $('#menu').classList.remove('hidden'); closeOverlay(); LOBBY.active = true;
   lobbySeason(); lobbyCharacter(SAVE.data.equipped.skin, SAVE.data.equipped.back); lobbyMates(Math.min(2, MODES[MODE_SEL].team - 1));
@@ -6742,7 +7133,7 @@ function showMenu() {
 function updateChips() { $('#lvlChip').innerHTML = `Level ${SAVE.level()} <span class="lvbar"><i style="width:${Math.max(4, SAVE.levelProgress() * 100)}%"></i></span>`; $('#crChip').innerHTML = `<span class="coin"></span>${SAVE.data.credits.toLocaleString()}`; }
 function renderTab() {
   const b = $('#tabBody');
-  ({ play: tabPlay, locker: tabLocker, passes: tabPasses, challenges: tabChallenges, shop: tabShop, vault: tabVault, career: tabCareer, settings: () => { b.innerHTML = '<div class="full"><div class="pane" id="setHost"></div></div>'; renderSettings(SET_TAB, $('#setHost')); } })[TAB](b);
+  ({ play: tabPlay, locker: tabLocker, passes: tabPasses, challenges: tabChallenges, shop: tabShop, vault: tabVault, career: tabCareer, armory: tabArmory, settings: () => { b.innerHTML = '<div class="full"><div class="pane" id="setHost"></div></div>'; renderSettings(SET_TAB, $('#setHost')); } })[TAB](b);
 }
 function bannerHTML(id) { const it = COSMETICS[id] || COSMETICS.ban_default; return `<div style="width:54px;height:54px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:28px;background:linear-gradient(135deg,${it.c1},${it.c2})">${it.icon}</div>`; }
 let BUILD_ON = true, PLAY_OPEN = { players: true, modes: false };
@@ -6934,7 +7325,7 @@ function frame() {
       const n = Math.max(1, Math.ceil(step / 0.034)); for (let i = 0; i < n; i++) { updateMatch(step / n); if (i === 0) INPUT.prev = new Map(INPUT.cur); /* presses count once */ }
     }
     if (!MATCH.paused || MATCH.phase === 'ended') { FX.updateParticles(dt); FX.updateTracers(dt); FX.updateDebris(dt); updateRings(dt); }
-    updateCamera(dt); updateDamageNumbers(dt); updateHUD(dt);
+    updateCamera(dt); updateDamageNumbers(dt); updateHUD(dt); updateInventory(dt);
     ART.uCam.value.copy(camera.position); updateSkyArt(dt, camera.position); GROUND.update(camera.position); updatePropWobble(dt); updateTerrain(); updateWeather(MATCH.paused ? 0 : dt); updateGrassPush(); updateAuras(MATCH.paused ? 0 : dt); updateWaterBodies(dt); if (!MATCH.paused) GFXQ.watch(dt);
     sun.position.copy(camera.position).addScaledVector(SUN_DIR, 200); sun.target.position.copy(camera.position); sky.position.copy(camera.position);
     renderer.render(scene, camera);

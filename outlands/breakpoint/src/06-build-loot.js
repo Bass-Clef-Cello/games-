@@ -157,9 +157,11 @@ function rollRarity(boost = 0) {
   for (let i = 0; i < boost; i++) { const r2 = weighted(CONFIG.lootRarity); if (RARITY[r2].order > RARITY[r].order) r = r2; }
   return r;
 }
+function exoticItem(wid) { const w = WEAPONS[wid || pick(EXOTIC_IDS)]; return { kind: 'weapon', wid: w.id, rarity: 'exotic', mag: w.mag }; }
 function rollWeapon(boost = 0) {
   const pool = lootWeapons(MATCH ? MATCH.event : null);
   const w = pick(pool); let r = rollRarity(boost);
+  if (r === 'exotic') return exoticItem(); // an Exotic roll is always a real Exotic weapon
   if (w.cat === 'special' && RARITY[r].order < 2) r = 'rare';
   if (w.event && RARITY[r].order < 3) r = 'epic';
   return { kind: 'weapon', wid: w.id, rarity: r, mag: w.mag };
@@ -183,6 +185,14 @@ function spawnFloorLoot(pos) {
 function openChest(ch, a) {
   if (ch.opened) return; ch.opened = true; a.stats.chests++;
   const base = ch.pos.clone(); base.y += 0.6;
+  if (ch.legendary) { // always an Exotic, plus a Legendary-or-better weapon, shields and supplies
+    const ex = exoticItem(); spawnPickup('weapon', ex, base, true); const am0 = ammoFor(ex.wid); if (am0) spawnPickup('ammo', { type: am0, n: AMMO_PACK[am0] * 2 }, base, true);
+    const w2 = rollWeapon(4); if (RARITY[w2.rarity].order < 4) w2.rarity = 'legendary'; spawnPickup('weapon', w2, base, true); const am2 = ammoFor(w2.wid); if (am2) spawnPickup('ammo', { type: am2, n: AMMO_PACK[am2] * 1.5 }, base, true);
+    spawnPickup('heal', { kind: 'heal', hid: 'shieldbat', count: 1 }, base, true); spawnPickup('mats', { mat: 'metal', n: 40 }, base, true);
+    AUDIO.tone('sfx', { f: 392, fEnd: 784, dur: 0.6, vol: 0.3, type: 'triangle', pos: ch.pos }); AUDIO.tone('sfx', { f: 587, fEnd: 1175, dur: 0.7, vol: 0.25, type: 'sine', pos: ch.pos, delay: 0.12 }); AUDIO.tone('sfx', { f: 784, fEnd: 1568, dur: 0.8, vol: 0.2, type: 'sine', pos: ch.pos, delay: 0.24 });
+    FX.burst(base.x, base.y, base.z, 50, { col: pick([0x7ac8ff, 0xffffff, 0x3a8aff]), speed: 5, life: 1.1, size: 0.3, vy: 4 }); shockRing(ch.pos, 5, 0x7ac8ff, 0.7);
+    ch.openT = 0; if (ch.mesh) ch.mesh.userData.glow.visible = false; return;
+  }
   const w = rollWeapon(1); spawnPickup('weapon', w, base, true); const am = ammoFor(w.wid); if (am) spawnPickup('ammo', { type: am, n: AMMO_PACK[am] * 1.5 }, base, true);
   spawnPickup('heal', rollHeal(), base, true); spawnPickup('mats', { mat: 'wood', n: 30 }, base, true);
   if (Math.random() < 0.4) spawnPickup('heal', rollHeal(), base, true);
@@ -214,11 +224,11 @@ function tryPickup(a, p, swap) {
   if (!p.alive) return false;
   if (p.kind === 'artifact') return pickupArtifact(a, p);
   const item = p.kind === 'ammo' ? { kind: 'ammo', type: p.data.type, n: p.data.n } : p.kind === 'mats' ? { kind: 'mats', mat: p.data.mat, n: p.data.n } : Object.assign({}, p.data);
-  if (giveItem(a, item)) { removePickup(p, a); if (a === PLAYER) { AUDIO.pickup(); } return true; }
+  if (giveItem(a, item)) { removePickup(p, a); if (a === PLAYER) { AUDIO.pickup(); onPlayerGotItem(p.data); } return true; }
   if (item.kind === 'mats') { p.data.n = item.n; return false; }
   if (swap && (item.kind === 'weapon' || item.kind === 'heal')) { // swap with held slot
     const idx = a.mode === 'slot' ? a.sel : a.slots.findIndex(s => s);
-    if (idx >= 0) { const old = a.slots[idx]; a.slots[idx] = item; if (old) spawnPickup(old.kind, old, a.pos.clone().add(new THREE.Vector3(0, 0.5, 0)), true); removePickup(p, a); if (a === PLAYER) AUDIO.pickup(); a.mode = 'slot'; a.sel = idx; return true; }
+    if (idx >= 0) { const old = a.slots[idx]; a.slots[idx] = item; if (old) spawnPickup(old.kind, old, a.pos.clone().add(new THREE.Vector3(0, 0.5, 0)), true); removePickup(p, a); if (a === PLAYER) { AUDIO.pickup(); onPlayerGotItem(p.data); } a.mode = 'slot'; a.sel = idx; return true; }
   }
   return false;
 }
@@ -230,11 +240,11 @@ function updateFlying(dt) { // picked-up items arc into the player and shrink aw
     if (k >= 1) { scene.remove(f.m); FX.burst(f.to.pos.x, f.to.pos.y + 1.2, f.to.pos.z, 6, { col: 0xfff2b0, speed: 1.6, life: 0.4, size: 0.18 }); FLYING.splice(i, 1); } }
 }
 function pickupLabel(p) {
-  if (p.kind === 'weapon') { const w = WEAPONS[p.data.wid]; return `<span style="color:${RARITY[p.data.rarity].color}">${RARITY[p.data.rarity].name} ${esc(w.name)}</span>`; }
+  if (p.kind === 'weapon') { const w = WEAPONS[p.data.wid], R = RARITY[p.data.rarity]; return `<span style="color:${R.color}">${R.sym} ${R.name} ${esc(w.name)}</span>`; }
   if (p.kind === 'heal') { const h = HEALS[p.data.hid]; return `${h.icon} ${h.name}${p.data.count > 1 ? ' ×' + p.data.count : ''}`; }
   if (p.kind === 'ammo') return `${AMMO[p.data.type]} ammo ×${Math.round(p.data.n)}`;
   if (p.kind === 'mats') return `${p.data.mat[0].toUpperCase() + p.data.mat.slice(1)} ×${p.data.n}`;
-  if (p.kind === 'artifact') { const e = ELEMENTS[p.data.el]; return `<span style="color:#ffe04a">MYTHICAL · ${esc(e.artifact)}</span>`; }
+  if (p.kind === 'artifact') { const e = ELEMENTS[p.data.el]; return `<span style="color:${RARITY.mythic.color}">${RARITY.mythic.sym} MYTHICAL · ${esc(e.artifact)}</span>`; }
   return '';
 }
 // visuals (built lazily near the camera)
@@ -242,7 +252,7 @@ const BEAM_GEO = new THREE.CylinderGeometry(0.06, 0.06, 6, 6, 1, true);
 function pickupMesh(p) {
   const g = new THREE.Group();
   if (p.kind === 'weapon') {
-    const m = buildWeaponModel(WEAPONS[p.data.wid], p.data.rarity); m.rotation.y = Math.PI / 2; m.scale.setScalar(1.3); g.add(m);
+    const m = buildWeaponModel(WEAPONS[p.data.wid], p.data.rarity); m.rotation.y = Math.PI / 2; m.scale.setScalar(1.3); g.add(m); if (WEAPONS[p.data.wid].exotic) exoticLootFx(g, p);
     const beam = new THREE.Mesh(BEAM_GEO, new THREE.MeshBasicMaterial({ color: RARITY[p.data.rarity].hex, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false })); beam.position.y = 3; g.add(beam);
     const ring = new THREE.Mesh(geo('lootRing', () => { const q = new THREE.RingGeometry(0.35, 0.75, 24); q.rotateX(-Math.PI / 2); return q; }), new THREE.MeshBasicMaterial({ color: RARITY[p.data.rarity].hex, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false })); ring.position.y = -0.3; g.add(ring); g.userData.ring = ring;
   } else if (p.kind === 'heal') { const h = HEALS[p.data.hid]; const col = p.data.hid.startsWith('shield') ? 0x3d8bff : p.data.hid === 'stim' ? 0xb85cff : 0xe8e8e8; g.add(part(geo('healBox', () => new THREE.BoxGeometry(0.4, 0.3, 0.3)), col, { emissive: col, ei: 0.25 })); const c = part(geo('healCross', () => new THREE.BoxGeometry(0.42, 0.08, 0.08)), p.data.hid.startsWith('shield') ? 0xffffff : 0xd83a3a); g.add(c); }
@@ -251,12 +261,47 @@ function pickupMesh(p) {
   else if (p.kind === 'artifact') return artifactMesh(p);
   g.position.copy(p.pos); scene.add(g); return g;
 }
+// chests: a gold-painted plank chest bound in dark iron with a golden glow leaking out, and the rare
+// Legendary chest: blue steel framed in silver with a glowing sigil lock and drifting blue wisps
+let _haloTex = null;
+function haloTex() { if (_haloTex) return _haloTex; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return (_haloTex = new THREE.CanvasTexture(c)); }
 function chestMesh(ch) {
+  if (ch.gift) return giftMesh(ch);
+  const L = !!ch.legendary, g = new THREE.Group(), W = 1.3, Hb = 0.62, D = 0.82, R = D / 2;
+  const bodyM = L ? getMat(0x2f6fd0, { metal: 0.35, rough: 0.35 }) : surfaceMat(0xe8ad2a, 'wood'), lidM = L ? getMat(0x3a80e0, { metal: 0.35, rough: 0.35 }) : surfaceMat(0xf0b832, 'wood');
+  const bandM = L ? getMat(0xcfd8e2, { metal: 0.9, rough: 0.25 }) : getMat(0x25262b, { metal: 0.6, rough: 0.45 }), rivM = getMat(L ? 0xeef4fa : 0xb8bcc4, { metal: 0.9, rough: 0.2 });
+  const glowCol = L ? 0x7ac8ff : 0xffc23a, glowM = new THREE.MeshBasicMaterial({ color: glowCol, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+  const box = (w, h, d, m, x, y, z, parent = g) => { const q = new THREE.Mesh(GEO_BOX, m); q.scale.set(w, h, d); q.position.set(x, y, z); q.castShadow = true; parent.add(q); return q; };
+  box(W, Hb, D, bodyM, 0, Hb / 2 + (L ? 0.08 : 0), 0);
+  if (L) { for (const sx of [-1, 1]) for (const sz of [-1, 1]) { box(0.14, Hb + 0.12, 0.14, bandM, sx * (W / 2 - 0.04), Hb / 2 + 0.02, sz * (D / 2 - 0.04)); box(0.22, 0.1, 0.22, bandM, sx * (W / 2 - 0.06), 0.05, sz * (D / 2 - 0.06)); } box(W + 0.04, 0.09, D + 0.04, bandM, 0, Hb + 0.04, 0); box(0.36, Hb + 0.04, D + 0.06, bandM, 0, Hb / 2 + 0.08, 0); }
+  else { for (const x of [-0.45, 0.45]) box(0.13, Hb + 0.02, D + 0.04, bandM, x, Hb / 2, 0); box(W + 0.04, 0.08, D + 0.04, bandM, 0, 0.04, 0); for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.16, 0.16, 0.16, bandM, sx * (W / 2 - 0.05), Hb - 0.06, sz * (D / 2 - 0.05)); }
+  // rivets along the bands
+  for (const x of L ? [-0.12, 0.12] : [-0.45, 0.45]) for (const y of [0.15, 0.38]) { const r = new THREE.Mesh(geo('rivet', () => new THREE.SphereGeometry(0.025, 6, 4)), rivM); r.position.set(x, y + (L ? 0.08 : 0), D / 2 + 0.03); g.add(r); }
+  // the lock: an iron plate with a keyhole, or the legendary sigil
+  if (L) { const disc = new THREE.Mesh(geo('lgDisc', () => new THREE.CylinderGeometry(0.17, 0.17, 0.05, 24)), bandM); disc.rotation.x = Math.PI / 2; disc.position.set(0, Hb * 0.6 + 0.08, D / 2 + 0.05); g.add(disc);
+    const sig = new THREE.Mesh(geo('lgSig', () => new THREE.TorusGeometry(0.09, 0.022, 6, 20, Math.PI * 1.6)), glowM); sig.position.set(0, Hb * 0.6 + 0.08, D / 2 + 0.085); sig.onBeforeRender = () => { sig.rotation.z = ART.uTime.value * 1.5; }; g.add(sig);
+    const dot = new THREE.Mesh(geo('lgDot', () => new THREE.CircleGeometry(0.04, 12)), glowM); dot.position.set(0, Hb * 0.6 + 0.08, D / 2 + 0.086); g.add(dot); }
+  else { box(0.24, 0.28, 0.04, rivM, 0, Hb * 0.62, D / 2 + 0.03); box(0.04, 0.09, 0.02, getMat(0x111111), 0, Hb * 0.58, D / 2 + 0.055); for (const sx of [-1, 1]) { const ring = new THREE.Mesh(geo('chHandle', () => new THREE.TorusGeometry(0.09, 0.018, 6, 14)), rivM); ring.position.set(sx * (W / 2 + 0.03), Hb * 0.55, 0); ring.rotation.y = Math.PI / 2; g.add(ring); } }
+  // curved lid (hinged at the back) with its own bands
+  const lid = new THREE.Group(); lid.position.set(0, Hb + (L ? 0.08 : 0), -R); g.add(lid);
+  const lidG = geo('chLidC', () => { const q = new THREE.CylinderGeometry(R, R, W, 20, 1, false, 0, Math.PI); q.rotateZ(Math.PI / 2); q.rotateX(Math.PI / 2); q.scale(1, 0.62, 1); q.translate(0, 0, R); return q; });
+  const lm = new THREE.Mesh(lidG, lidM); lm.castShadow = true; lid.add(lm);
+  const lbG = geo('chLidB', () => { const q = new THREE.CylinderGeometry(R + 0.025, R + 0.025, 1, 20, 1, true, 0, Math.PI); q.rotateZ(Math.PI / 2); q.rotateX(Math.PI / 2); q.scale(1, 0.64, 1); q.translate(0, 0, R); return q; });
+  for (const x of L ? [-W / 2 + 0.05, 0, W / 2 - 0.05] : [-0.45, 0.45]) { const b = new THREE.Mesh(lbG, bandM); b.material.side = THREE.DoubleSide; b.scale.x = L && x === 0 ? 0.36 : 0.13; b.position.x = x; lid.add(b); }
+  // light leaking from under the lid, a soft halo and a pool of light on the ground
+  const seam = box(W - 0.04, 0.035, D - 0.04, glowM, 0, Hb + (L ? 0.08 : 0) + 0.01, 0); seam.castShadow = false;
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex(), color: glowCol, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false })); halo.scale.setScalar(L ? 3.4 : 2.4); halo.position.y = 0.6; g.add(halo);
+  const pool = new THREE.Mesh(geo('chPool', () => { const q = new THREE.CircleGeometry(1, 24); q.rotateX(-Math.PI / 2); return q; }), new THREE.MeshBasicMaterial({ map: haloTex(), color: glowCol, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })); pool.scale.setScalar(L ? 2.4 : 1.8); pool.position.y = 0.03; g.add(pool);
+  g.userData = { lid, glow: halo, seam, pool, legendary: L };
+  if (ch.opened) { lid.rotation.x = -1.6; halo.visible = false; seam.visible = false; pool.visible = false; }
+  g.position.copy(ch.pos); g.rotation.y = ch.rot || 0; scene.add(g); return g;
+}
+function giftMesh(ch) {
   const g = new THREE.Group();
-  const base = part(geo('chestB', () => { const q = new THREE.BoxGeometry(1.2, 0.6, 0.75); q.translate(0, 0.3, 0); return q; }), ch.gift ? 0xc23a3a : 0x8a5a2a); g.add(base);
-  if (ch.gift) { const rb = part(geo('giftRib', () => { const q = new THREE.BoxGeometry(0.16, 0.62, 0.77); q.translate(0, 0.3, 0); return q; }), 0xffd24a); g.add(rb); }
+  const base = part(geo('chestB', () => { const q = new THREE.BoxGeometry(1.2, 0.6, 0.75); q.translate(0, 0.3, 0); return q; }), 0xc23a3a); g.add(base);
+  const rb = part(geo('giftRib', () => { const q = new THREE.BoxGeometry(0.16, 0.62, 0.77); q.translate(0, 0.3, 0); return q; }), 0xffd24a); g.add(rb);
   const lid = new THREE.Group(); lid.position.set(0, 0.6, -0.37); g.add(lid);
-  const lm = part(geo('chestL', () => { const q = new THREE.BoxGeometry(1.22, 0.24, 0.77); q.translate(0, 0.12, 0.37); return q; }), ch.gift ? 0xffd24a : 0xd8a83a, { metal: 0.4, rough: 0.4 }); lid.add(lm);
+  const lm = part(geo('chestL', () => { const q = new THREE.BoxGeometry(1.22, 0.24, 0.77); q.translate(0, 0.12, 0.37); return q; }), 0xffd24a, { metal: 0.4, rough: 0.4 }); lid.add(lm);
   const glow = new THREE.Mesh(geo('chestGlow', () => new THREE.SphereGeometry(0.9, 10, 8)), new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.15, blending: THREE.AdditiveBlending, depthWrite: false })); glow.position.y = 0.5; g.add(glow);
   g.userData = { lid, glow }; if (ch.opened) { lid.rotation.x = -1.6; glow.visible = false; }
   g.position.copy(ch.pos); g.rotation.y = ch.rot || 0; scene.add(g); return g;
@@ -273,10 +318,26 @@ function updateLootVisuals(dt, t) {
     if (p.vel) { p.vel.y -= 18 * dt; p.pos.addScaledVector(p.vel, dt); const gy = groundAt(p.pos.x, p.pos.z, p.pos.y + 0.5) + 0.35; if (p.pos.y <= gy) { p.pos.y = gy; p.vel = null; } }
     if (p.mesh && p.kind !== 'artifact') { p.mesh.position.set(p.pos.x, p.pos.y + Math.sin(t * 2 + p.id) * 0.08, p.pos.z); p.mesh.rotation.y = t * 0.8 + p.id; }
   }
-  for (const c of CHESTS) { if (!c.mesh) continue; if (!c.opened) { c.mesh.userData.glow.material.opacity = 0.1 + Math.sin(t * 4) * 0.06; if (Math.random() < dt * 2) FX.emit(c.pos.x + rand(-0.5, 0.5), c.pos.y + 0.7, c.pos.z + rand(-0.3, 0.3), { col: 0xffe27a, speed: 0.3, vy: 0.8, life: 0.9, size: 0.12 }); }
-    else if (c.openT != null && c.openT < 1) { c.openT = Math.min(1, c.openT + dt / 0.45); const e = c.openT, sp = 1 - Math.cos(e * Math.PI * 2.2) * Math.exp(-e * 4.5); c.mesh.userData.lid.rotation.x = -1.75 * sp; } }
+  for (const c of CHESTS) { if (!c.mesh) continue; if (!c.opened) { const U = c.mesh.userData, L = U.legendary;
+      if (U.seam) { U.glow.material.opacity = (L ? 0.5 : 0.42) + Math.sin(t * 3 + c.pos.x) * 0.12; U.pool.material.opacity = 0.45 + Math.sin(t * 2.2 + c.pos.z) * 0.12; U.seam.material.opacity = 0.75 + Math.sin(t * 5) * 0.2; } else U.glow.material.opacity = 0.1 + Math.sin(t * 4) * 0.06;
+      const near = dist2(c.pos.x, c.pos.z, cam.x, cam.z) < 60 * 60, q = GFXQ.q.particles;
+      if (near && Math.random() < dt * (L ? 10 : 6) * q) { const an = rand(0, 6.28); // golden mist rolling out from the seam / blue wisps rising
+        if (L) FX.emit(c.pos.x + rand(-0.5, 0.5), c.pos.y + rand(0.4, 0.9), c.pos.z + rand(-0.4, 0.4), { col: pick([0xbfe6ff, 0x7ac8ff, 0xffffff]), speed: 0.15, vy: rand(0.6, 1.3), life: 1.8, size: rand(0.18, 0.32), grow: 1.8 });
+        else FX.emit(c.pos.x + Math.cos(an) * 0.5, c.pos.y + rand(0.1, 0.6), c.pos.z + Math.sin(an) * 0.35, { col: pick([0xffc23a, 0xffe08a, 0xffa020]), vx: Math.cos(an) * 0.8, vz: Math.sin(an) * 0.8, vy: 0.15, speed: 0.1, life: 1.4, size: rand(0.25, 0.45), grow: 2.2, drag: 1.5 }); } }
+    else if (c.openT != null && c.openT < 1) { c.openT = Math.min(1, c.openT + dt / 0.45); const e = c.openT, sp = 1 - Math.cos(e * Math.PI * 2.2) * Math.exp(-e * 4.5); c.mesh.userData.lid.rotation.x = -1.75 * sp; const U = c.mesh.userData; if (U.seam) { U.seam.visible = false; U.pool.visible = false; } } }
   // rarity glow rings and sparkles on good weapons
+  for (const p of PICKUPS) if (p.mesh && p.mesh.userData.exotic && dist2(p.pos.x, p.pos.z, cam.x, cam.z) < 80 * 80) { const X = p.mesh.userData.exotic, an = t * 3 + p.id; if (Math.random() < dt * 24 * GFXQ.q.particles) FX.emit(p.pos.x + Math.cos(an) * 0.6, p.pos.y + ((t * 2 + p.id) % 4), p.pos.z + Math.sin(an) * 0.6, { col: pick([0xff7a2a, 0xffc070, X.col]), speed: 0.1, vy: 1.4, life: 0.9, size: 0.14 }); if (Math.random() < dt * 0.8) shockRing(p.pos.clone().setY(p.pos.y - 0.3), 1.6, 0xff7a2a, 0.6); }
   for (const p of PICKUPS) if (p.mesh && p.kind === 'weapon' && p.mesh.userData.ring) { p.mesh.userData.ring.material.opacity = 0.35 + Math.sin(t * 3 + p.id) * 0.15; if (RARITY[p.data.rarity].order >= 3 && Math.random() < dt * 3) FX.emit(p.pos.x + rand(-0.4, 0.4), p.pos.y + rand(0, 0.8), p.pos.z + rand(-0.4, 0.4), { col: RARITY[p.data.rarity].hex, speed: 0.2, vy: 0.6, life: 0.8, size: 0.14 }); }
   updateFlying(dt);
 }
 function clearLoot() { for (const f of FLYING) scene.remove(f.m); FLYING.length = 0; for (const p of [...PICKUPS]) removePickup(p); for (const c of CHESTS) if (c.mesh) scene.remove(c.mesh); CHESTS.length = 0; }
+
+// discoveries: the Armory remembers every weapon you've picked up; an Exotic gets its own moment
+function onPlayerGotItem(d) {
+  if (!d || d.kind !== 'weapon') return; const w = WEAPONS[d.wid]; if (!w) return;
+  const A = SAVE.data.armory || (SAVE.data.armory = {}), rec = A[d.wid] || (A[d.wid] = { first: Date.now(), picks: 0, best: d.rarity }); rec.picks++; if (RARITY[d.rarity].order > RARITY[rec.best].order) rec.best = d.rarity; SAVE.save();
+  if (!w.exotic || d.found) return; d.found = true;
+  announce('EXOTIC WEAPON DISCOVERED!', `<span style="color:${RARITY.exotic.color}">${RARITY.exotic.sym} ${esc(w.name)}</span> · ${esc(w.exotic.ability)} — open your inventory (${keyName('inventory')}) to inspect it`, 4.5);
+  [523, 659, 784, 1047, 1319].forEach((f, i) => AUDIO.tone('ui', { f, dur: 0.4, vol: 0.18, type: 'triangle', delay: i * 0.09 })); AUDIO.tone('ui', { f: 131, fEnd: 262, dur: 1.2, vol: 0.2, type: 'sawtooth' });
+  const p = PLAYER.pos; shockRing(p, 6, 0xff7a2a, 0.8); FX.burst(p.x, p.y + 1.2, p.z, 60, { col: pick([0xff7a2a, 0xffc070, w.exotic.col]), speed: 6, vy: 3, life: 1.1, size: 0.3 });
+}

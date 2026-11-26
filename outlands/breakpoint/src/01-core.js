@@ -62,6 +62,7 @@ const CONFIG = {
   },
   build: { grid: 4.6, cost: 10, hp: { wood: 150, stone: 300, metal: 500 }, buildTime: { wood: 0.24, stone: 0.45, metal: 0.7 } }, // a wall is about twice a player's height
   matName: { wood: 'Wood', stone: 'Brick', metal: 'Metal' },
+  chests: { legendaryChance: 0.05, hiddenLegendaryChance: 0.35, dropExoticChance: 0.2 }, // legendary chests replace 5% of chests (35% of hidden cave caches)
   harvest: { perHit: { wood: 8, stone: 7, metal: 6 }, rate: 2.2, structDmg: 50 },
 };
 
@@ -70,11 +71,13 @@ const RARITY = {
   uncommon: { name: 'Uncommon', color: '#5fd36e', hex: 0x5fd36e, mult: 1.07, order: 1 },
   rare: { name: 'Rare', color: '#43a0ff', hex: 0x43a0ff, mult: 1.14, order: 2 },
   epic: { name: 'Epic', color: '#b85cff', hex: 0xb85cff, mult: 1.22, order: 3 },
-  legendary: { name: 'Legendary', color: '#ffa630', hex: 0xffa630, mult: 1.3, order: 4 },
-  exotic: { name: 'Exotic', color: '#33f0e0', hex: 0x33f0e0, mult: 1.38, order: 5 },
-  mythic: { name: 'Mythical', color: '#ffe04a', hex: 0xffe04a, mult: 1.5, order: 6 },
+  legendary: { name: 'Legendary', color: '#ffc23a', hex: 0xffc23a, mult: 1.3, order: 4 },
+  exotic: { name: 'Exotic', color: '#ff7a2a', hex: 0xff7a2a, mult: 1.0, order: 5 }, // exotic weapons carry their own tuned stats (no multiplier)
+  mythic: { name: 'Mythical', color: '#7fe8ff', hex: 0x7fe8ff, mult: 1.5, order: 6 }, // reserved for the elemental artifacts
 };
 const RARITY_IDS = Object.keys(RARITY);
+// rarity symbols, so rarity never depends on colour alone
+Object.assign(RARITY.common, { sym: '●' }); Object.assign(RARITY.uncommon, { sym: '◆' }); Object.assign(RARITY.rare, { sym: '▲' }); Object.assign(RARITY.epic, { sym: '★' }); Object.assign(RARITY.legendary, { sym: '♛' }); Object.assign(RARITY.exotic, { sym: '✦' }); Object.assign(RARITY.mythic, { sym: '☀' });
 
 // ---------------------------------------------------------------------------
 // WEAPONS — category templates + per-weapon tweaks
@@ -133,14 +136,35 @@ const WEAPON_LIST = [
   ['icicle', 'Icicle Repeater', 'ar', { event: 'christmas', dmg: 27, rate: 7, mag: 35, tint: 0x9fe8ff, slow: 0.15 }],
   ['northstar', 'Northstar Bow', 'special', { event: 'christmas', dmg: 90, rate: 0.85, mag: 1, reload: 1.4, ammo: 'bolts', proj: { speed: 125, aoe: 0, grav: 8, struct: 1, kind: 'star' } }],
   ['snowburst', 'Snowburst Launcher', 'special', { event: 'christmas', dmg: 55, rate: 1.2, mag: 4, proj: { speed: 55, aoe: 6, grav: 12, struct: 2, kind: 'snow', slow: 0.4 } }],
+  // EXOTICS — one of a kind, each with a working special mechanic (06b-exotics). Final stats; no rarity multiplier.
+  ['solar', 'Solar Vengeance', 'ar', { dmg: 38, rate: 5.5, mag: 30, reload: 2.1, spread: 0.026, ads: 0.007, exotic: { fx: 'solar', col: 0xffa020, ability: 'Solar Overcharge', desc: 'Consecutive hits on enemies build solar charge (5). The next hit releases a 2.5 m energy burst for 22 damage. A miss drains the charge.' } }],
+  ['riftbreaker', 'Riftbreaker AR', 'ar', { dmg: 36, rate: 5.0, mag: 28, reload: 2.2, exotic: { fx: 'rift', col: 0xd84aff, ability: 'Phase Impact', desc: 'Hits tear a brief rift on the target that collapses 0.35 s later for 7 extra damage. At most once every 0.4 s per target.' } }],
+  ['aegis', 'Aegis Carbine', 'ar', { dmg: 34, rate: 5.5, mag: 25, reload: 2.0, exotic: { fx: 'aegis', col: 0x4ab8ff, ability: 'Kinetic Ward', desc: 'Each hit on an enemy adds 2 points of Ward, up to 30. Ward absorbs damage before your shield and fades 4 s after your last hit.' } }],
+  ['voltage9', 'Voltage-9', 'smg', { dmg: 23, rate: 11, mag: 32, reload: 2.0, exotic: { fx: 'arc', col: 0x6ab8ff, ability: 'Arc Cascade', desc: 'Every 8th hit is charged: it arcs to the nearest other enemy within 10 m for 55% damage. One jump only.' } }],
+  ['ghostfire', 'Ghostfire SMG', 'smg', { dmg: 21, rate: 12, mag: 35, reload: 2.1, exotic: { fx: 'thermal', col: 0x3affb0, ability: 'Thermal Surge', desc: 'Hits landed less than 0.5 s apart heat the barrel by +4% damage each, up to +28%. The heat drains away 1 s after you stop hitting.' } }],
+  ['earthshatter', 'Earthshatter', 'shotgun', { dmg: 12.5, rate: 0.9, mag: 5, reload: 3.8, exotic: { fx: 'seismic', col: 0xd89a3a, ability: 'Seismic Impact', desc: 'A blast that lands 3 or more pellets on an enemy within 9 m sends a 4 m ground shockwave: 15 damage, a knock-up and a 0.4 s stagger to everyone caught. Once per shot.' } }],
+  ['frostbite', 'Frostbite-12', 'shotgun', { dmg: 12, rate: 1.0, mag: 6, reload: 3.6, exotic: { fx: 'cryo', col: 0x9fe8ff, ability: 'Cryogenic Impact', desc: 'Hits slow the target by 40% for 1.6 s. Re-applying it within 4 s halves the duration each time (down to 0.4 s).' } }],
+  ['horizonzero', 'Horizon Zero', 'sniper', { dmg: 150, rate: 0.45, mag: 3, reload: 2.6, exotic: { fx: 'focus', col: 0xfff0c0, ability: 'Precision Focus', desc: 'Each consecutive hit adds a Focus stack (max 2): -30% hip-fire spread and -30% recoil per stack. A miss clears Focus.' } }],
+  ['phantomsight', 'Phantom Sight', 'sniper', { dmg: 140, rate: 0.5, mag: 4, reload: 2.8, exotic: { fx: 'mark', col: 0xb07aff, ability: 'Spectral Mark', desc: 'A hit marks the target for 5 s: only you can see their position through walls and on your minimap. 10 s cooldown between marks.' } }],
+  ['reaper', "Reaper's Touch", 'pistol', { dmg: 36, rate: 5, mag: 12, reload: 1.4, exotic: { fx: 'rebound', col: 0xff3a4a, ability: 'Energy Rebound', desc: 'Eliminating or knocking down an enemy with this pistol instantly refills half of its magazine (free rounds).' } }],
+  ['starfall', 'Starfall Magnum', 'pistol', { dmg: 74, rate: 1.6, mag: 6, reload: 2.2, ammo: 'heavy', exotic: { fx: 'celestial', col: 0xffe24a, ability: 'Celestial Impact', desc: 'The final round in the magazine deals +40% damage and detonates in a 3 m starburst for 20 damage.' } }],
+  ['singularity', 'Singularity Cannon', 'special', { dmg: 90, rate: 0.8, mag: 2, reload: 3.2, ammo: 'cells', proj: { speed: 60, aoe: 5, grav: 0, struct: 2.5, kind: 'void' }, exotic: { fx: 'gravity', col: 0x8a4aff, ability: 'Gravity Pulse', desc: 'The impact collapses into a gravity well that drags enemies within 9 m toward its centre for 0.6 s. The pull is gentle and never deals damage itself.' } }],
+  ['tempest', 'Tempest Launcher', 'special', { dmg: 75, rate: 0.9, mag: 3, reload: 3.0, proj: { speed: 75, aoe: 5, grav: 6, struct: 2, kind: 'tempest' }, exotic: { fx: 'storm', col: 0x3af0ff, ability: 'Storm Detonation', desc: 'The impact leaves a 5 m storm field for 3 s: 6 damage a second and a 30% slow to enemies inside.' } }],
+  ['cinderfang', 'Cinderfang', 'melee', { dmg: 40, rate: 2.2, exotic: { fx: 'ember', col: 0xff6a1a, ability: 'Searing Edge', desc: 'Hits set the target ablaze for 3 s (4 damage a second). It refreshes rather than stacks.' } }],
   // default harvesting tool
   ['harvester', 'Harvesting Tool', 'melee', { dmg: 12, rate: CONFIG.harvest.rate, tool: true, noLoot: true, pvpRate: 1.2 }],
 ];
 const WEAPONS = {};
+const RECOIL = { ar: 0.012, smg: 0.008, shotgun: 0.05, sniper: 0.06, pistol: 0.018, special: 0.03, melee: 0 };
+const CAT_DESC = { ar: 'A dependable automatic rifle for mid-range fights.', smg: 'Very fast fire, strongest up close.', shotgun: 'Fires a spread of pellets: devastating at close range, weak far away.', sniper: 'Slow, powerful shots. Aim down sights for perfect accuracy.', pistol: 'A light sidearm with a quick reload.', special: 'An unusual weapon with its own projectile.', melee: 'Close-quarters weapon. Swings chain into a combo.' };
 for (const [id, name, cat, o] of WEAPON_LIST) {
   const t = CAT[cat];
-  WEAPONS[id] = Object.assign({ id, name, cat, icon: t.icon, structMult: 1, knock: 0 }, t, o, { label: t.label });
+  WEAPONS[id] = Object.assign({ id, name, cat, icon: t.icon, structMult: 1, knock: 0, recoil: RECOIL[cat], desc: CAT_DESC[cat] }, t, o, { label: t.label });
+  if (o.exotic) Object.assign(WEAPONS[id], { noLoot: true, fixedRarity: 'exotic', tracer: o.exotic.col, desc: o.exotic.desc });
 }
+const EXOTIC_IDS = Object.keys(WEAPONS).filter(id => WEAPONS[id].exotic);
+// where each exotic can turn up (shown in the Armory)
+const EXOTIC_SOURCES = 'Legendary chests (always one), supply drops, the seasonal bosses and very rare floor loot (0.5%).';
 const lootWeapons = (event) => Object.values(WEAPONS).filter(w => !w.noLoot && (!w.event || w.event === event));
 
 // ---------------------------------------------------------------------------

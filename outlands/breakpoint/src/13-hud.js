@@ -41,7 +41,7 @@ function updateHUD(dt) {
   if (key !== _hudSlotsKey) {
     _hudSlotsKey = key; let h = `<div class="slot ${a.mode === 'tool' ? 'sel' : ''}"><span class="k">${keyName('harvest')}</span><span class="ic">⛏️</span><span class="nm">Harvest</span></div>`;
     a.slots.forEach((s, i) => { if (!s) { h += `<div class="slot ${a.mode === 'slot' && a.sel === i ? 'sel' : ''}"><span class="k">${i + 1}</span></div>`; return; }
-      if (s.kind === 'weapon') { const w = WEAPONS[s.wid]; h += `<div class="slot ${a.mode === 'slot' && a.sel === i ? 'sel' : ''}" style="--rc:${RCOL(s.rarity)}"><span class="k">${i + 1}</span><span class="ic">${w.icon}</span><span class="nm">${esc(w.name)}</span></div>`; }
+      if (s.kind === 'weapon') { const w = WEAPONS[s.wid]; h += `<div class="slot ${a.mode === 'slot' && a.sel === i ? 'sel' : ''}" style="--rc:${RCOL(s.rarity)}"><span class="k">${i + 1}</span><span class="ic">${w.icon}</span><span class="nm">${RARITY[s.rarity].sym} ${esc(w.name)}</span></div>`; }
       else { const hd = HEALS[s.hid]; h += `<div class="slot ${a.mode === 'slot' && a.sel === i ? 'sel' : ''}" style="--rc:${RCOL(hd.rarity)}"><span class="k">${i + 1}</span><span class="q">×${s.count}</span><span class="ic">${hd.icon}</span><span class="nm">${hd.name}</span></div>`; } });
     if (a.element) { const e = ELEMENTS[a.element.id]; h += `<div class="slot ${a.mode === 'element' ? 'sel' : ''}" style="--rc:var(--c-mythic)"><span class="k">${keyName('element')}</span><span class="ic">${e.icon}</span><span class="nm">${e.m1.name}</span></div>`; }
     $('#slots').innerHTML = h;

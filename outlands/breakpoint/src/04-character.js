@@ -108,7 +108,7 @@ function buildWeaponModel(w, rarity, wrap) {
       else { m(geo('blade', () => G.box(0.02, 0.06, 0.55)), 0, 0, 0.32, w.id === 'eblade' ? 0x3af0ff : 0xc8d0d8, w.id === 'eblade' ? { emissive: 0x3af0ff, ei: 1.5 } : { metal: 0.8, rough: 0.2 }); m(geo('hilt', () => G.box(0.05, 0.05, 0.14)), 0, 0, 0, 0x222222, {}); }
       break; }
   }
-  return g;
+  return dressWeaponModel(g, w, rarity);
 }
 
 // ---------------------------------------------------------------------------

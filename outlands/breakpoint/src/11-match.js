@@ -28,7 +28,7 @@ function startMatch(modeId, opt = {}) {
   Object.assign(MATCH, { teamAliveCount, aliveCount: matchAliveCount, onEliminated, dummyDown });
   resetWorld(); clearLoot(); applyEventLook(ev);
   // loot & chests
-  for (const s of WORLD.chestSpots) CHESTS.push({ pos: s.clone().setY(groundAt(s.x, s.z, s.y + 1)), opened: false, rot: rand(0, 6) });
+  for (const s of WORLD.chestSpots) CHESTS.push({ pos: s.clone().setY(groundAt(s.x, s.z, s.y + 1)), opened: false, rot: rand(0, 6), legendary: Math.random() < (s.hidden ? CONFIG.chests.hiddenLegendaryChance : CONFIG.chests.legendaryChance) });
   for (const s of WORLD.lootSpots) if (Math.random() < 0.72) spawnFloorLoot(s.clone().setY(groundAt(s.x, s.z, s.y + 1) + 0.35));
   // vehicles
   const landTypes = ['sedan', 'sports', 'truck', 'armored', 'moto', 'dirtbike', 'atv', 'hover'];
@@ -158,6 +158,7 @@ function updatePlayer(dt) {
   const fx = -Math.sin(a.yaw), fz = -Math.cos(a.yaw), rx = Math.cos(a.yaw), rz = -Math.sin(a.yaw);
   let wish = { x: fx * mv.y + rx * mv.x, z: fz * mv.y + rz * mv.x }; const wl = Math.hypot(wish.x, wish.z); if (wl > 1) { wish.x /= wl; wish.z /= wl; }
   if (I.pressed('map')) toggleMap();
+  if (I.pressed('inventory') && a.alive && a.state !== 'plane') toggleInventory();
   if (a.state === 'plane') { if (I.pressed('jump') && MATCH.plane.t >= MATCH.plane.doorsAt) skybusBeginExit(a); if (skybusTickExit(a, dt)) jumpFromPlane(a); return; }
   if (a.state === 'fall' || a.state === 'glide') { skydive(a, wish, dt, I.pressed('jump')); return; }
   if (a.state === 'vehicle') { driveVehicle(a.vehicle, { x: mv.x, y: mv.y, brake: I.down('jump') }, dt); if (I.pressed('interact')) exitVehicle(a); return; }
@@ -216,7 +217,7 @@ function updateInteraction(a, dt) {
   const fx = -Math.sin(a.yaw), fz = -Math.cos(a.yaw);
   const consider = (pos, range, obj, text) => { const dx = pos.x - a.pos.x, dz = pos.z - a.pos.z, dy = pos.y - a.pos.y, d = Math.hypot(dx, dz); if (d > range || Math.abs(dy) > 2.6) return; const facing = (dx * fx + dz * fz) / (d || 1); const score = d - facing * 1.2; if (score < bd) { bd = score; best = obj; label = text; } };
   for (const p of PICKUPS) if (p.alive && !p.vel) consider(p.pos, 2.6, p, (p.kind === 'artifact' && p.data.dormant ? 'Dormant · ' : '') + pickupLabel(p));
-  for (const c of CHESTS) if (!c.opened) consider(c.pos, 2.6, c, c.gift ? 'Open gift' : 'Open chest');
+  for (const c of CHESTS) if (!c.opened) consider(c.pos, 2.6, c, c.gift ? 'Open gift' : c.legendary ? '<span style="color:#7ac8ff">Open Legendary chest</span>' : 'Open chest');
   for (const d of WORLD.doors) if (d.alive) consider(d.pos, 2.4, d, d.open ? 'Close door' : 'Open door');
   for (const v of VEHICLES) if (v.alive && !v.driver) consider(v.pos, 3.8, v, `Drive ${v.T.name}`);
   for (const n of NPCS) consider(n.pos, 3.2, n, npcPrompt(n));
@@ -226,6 +227,7 @@ function updateInteraction(a, dt) {
   const pr = $('#prompt');
   if (best) { pr.classList.remove('hidden'); pr.innerHTML = `<span class="kbd">${keyName('interact')}</span> ${label}${best.kind === 'weapon' && !a.slots.includes(null) ? ' <span class="muted">(swaps held item)</span>' : ''}`; }
   else pr.classList.add('hidden');
+  updatePickupCard(a, best);
   // auto pickup of ammo / materials / stackable heals
   if (SET.data.game.autoPickup) for (const p of PICKUPS) if (p.alive && !p.vel && (p.kind === 'ammo' || p.kind === 'mats' || p.kind === 'heal') && dist2(p.pos.x, p.pos.z, a.pos.x, a.pos.z) < 1.6 && Math.abs(p.pos.y - a.pos.y) < 1.8) { tryPickup(a, p, false); break; }
   if (!best) { PC.holdE = 0; return; }
@@ -309,7 +311,7 @@ function updateMatch(dt) {
     if (MATCH.infinite && a === PLAYER) { for (const k in a.ammo) a.ammo[k] = 999; for (const k in a.mats) a.mats[k] = 999; }
     syncModel(a, dt);
   }
-  updateProjectiles(dt); updateMeleeFx(dt); updateAbilities(dt); updateSupers(dt); updateZone(dt);
+  updateProjectiles(dt); updateMeleeFx(dt); updateExotics(dt); updateAbilities(dt); updateSupers(dt); updateZone(dt);
   BUILD.update(dt); updateVehicles(dt); updateWildlife(dt); updateNPCs(dt); updateDrops(dt); updateDoors(dt); updatePings(dt);
   updateLootVisuals(dt, MATCH.time); cullEnvironment(dt); updateCollapses(dt); updateArtifacts(dt, MATCH.time); updateEventFX(dt);
   // prop wobble when harvested

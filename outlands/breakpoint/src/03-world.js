@@ -360,6 +360,7 @@ function house(x, z, w, d, h, o = {}) {
   // loot inside
   WORLD.lootSpots.push(new THREE.Vector3(x + rand(-w / 4, w / 4), y + 0.4, z + rand(-d / 4, d / 4)));
   if (Math.random() < (o.chest ?? 0.55)) WORLD.chestSpots.push(new THREE.Vector3(x + (w / 2 - 1.4) * (Math.random() < 0.5 ? -1 : 1), y + 0.3, z + (d / 2 - 1.4) * (Math.random() < 0.5 ? -1 : 1)));
+  if (Math.random() < (o.chest ?? 0.55)) WORLD.chestSpots.push(new THREE.Vector3(x - (w / 2 - 1.4) * (Math.random() < 0.5 ? -1 : 1) * 0.2, y + 0.3, z - (d / 2 - 1.2) * (Math.random() < 0.5 ? -1 : 1))); // a second chest along another wall
   return grp;
 }
 const _GC = {}; function geoC(k, f) { return _GC[k] || (_GC[k] = f()); }

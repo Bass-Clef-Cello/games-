@@ -23,6 +23,7 @@ Pick a mode in the lobby and press **PLAY**. Click the game to capture the mouse
 | Emote & spray wheel | B | D-pad down (hold) |
 | Build mode | Q (then 1 wall, 2 floor, 3 ramp, 4 roof, Tab material, R rotate, hold left mouse to place) | B / Circle (then RT wall, LT ramp, LB floor, RB roof) |
 | Map / ping | M / G or middle mouse | View / — |
+| Inventory (inspect, compare, rearrange, drop) | I | — |
 
 Every key and controller button can be remapped in **Settings**.
 
@@ -43,6 +44,22 @@ Every key and controller button can be remapped in **Settings**.
 - **A living world:** grass parts around anyone running through it, flocks of birds circle over every biome, and each biome has its own sounds (birdsong, frogs, howling wind, volcanic rumbles, rushing water near rivers and falls).
 - **Movement:** walk, sprint with the spec's stamina numbers (100 max, 14/s drain, 1.2 s delay, 20/s regen, 20 to start), jump, crouch, slide, swim, mantle onto ledges, fall damage. Hold, toggle and auto sprint are all supported.
 - **Weapons:** all 35 named weapons across seven categories, plus the six seasonal ones. Rarities run from Common to Exotic using the spec's drop rates. Includes hitscan and projectile weapons, scopes, damage fall-off, headshots, reloading and ammo types.
+- **Rarities:** Common ●, Uncommon ◆, Rare ▲, Epic ★, Legendary ♛ (gold), Exotic ✦ (glowing orange-copper) and Mythical ☀ (elemental artifacts only). Rarity always shows a name and symbol, not just a colour. Epic weapons get a glowing sight, and Legendary weapons get polished gold trim.
+- **Exotic weapons (14):** Solar Vengeance, Riftbreaker AR, Aegis Carbine, Voltage-9, Ghostfire SMG, Earthshatter, Frostbite-12, Horizon Zero, Phantom Sight, Reaper's Touch, Starfall Magnum, Singularity Cannon, Tempest Launcher and Cinderfang.
+  - Each one has its own working mechanic with limits: charge counters that reset, per-target cooldowns, caps on stacking, and diminishing slows. Bots use the same mechanics.
+  - Each has its own look (copper shell, glowing core, spinning rings and fins in its colour), tracer, firing sound and description.
+  - Their damage is close to Legendary level. The advantage comes from the mechanic, not raw damage.
+  - **Where to find them:** a rolled 0.5% "Exotic" is always a real Exotic. Every Legendary chest holds one, supply drops have a 20% chance, and the seasonal bosses always drop one.
+  - On the ground an Exotic shows a thick copper beam with a white core, rising embers and a pulsing ring. Picking it up plays "EXOTIC WEAPON DISCOVERED!" with its own fanfare.
+- **Chests:** about twice as many as before (about 250 a match). Normal chests are gold-painted plank chests bound in dark iron, with light leaking from the lid and golden mist rolling out. **Legendary chests** (blue steel framed in silver, a glowing sigil lock and drifting blue wisps) replace 5% of chests, or 35% of the hidden cave caches. They always contain an Exotic plus a Legendary-or-better weapon, a shield battery, ammo and metal. The odds live in `CONFIG.chests`.
+- **Inventory (I):** sections for weapons, ammunition, healing, shields, utility, building materials, the elemental artifact and special equipment.
+  - **Actions:** inspect, equip, move slots left or right, drop items or ammo, and compare two weapons side by side. The comparison shows the better value on each line and the numeric difference, with no overall verdict.
+  - **Inspect panel:** a rotating 3D model, the rarity badge, the description and an Exotic ability box.
+  - **Stats shown:** damage per hit (with per-pellet and full-spread damage for shotguns), headshot, body shot, burst DPS and DPS including reloads, fire rate, magazine, reload, range with fall-off, projectile speed, explosion direct and splash damage, aimed and hip-fire accuracy, stability and recoil, ammo loaded and in reserve.
+  - **Stat bars:** damage, fire rate, accuracy, range, stability and reload speed, on fixed scales shared by every weapon.
+  - **One source of numbers:** every value comes from the same `weaponStats()` and `weaponDamage()` functions combat uses. A test fires each weapon at a dummy and checks the damage shown equals the damage dealt.
+- **Pickup card:** looking at a weapon on the ground shows its rarity, damage, fire rate, DPS, magazine, reload and special effect, with differences against the weapon you carry in the same category.
+- **Armory (main menu):** all 55 weapons. Undiscovered weapons appear as a silhouette with how to find them. Discovered ones show the model, your discovery record and the full inspect panel.
 - **Melee:** every swing has a wind-up, a strike and a follow-through, and the hit lands on the strike. Quick swings chain into a forehand, backhand and overhead combo, and the harvesting tool and hammer alternate overhead and side swings. A glowing arc follows the weapon's head in each weapon's colour. Hits throw sparks (metal), chips (stone), splinters (wood) or a red burst (players), with a shock ring, a thud and a little camera shake.
 - **Healing and shields:** small and full med kits, shield cells and batteries, and a field stim. Duos and squads have downed states and revives.
 - **Building:** wood, brick and metal walls, floors, ramps and roofs on a 4.6 m grid, so a wall is about twice a player's height.
@@ -165,7 +182,9 @@ Every character, whether player, bot, NPC, training dummy, boss, or in the lobby
 
 - **Online multiplayer.** Matches are offline (so the Skybus route, weather and riders are simulated locally rather than synced over a network): you against 59 bots, all labelled `BOT`. Real players, matchmaking, parties, voice chat, friends, and cloud accounts (Supabase) need a backend.
 - **Real-money payments.** Credit packs, a paid Elemental Pass and donations need a payment provider (e.g. Stripe) and a server. The passes are free in this build, and no checkout is faked.
-- Bots don't drive vehicles. There's no editing or repair of built pieces, no weapon attachments, and no touch controls.
+- Bots don't drive vehicles. There's no editing or repair of built pieces and no touch controls.
+- **Weapon attachments** (optics, muzzles, magazines, grips, stocks) don't exist yet. The inventory says so plainly rather than showing stat changes that wouldn't happen in play.
+- "Server-validated" damage doesn't apply because matches run offline. All damage is computed in one place locally.
 - The grottos are caves built into hillsides out of rock. The terrain is a heightfield, so there are no tunnels that run beneath the ground itself. Rivers have a flowing, animated surface, but there is no fluid simulation, and puddles are shown as the ground darkening rather than as reflective pools.
 - Water's Maelstrom and Air's Gale Lance were replaced by Tidal Barrier and Wind Burst to give each element a distinct role.
 - The spec named both Water's third ability and its Super "Leviathan's Wrath". The ability is called **Abyssal Crest** here.

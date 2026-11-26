@@ -164,14 +164,14 @@ function useHeld(a, trigger, aim, ads) {
   a.healT = 0;
   const m = muzzlePos(a, _mz); const dir = _ad.subVectors(aim, m).normalize();
   const moving = Math.hypot(a.vel.x, a.vel.z) > 1;
-  let spread = (ads ? w.ads : w.spread) * (moving ? 1.35 : 1) * (a.onGround ? 1 : 1.8) * (a.crouch ? 0.8 : 1);
+  let spread = exoticSpreadMult(a, it) * (ads ? w.ads : w.spread) * (moving ? 1.35 : 1) * (a.onGround ? 1 : 1.8) * (a.crouch ? 0.8 : 1);
   if (w.proj) {
-    const p = w.proj; spawnProjectile({ owner: a, pos: m.clone(), vel: dir.clone().multiplyScalar(p.speed), grav: p.grav, dmg: w.dmg * RARITY[it.rarity].mult, aoe: p.aoe, struct: p.struct, kind: p.kind, knock: p.knock, slow: p.slow, name: w.name, life: 5, headMult: p.aoe ? 1 : 1.5 });
+    fireWeaponProjectile(a, it, m, dir);
   } else { const hit = fireHitscan(a, it, m, dir, spread); if (hit) a.stats.hits++; }
   a.stats.shots++; it.mag--; a.fireCd = 1 / w.rate; a.kick = Math.min(1, a.kick + (w.cat === 'sniper' || w.cat === 'shotgun' ? 1 : 0.35));
   AUDIO.shot(w, a === PLAYER ? null : a.pos);
   FX.emit(m.x, m.y, m.z, { col: 0xffd080, speed: 0.5, life: 0.06, size: 0.9 });
-  if (a === PLAYER) { addRecoil(w); if (SET.data.pad.vibration) padRumble(0.2, 60); }
+  if (a === PLAYER) { addRecoil(w, it); if (SET.data.pad.vibration) padRumble(0.2, 60); }
   if (it.mag <= 0) startReload(a);
 }
 function meleeSwing(a, w, aim) {
@@ -184,7 +184,7 @@ function meleeStrike(a, w, aim) { // the moment the swing connects
     // players in a short cone first
     let best = null, bd = range;
     for (const t of ACTORS) { if (!t.alive || t === a || t.team === a.team || t.state === 'plane') continue; const dx = t.pos.x - a.pos.x, dz = t.pos.z - a.pos.z, dy = t.pos.y - a.pos.y, dl = Math.hypot(dx, dz); if (dl > bd || Math.abs(dy) > 2) continue; const dot = (dx * d.x + dz * d.z) / (dl || 1); if (dot < 0.6) continue; best = t; bd = dl; }
-    if (best) { if (w.pvpRate) a.swingT = Math.max(a.swingT, 1 / w.pvpRate); damageActor(best, w.dmg, a, { weapon: w.name, kind: 'melee', knock: w.knock ? new THREE.Vector3(d.x * w.knock, 3, d.z * w.knock) : null }); meleeImpact(a, best.pos.clone().setY(best.pos.y + 1.2), 'actor', w); return; }
+    if (best) { if (w.pvpRate) a.swingT = Math.max(a.swingT, 1 / w.pvpRate); damageActor(best, w.dmg, a, { weapon: w.name, burn: w.exotic && w.exotic.fx === 'ember' ? 4 : undefined, kind: 'melee', knock: w.knock ? new THREE.Vector3(d.x * w.knock, 3, d.z * w.knock) : null }); meleeImpact(a, best.pos.clone().setY(best.pos.y + 1.2), 'actor', w); return; }
     const o2 = new THREE.Vector3(a.pos.x, a.pos.y + 1.3, a.pos.z);
     const wh = raycastWorld(o2, d, range, { coarse: true });
     if (wh && wh.c && wh.c.ref) { const hp = o2.clone().addScaledVector(d, wh.t); damageRef(wh.c.ref, w.tool ? CONFIG.harvest.structDmg : w.dmg * (w.structMult || 1), a, !!w.tool, hp); meleeImpact(a, hp, wh.c.ref.mat || 'stone', w); }
@@ -260,7 +260,7 @@ function actorFX(a, st, sp, cd2, dt) {
 // ---------------------------------------------------------------------------
 const CAM = { shake: 0, recoilP: 0, recoilY: 0, dist: 3.6, fov: 75, specTarget: null, orbit: 0, dip: 0, dipCur: 0, piv: new THREE.Vector3(), pivOK: false, crY: 1.7 };
 function addShake(n) { if (SET.data.acc.shake) CAM.shake = Math.min(1, CAM.shake + n); }
-function addRecoil(w) { const k = { ar: 0.012, smg: 0.008, shotgun: 0.05, sniper: 0.06, pistol: 0.018, special: 0.03 }[w.cat] || 0.01; PLAYER.pitch += k * (PLAYER.ads ? 0.6 : 1); PLAYER.yaw += rand(-k, k) * 0.4; }
+function addRecoil(w, it) { const k = (w.recoil ?? 0.01) * exoticSpreadMult(PLAYER, it); PLAYER.pitch += k * (PLAYER.ads ? 0.6 : 1); PLAYER.yaw += rand(-k, k) * 0.4; }
 const _cp = new THREE.Vector3(), _cd = new THREE.Vector3();
 function updateCamera(dt) { updateCameraInner(dt); if (!window.__CAMO) cameraBlendApply(dt); }
 function updateCameraInner(dt) {
