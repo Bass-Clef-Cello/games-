@@ -147,8 +147,8 @@ function fireHitscan(shooter, item, origin, dir, spread, aimedHit) {
     if (spread > 0) { d.x += rand(-spread, spread); d.y += rand(-spread, spread) * 0.8; d.z += rand(-spread, spread); d.normalize(); }
     if (aimedHit === false && i === 0) { /* bot deliberate miss already encoded in dir */ }
     const range = w.range;
-    const wh = raycastWorld(origin, d, range, { skip: c => c.ref && c.ref.owner === shooter && c.ref.building });
-    const ah = rayActors(origin, d, wh ? wh.t : range, shooter);
+    const panes = [], wh = raycastWorld(origin, d, range, { skip: c => c.ref && c.ref.owner === shooter && c.ref.building, panes });
+    const ah = rayActors(origin, d, wh ? wh.t : range, shooter); if (panes.length) shatterPanes(panes, ah ? ah.t : wh ? wh.t : range, shooter);
     const an = ANIMALS.length ? rayAnimals(origin, d, ah ? ah.t : wh ? wh.t : range) : null;
     if (an) { hurtAnimal(an.an, dmg, shooter); FX.tracer(_v3.copy(origin).addScaledVector(d, 0.6), _v2.copy(origin).addScaledVector(d, an.t), 0xffe0a0); continue; }
     const endT = ah ? ah.t : wh ? wh.t : range;
@@ -161,12 +161,13 @@ function fireHitscan(shooter, item, origin, dir, spread, aimedHit) {
       FX.burst(end.x, end.y, end.z, 4, { col: 0xff4040, speed: 3, life: 0.3, size: 0.25, solid: true });
     } else if (wh) {
       FX.burst(end.x, end.y, end.z, 5, { col: wh.c ? MAT_COLORS[wh.c.mat] || 0xcccccc : 0x8a7a5a, speed: 3, life: 0.4, size: 0.3, solid: true, grav: 9 });
-      if (wh.c && wh.c.ref) damageRef(wh.c.ref, dmg * (w.structMult || 1) * BULLET_STRUCT * (w.cat === 'shotgun' ? 0.75 : 1), shooter, false, end); // bullets chew through walls, floors and buildings
+      if (wh.c && wh.c.ref) damageRef(wh.c.ref, dmg * (w.structMult || 1) * BULLET_STRUCT * (w.cat === 'shotgun' ? 0.75 : 1) * (wh.c.ref.tower ? TOWER_BULLET : 1), shooter, false, end); // bullets chew through walls, floors and buildings
     }
   }
   exoticAfterShot(shooter, item, xHits, xEnd || origin.clone().addScaledVector(dir, 20)); return anyHit;
 }
 const PROJ = [];
+const TOWER_BULLET = 0.12; // a skyscraper's frame shrugs off gunfire: bullets break its windows, explosives bring storeys down
 const PROJ_LOOK = {
   void: { col: 0x2a0a4a, size: 0.55, trail: 0x8a4aff, glow: 0xb07aff },
   tempest: { col: 0xc8f8ff, size: 0.4, trail: 0x3af0ff, glow: 0x3af0ff },
@@ -214,8 +215,8 @@ function updateProjectiles(dt) {
     FX.emit(p.pos.x, p.pos.y, p.pos.z, { col: L.trail, speed: 0.6, life: 0.35, size: (p.size || L.size) * 1.2, solid: !!L.solid, grow: 0.5 });
     if (p.kind === 'ember' || p.kind === 'blast_fire') FX.emit(p.pos.x, p.pos.y, p.pos.z, { col: 0xffd060, speed: 1.5, life: 0.5, size: 0.15, vy: 1 });
     let done = p.life <= 0;
-    const wh = raycastWorld(p.prev, seg, len, { skip: c => c.ref && c.ref.owner === p.owner && c.ref.building && p.age < 0.15 });
-    const ah = rayActors(p.prev, seg, wh ? wh.t : len, p.owner, p.hitSet);
+    const panes = [], wh = raycastWorld(p.prev, seg, len, { skip: c => c.ref && c.ref.owner === p.owner && c.ref.building && p.age < 0.15, panes });
+    const ah = rayActors(p.prev, seg, wh ? wh.t : len, p.owner, p.hitSet); if (panes.length) shatterPanes(panes, ah ? ah.t : wh ? wh.t : len, p.owner);
     p.age = (p.age || 0) + dt;
     if (ah) {
       const hp = _v2.copy(p.prev).addScaledVector(seg, ah.t);
@@ -227,7 +228,7 @@ function updateProjectiles(dt) {
       if (p.aoe && !p.pierce) explode(hp, p.aoe, p.dmg * 0.5, p.owner, { struct: p.struct, knock: p.knock, elem: p.elem, slow: p.slow, burn: p.burn, col: L.glow, skip: ah.a, name: p.name });
     } else if (wh) {
       const hp = _v2.copy(p.prev).addScaledVector(seg, Math.max(0, wh.t - 0.05)); p.pos.copy(hp); done = true; if (p.item) exoticImpact(p, hp);
-      if (wh.c && wh.c.ref && !p.aoe) damageRef(wh.c.ref, p.struct ? p.dmg * p.struct : p.dmg, p.owner, false, hp);
+      if (wh.c && wh.c.ref && !p.aoe) damageRef(wh.c.ref, (p.struct ? p.dmg * p.struct : p.dmg) * (wh.c.ref.tower ? TOWER_BULLET : 1), p.owner, false, hp);
       if (p.aoe) explode(hp, p.aoe, p.dmg, p.owner, { struct: p.struct, knock: p.knock, elem: p.elem, slow: p.slow, burn: p.burn, col: L.glow, name: p.name });
       else FX.burst(hp.x, hp.y, hp.z, 10, { col: L.trail, speed: 4, life: 0.5, size: 0.35 });
     }
@@ -366,7 +367,7 @@ function updateCollapses(dt) {
   }
 }
 function destroyPiece(p, src, silent) {
-  if (!p.alive) return; p.alive = false; removeCollider(p.collider); if (p.extraCols) p.extraCols.forEach(removeCollider); if (p.tower) towerFloorDestroyed(p);
+  if (!p.alive) return; p.alive = false; removeCollider(p.collider); if (p.extraCols) p.extraCols.forEach(removeCollider); if (p.pane) { paneBroken(p); return; } if (p.tower) towerFloorDestroyed(p);
   const pos = p.mesh ? p.mesh.getWorldPosition(new THREE.Vector3()) : p.pos;
   // the solid part is gone at once (gameplay); the model tips, sinks and crumbles for a moment
   const vis = p.pivot || p.mesh;

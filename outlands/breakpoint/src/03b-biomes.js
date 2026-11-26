@@ -278,10 +278,21 @@ function bridge(B) {
     B.a = alongX ? [lo, c] : [c, lo]; B.b = alongX ? [hi, c] : [c, hi]; }
   const [ax, az] = B.a, [bx, bz] = B.b, alongX = az === bz, len = alongX ? Math.abs(bx - ax) : Math.abs(bz - az), sgn = alongX ? Math.sign(bx - ax) : Math.sign(bz - az), seg = 4, n = Math.ceil(len / seg);
   const hA = Math.max(H(ax, az), 1) + 0.4, hB = Math.max(H(bx, bz), 1) + 0.4, top = Math.max(hA, hB, 4.5);
+  { const e = 14, x0 = Math.min(ax, bx) - (alongX ? e : 5), x1 = Math.max(ax, bx) + (alongX ? e : 5), z0 = Math.min(az, bz) - (alongX ? 5 : e), z1 = Math.max(az, bz) + (alongX ? 5 : e); claimFootprint(x0, z0, x1, z1); } // keeps trees, rocks and houses off the deck and its approaches
   for (let i = 0; i < n; i++) {
     const t = (i + 0.5) / n, x = alongX ? ax + sgn * (i + 0.5) * seg : ax, z = alongX ? az : az + sgn * (i + 0.5) * seg;
     const y = t < 0.2 ? lerp(hA, top, smooth(0, 0.2, t)) : t > 0.8 ? lerp(top, hB, smooth(0.8, 1, t)) : top;
-    envPiece(x - (alongX ? seg / 2 : 4), y - 0.6, z - (alongX ? 4 : seg / 2), alongX ? seg + 0.05 : 8, 0.6, alongX ? 8 : seg + 0.05, 'wood', 0x8a6a4a, { hp: 1e6, surf: 'wood' });
+    const tA = i / n, tB = (i + 1) / n, yA = tA < 0.2 ? lerp(hA, top, smooth(0, 0.2, tA)) : tA > 0.8 ? lerp(top, hB, smooth(0.8, 1, tA)) : top, yB = tB < 0.2 ? lerp(hA, top, smooth(0, 0.2, tB)) : tB > 0.8 ? lerp(top, hB, smooth(0.8, 1, tB)) : top;
+    if (Math.abs(yB - yA) < 0.05) envPiece(x, y - 0.6, z, /* envPiece takes the centre */ alongX ? seg + 0.05 : 8, 0.6, alongX ? 8 : seg + 0.05, 'wood', 0x8a6a4a, { hp: 1e6, surf: 'wood' });
+    else { // approaches are smooth ramps (walkable and drivable), not steps
+      const lo = Math.min(yA, yB), hi = Math.max(yA, yB), up = yB > yA, x0 = x - (alongX ? seg / 2 : 4), x1 = x + (alongX ? seg / 2 : 4), z0 = z - (alongX ? 4 : seg / 2), z1 = z + (alongX ? 4 : seg / 2);
+      const dir = alongX ? ((sgn > 0) === up ? 0 : 1) : ((sgn > 0) === up ? 2 : 3);
+      for (let k = 0; k < 4; k++) { const f = (k + 0.5) / 4, yy = lerp(yA, yB, f), s0 = (alongX ? x0 : z0) + (sgn > 0 ? k : 3 - k) * seg / 4; // fine collision steps under the smooth deck (about 0.3 m each)
+        if (alongX) boxCollider(s0, yy - 0.6, z0, s0 + seg / 4 + 0.02, yy, z1, null, { mat: 'wood' }); else boxCollider(x0, yy - 0.6, s0, x1, yy, s0 + seg / 4 + 0.02, null, { mat: 'wood' }); }
+      const g = new THREE.BoxGeometry(alongX ? Math.hypot(seg, hi - lo) + 0.05 : 8, 0.6, alongX ? 8 : Math.hypot(seg, hi - lo) + 0.05), ang = Math.atan2(hi - lo, seg);
+      if (alongX) g.rotateZ(dir === 0 ? ang : -ang); else g.rotateX(dir === 2 ? -ang : ang);
+      sgeo(g, x, (lo + hi) / 2 - 0.3, z, 0x8a6a4a, { rough: 0.9 });
+    }
     for (const s of [-1, 1]) sbox(x + (alongX ? 0 : s * 3.9), y, z + (alongX ? s * 3.9 : 0), alongX ? seg : 0.25, 1.1, alongX ? 0.25 : seg, 0x6a4a2a, { collide: false });
     if (i % 3 === 0 && H(x, z) < y - 2) sbox(x, Math.min(H(x, z), WORLD.water) - 2, z, 1.2, y - Math.min(H(x, z), WORLD.water) + 1.4, 1.2, 0x5a4a3a, { collide: false });
   }

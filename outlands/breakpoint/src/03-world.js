@@ -219,7 +219,7 @@ function raycastWorld(o, d, maxT, opt = {}) {
     const key = Math.floor(px / cs) + ',' + Math.floor(pz / cs); const a = CG.map.get(key); if (!a) continue;
     for (const c of a) {
       if (!c.on || c.stamp === s) continue; c.stamp = s;
-      if (c.passRay && !opt.glass) continue; // glass: blocks movement, not bullets or sight
+      if (c.passRay && !opt.glass) { if (opt.panes) { const tp = rayBox(c, o.x, o.y, o.z, d.x, d.y, d.z, maxT); if (tp >= 0) opt.panes.push([c, tp]); } continue; } // glass: blocks movement, not bullets or sight (shots shatter it)
       if (opt.skip && opt.skip(c)) continue;
       const tt = rayBox(c, o.x, o.y, o.z, d.x, d.y, d.z, best); if (tt >= 0 && tt < best) { best = tt; hit = c; }
     }
@@ -406,6 +406,23 @@ function prop(kind, x, z, s = 1) {
 let PROP_MESHES = {};
 const PROP_SWAY = { autumn: 0.016, jungle: 0.005, willow: 0.02, charred: 0.003, pine: 0.012, oak: 0.016, redwood: 0.006, palm: 0.02, cactus: 0, dead: 0.004, snowpine: 0.01, rock: 0, crystal: 0 };
 function propMatrix(p, out) { return out.compose(_p.set(p.x, p.y - 0.2, p.z), _q.setFromEuler(_e.set(p.tilt || 0, p.rot, p.tilt2 || 0, 'YXZ')), _s.set(p.s, p.s * (p.sy || 1), p.s)); }
+// collision that follows the shape: a rotated box becomes a row of small boxes along its length; a cylinder or dome a plus of boxes
+function orientedCollider(x, y, z, w, h, d, ry) {
+  const n = Math.max(1, Math.round(w / d)), ux = Math.cos(ry), uz = -Math.sin(ry), half = d * 0.46;
+  for (let i = 0; i < n; i++) { const t = (i + 0.5) / n - 0.5, cx = x + ux * t * w, cz = z + uz * t * w; boxCollider(cx - half, y, cz - half, cx + half, y + h, cz + half, null, { mat: 'stone', indestructible: true }); }
+}
+function roundCollider(x, y, z, r, h) { for (const [a, b] of [[0.94, 0.36], [0.36, 0.94], [0.72, 0.72]]) boxCollider(x - r * a, y, z - r * b, x + r * a, y + h, z + r * b, null, { mat: 'stone', indestructible: true }); }
+// props get collision fitted to their actual model: trunks for trees, a slightly inset footprint for rocks and crystals
+const _PFIT = new Map(), _pv = new THREE.Vector3();
+function fitPropColliders(G) {
+  for (const p of WORLD.props) {
+    const k = PROP_KINDS[p.kind], geo = G[p.kind][p.v], key = p.kind + p.v; let f = _PFIT.get(key);
+    if (!f) { const P = geo.attributes.position; let rLow = 0, rAll = 0, rBase = 0, yMax = 0, n = 0; for (let i = 0; i < P.count; i++) yMax = Math.max(yMax, P.getY(i)); for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), r = Math.hypot(x, z); rAll = Math.max(rAll, r); if (y < yMax * 0.5) rBase = Math.max(rBase, r); if (y > 0.3 && y < 1.2) { rLow = Math.max(rLow, r); n++; } } _PFIT.set(key, f = { rLow: n ? rLow : rAll * 0.2, rAll, rBase: rBase || rAll, yMax }); }
+    const m = propMatrix(p, _m4), sx = _pv.setFromMatrixColumn(m, 0).length(), sy = _pv.setFromMatrixColumn(m, 1).length();
+    const r = k.rock ? f.rBase * sx * 0.78 : Math.max(0.25, f.rLow * sx * 0.9), top = k.rock ? f.yMax * sy * 0.92 : (k.trunk ? k.trunk[1] * p.s + 2 * p.s : f.yMax * sy);
+    const c = p.collider; removeCollider(c); c.x0 = p.x - r; c.x1 = p.x + r; c.z0 = p.z - r; c.z1 = p.z + r; c.y1 = k.rock ? p.y - 0.2 + top : p.y + Math.max(1.2, top); addCollider(c);
+  }
+}
 function buildPropInstances() {
   const G = treeGeos(), groups = {};
   for (const p of WORLD.props) {
@@ -420,6 +437,7 @@ function buildPropInstances() {
     list.forEach((p, i) => { p.idx = i; p.im = im; im.setMatrixAt(i, propMatrix(p, _m4)); const k = 0.86 + ((p.x * 7 + p.z * 3) % 1 + 1) % 1 * 0.28; im.setColorAt(i, _tc.setRGB(k, k, k)); });
     im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.boundingSphere.radius += 12; scene.add(im); (PROP_MESHES[kind] = PROP_MESHES[kind] || []).push(im);
   }
+  fitPropColliders(G);
 }
 function hideProp(p) { if (!p.im) return; _m4.makeScale(0, 0, 0); p.im.setMatrixAt(p.idx, _m4); p.im.instanceMatrix.needsUpdate = true; }
 function showProp(p) { if (!p.im) return; p.im.setMatrixAt(p.idx, propMatrix(p, _m4)); p.im.instanceMatrix.needsUpdate = true; }
@@ -509,7 +527,7 @@ const GEN = {
   },
   stadium(p) {
     const y = p.ph, n = 36, R = 34;
-    for (let i = 0; i < n; i++) { if (i % 9 === 0) continue; const a = i / n * Math.PI * 2, x = p.x + Math.cos(a) * R * 1.3, z = p.z + Math.sin(a) * R; const g = new THREE.BoxGeometry(7.5, 12, 5); sgeo(g, x, y + 6, z, 0xd8dde2, { ry: -a + Math.PI / 2 }); boxCollider(x - 3, y, z - 3, x + 3, y + 12, z + 3, null, { mat: 'stone', indestructible: true }); }
+    for (let i = 0; i < n; i++) { if (i % 9 === 0) continue; const a = i / n * Math.PI * 2, x = p.x + Math.cos(a) * R * 1.3, z = p.z + Math.sin(a) * R; const g = new THREE.BoxGeometry(7.5, 12, 5); sgeo(g, x, y + 6, z, 0xd8dde2, { ry: -a + Math.PI / 2 }); orientedCollider(x, y, z, 7.5, 12, 5, -a + Math.PI / 2); }
     sbox(p.x, y - 0.35, p.z, 60, 0.4, 38, 0x3f9a4a, { collide: false });
     for (const s of [-1, 1]) { sbox(p.x + s * 28, y, p.z - 3.5, 0.3, 2.4, 0.3, 0xffffff); sbox(p.x + s * 28, y, p.z + 3.5, 0.3, 2.4, 0.3, 0xffffff); sbox(p.x + s * 28, y + 2.4, p.z, 0.3, 0.3, 7.3, 0xffffff); }
     house(p.x, p.z + 50, 14, 8, 4, { mat: 'stone', hex: 0xd8dde2, windows: true, chest: 1 }); lootAround(p, 10, 30);
@@ -570,7 +588,7 @@ const GEN = {
   },
   observatory(p) {
     const y = p.ph;
-    sgeo(new THREE.CylinderGeometry(10, 10, 8, 20), p.x, y + 4, p.z, 0xe8e8e8); boxCollider(p.x - 8, y, p.z - 8, p.x + 8, y + 8, p.z + 8, null, { indestructible: true });
+    sgeo(new THREE.CylinderGeometry(10, 10, 8, 20), p.x, y + 4, p.z, 0xe8e8e8); roundCollider(p.x, y, p.z, 10, 8); roundCollider(p.x, y + 8, p.z, 7.5, 5);
     sgeo(new THREE.SphereGeometry(10, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), p.x, y + 8, p.z, 0xd0d8e0, { metal: 0.4, rough: 0.4 });
     house(p.x + 18, p.z + 12, 9, 7, 3.6, { mat: 'metal', hex: 0xc8d0d8, windows: true }); house(p.x - 16, p.z + 16, 8, 7, 3.6, { mat: 'metal', hex: 0xc8d0d8, chest: 1 });
     scatter('snowpine', p.x, p.z, p.r + 30, 16, 0.9, 1.3, p.r * 0.7); lootAround(p, 6, 30);

@@ -97,7 +97,7 @@ function vehicleCollider(v) {
   v.collider = boxCollider(v.pos.x - r, v.pos.y, v.pos.z - r, v.pos.x + r, v.pos.y + v.T.size[1], v.pos.z + r, v, { mat: 'metal' }); v.colPos = v.pos.clone();
 }
 function enterVehicle(a, v) { if (v.driver || !v.alive) return; v.driver = a; a.vehicle = v; a.state = 'vehicle'; a.mode = a.mode === 'build' ? 'tool' : a.mode; if (a === PLAYER) toast(`${v.T.name} — ${keyName('forward')}/${keyName('back')} drive · ${keyName('interact')} exit`); AUDIO.loop('engine', 'vehicles', 60, 0.2); }
-function exitVehicle(a) { const v = a.vehicle; if (!v) return; v.driver = null; a.vehicle = null; if (a.state === 'vehicle') a.state = 'ground'; const side = new THREE.Vector3(Math.cos(v.yaw), 0, -Math.sin(v.yaw)).multiplyScalar(v.T.size[0] / 2 + 1); a.pos.copy(v.pos).add(side); a.pos.y = groundAt(a.pos.x, a.pos.z, v.pos.y + 3, null, v); a.vel.set(0, 0, 0); if (a === PLAYER) AUDIO.setLoop('engine', 0); }
+function exitVehicle(a) { if (a.vehicle) { a.vehicle.lastDriver = a; a.vehicle.exitT = MATCH ? MATCH.time : 0; } const v = a.vehicle; if (!v) return; v.driver = null; a.vehicle = null; if (a.state === 'vehicle') a.state = 'ground'; const side = new THREE.Vector3(Math.cos(v.yaw), 0, -Math.sin(v.yaw)).multiplyScalar(v.T.size[0] / 2 + 1); a.pos.copy(v.pos).add(side); a.pos.y = groundAt(a.pos.x, a.pos.z, v.pos.y + 3, null, v); a.vel.set(0, 0, 0); if (a === PLAYER) AUDIO.setLoop('engine', 0); }
 function destroyVehicle(v, src) {
   if (!v.alive) return; v.alive = false; removeCollider(v.collider); scene.remove(v.mesh);
   if (v.driver) { const d = v.driver; exitVehicle(d); }
@@ -110,17 +110,29 @@ function driveVehicle(v, input, dt) {
   if (input.brake) v.speed *= Math.exp(-dt * 2);
   v.yaw -= steer * T.turn * dt * clamp(Math.abs(v.speed) / 8, 0, 1) * Math.sign(v.speed || 1);
   const fx = -Math.sin(v.yaw), fz = -Math.cos(v.yaw);
-  const nx = v.pos.x + fx * v.speed * dt, nz = v.pos.z + fz * v.speed * dt;
-  const hN = H(nx, nz), wlN = waterAt(nx, nz), water = hN < wlN - 0.6;
+  let nx = v.pos.x + fx * v.speed * dt, nz = v.pos.z + fz * v.speed * dt;
+  // water: only where there is no deck to drive on (bridges count as land)
+  const deckY = groundAt(nx, nz, v.pos.y + 1.5, null, v), wlN = waterAt(nx, nz), water = H(nx, nz) < wlN - 0.6 && deckY < wlN - 0.3;
   if ((T.boat && !water) || (!T.boat && !T.hover && water)) { v.speed *= -0.2; return; }
-  const offroadSlow = !T.offroad && !T.boat && !T.hover && Math.abs(H(nx + 2, nz) - H(nx - 2, nz)) > 2.5 ? 0.97 : 1; v.speed *= offroadSlow;
-  // collisions with world
-  const r = Math.max(T.size[0], T.size[2]) * 0.4; const list = queryColliders(nx - r, nz - r, nx + r, nz + r, _qc);
-  for (const c of list) { if (c === v.collider || c.kind === 'ramp') continue; if (c.y1 < v.pos.y + 0.8 || c.y0 > v.pos.y + T.size[1]) continue; if (nx + r > c.x0 && nx - r < c.x1 && nz + r > c.z0 && nz - r < c.z1) { const sp = Math.abs(v.speed); if (c.ref && sp > 8) damageRef(c.ref, sp * 12, v.driver, false, null); v.hp -= sp * 2; v.speed *= -0.3; if (sp > 6) { AUDIO.noise('vehicles', { dur: 0.3, vol: 0.5, f: 400, pos: v.pos }); addShake(0.3); } if (v.hp <= 0) destroyVehicle(v, null); return; } }
+  const offroadSlow = !T.offroad && !T.boat && !T.hover && Math.abs(H(nx + 2, nz) - H(nx - 2, nz)) > 2.5 && deckY - H(nx, nz) < 0.3 ? 0.97 : 1; v.speed *= offroadSlow;
+  // collisions with the world: slide along walls instead of bouncing straight back
+  const r = Math.max(T.size[0], T.size[2]) * 0.4;
+  const hitAt = (px, pz) => { const list = queryColliders(px - r, pz - r, px + r, pz + r, _qc); for (const c of list) { if (c === v.collider || c.kind === 'ramp') continue; if (c.y1 < v.pos.y + 0.8 || c.y0 > v.pos.y + T.size[1]) continue; if (c.y1 - v.pos.y < 1.3 && Math.abs(v.speed) > 1 && c.y1 <= deckY + 1.3 && !c.passRay) continue; /* low ledges and kerbs: drive up them */ if (px + r > c.x0 && px - r < c.x1 && pz + r > c.z0 && pz - r < c.z1) return c; } return null; };
+  const c = hitAt(nx, nz);
+  if (c) {
+    const sp = Math.abs(v.speed), ox = hitAt(nx, v.pos.z) ? null : [nx, v.pos.z], oz = hitAt(v.pos.x, nz) ? null : [v.pos.x, nz];
+    const slide = ox && oz ? (Math.abs(nx - v.pos.x) > Math.abs(nz - v.pos.z) ? ox : oz) : ox || oz;
+    // only the speed going INTO the obstacle counts, and only once per crash (scraping along a wall doesn't keep hurting)
+    const impact = slide === ox ? Math.abs(fz * v.speed) : slide === oz ? Math.abs(fx * v.speed) : sp, now = MATCH ? MATCH.time : 0, fresh = now - (v.lastHit || -9) > 0.6; v.lastHit = now;
+    if (fresh && c.ref && impact > 8) damageRef(c.ref, impact * 12, v.driver, false, null);
+    if (fresh && impact > 5) { v.hp -= impact * 2; if (impact > 7) { AUDIO.noise('vehicles', { dur: 0.3, vol: 0.5, f: 400, pos: v.pos }); if (v.driver === PLAYER) addShake(Math.min(0.5, impact / 40)); } }
+    if (v.hp <= 0) { destroyVehicle(v, null); return; }
+    if (slide) { v.speed *= 0.86; nx = slide[0]; nz = slide[1]; } else { v.speed *= -0.25; return; }
+  }
   v.pos.x = nx; v.pos.z = nz;
   v.pos.y = T.boat || (T.hover && water) ? wlN + (T.hover ? 0.5 : 0) : groundAt(nx, nz, v.pos.y + 1.5, null, v) + (T.hover ? 0.6 : 0);
   // run over players
-  if (Math.abs(v.speed) > 10) for (const a of ACTORS) { if (!a.alive || a === v.driver || a.state === 'vehicle' || a.state === 'plane') continue; if (dist2(a.pos.x, a.pos.z, v.pos.x, v.pos.z) < 2.4 * 2.4 && Math.abs(a.pos.y - v.pos.y) < 2) { damageActor(a, Math.abs(v.speed) * 2, v.driver, { weapon: T.name, knock: new THREE.Vector3(fx * v.speed * 0.6, 8, fz * v.speed * 0.6) }); v.speed *= 0.7; } }
+  if (Math.abs(v.speed) > 10) for (const a of ACTORS) { if (!a.alive || a === v.driver || a.state === 'vehicle' || a.state === 'plane' || (a === v.lastDriver && MATCH.time - v.exitT < 2.5)) continue; /* you can't be run over by the car you just jumped out of */ if (dist2(a.pos.x, a.pos.z, v.pos.x, v.pos.z) < 2.4 * 2.4 && Math.abs(a.pos.y - v.pos.y) < 2) { damageActor(a, Math.abs(v.speed) * 2, v.driver, { weapon: T.name, knock: new THREE.Vector3(fx * v.speed * 0.6, 8, fz * v.speed * 0.6) }); v.speed *= 0.7; } }
 }
 function updateVehicles(dt) {
   for (const v of VEHICLES) {

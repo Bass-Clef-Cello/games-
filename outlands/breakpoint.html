@@ -363,6 +363,44 @@ h1,h2,h3,.head{font-family:var(--head);font-weight:800;font-style:italic;letter-
 .pad-lost{background:rgba(255,176,32,.15);border:1px solid rgba(255,176,32,.5);border-radius:10px;padding:8px 12px;margin-bottom:10px;}
 #layoutName{flex:1;min-width:0;margin-right:8px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);}
 @media (max-width:600px){.ep-g{grid-template-columns:repeat(2,1fr);}}
+
+/* controller settings (Breakpoint style) */
+.pc{display:grid;grid-template-columns:220px 1fr;gap:16px;align-items:start;color:#eef3ff;}
+.pc-side{display:flex;flex-direction:column;gap:4px;background:rgba(10,16,34,.75);border:1px solid rgba(138,77,255,.35);border-radius:14px;padding:8px;position:sticky;top:0;}
+.pc-side button{display:flex;gap:10px;align-items:center;text-align:left;padding:11px 12px;border-radius:10px;border:0;background:transparent;color:#d6def0;font:600 15px var(--body);cursor:pointer;}
+.pc-side button span{width:22px;text-align:center;opacity:.85;} .pc-side button:hover{background:rgba(255,255,255,.06);}
+.pc-side button.on{background:linear-gradient(90deg,#9dff2a,#6fd61a);color:#0c1408;box-shadow:0 0 18px rgba(157,255,42,.35);}
+.pc-main{min-width:0;display:flex;flex-direction:column;gap:12px;}
+.pc-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;}
+.pc-head h2{font-family:var(--head);font-size:34px;letter-spacing:.02em;margin:0;line-height:1;} .pc-head p{margin:4px 0 0;color:#a8b4d0;}
+.pc-status{font-size:12px;color:#ffb84a;background:rgba(0,0,0,.3);padding:5px 10px;border-radius:999px;} .pc-status.ok{color:#9dff2a;}
+.pc-ctx{display:flex;gap:6px;} .pc-ctx button{padding:6px 14px;border-radius:999px;border:1px solid rgba(138,77,255,.45);background:rgba(20,16,48,.6);color:#d6def0;font:600 13px var(--body);cursor:pointer;}
+.pc-ctx button.on{background:#8a4dff;border-color:#a77bff;color:#fff;box-shadow:0 0 14px rgba(138,77,255,.5);}
+.pc-diag{width:100%;display:block;background:radial-gradient(ellipse at 50% 55%,rgba(138,77,255,.16),transparent 60%);border-radius:14px;}
+.pc-bottom{display:grid;grid-template-columns:1.6fr 1fr;gap:12px;}
+.pc-card{background:rgba(10,16,34,.82);border:1px solid rgba(138,77,255,.35);border-radius:14px;padding:12px 16px;}
+.pc-card h4{font-family:var(--head);font-size:20px;letter-spacing:.04em;margin:2px 0 8px;}
+.pc-row{display:flex;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);} .pc-row:last-child{border-bottom:0;}
+.pc-row label{flex:1;min-width:0;font-size:14px;color:#dbe3f5;} .pc-row .pv{min-width:56px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;}
+.pc-row input[type=range]{flex:1.4;min-width:90px;appearance:none;-webkit-appearance:none;height:6px;border-radius:3px;background:linear-gradient(90deg,#2f86ff 0,#6cc8ff var(--p,50%),rgba(255,255,255,.14) var(--p,50%));}
+.pc-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 0 8px rgba(108,200,255,.9);}
+.pc-row input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:0;}
+.pc-row select{background:#151c30;color:#eef3ff;border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:5px 8px;}
+.pc-tog{display:flex;align-items:center;gap:6px;width:84px;height:30px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:#1a2034;color:#8a96b0;font:700 12px var(--body);cursor:pointer;padding:0 4px;flex-direction:row-reverse;justify-content:space-between;}
+.pc-tog i{width:22px;height:22px;border-radius:50%;background:#59627a;} .pc-tog.on{background:#3fae1a;border-color:#9dff2a;color:#fff;flex-direction:row;} .pc-tog.on i{background:#fff;}
+.pc-car{display:flex;align-items:center;gap:8px;margin-bottom:8px;} .pc-car b{flex:1;text-align:center;padding:9px;border-radius:9px;background:#151c30;border:1px solid rgba(255,255,255,.12);font-size:18px;}
+.pc-car button{width:36px;height:40px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:#151c30;color:#fff;font-size:22px;cursor:pointer;}
+.pc-presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;}
+.pc-pcard{text-align:left;padding:12px;border-radius:12px;border:1px solid rgba(138,77,255,.35);background:rgba(10,16,34,.82);color:#eef3ff;cursor:pointer;display:flex;flex-direction:column;gap:4px;}
+.pc-pcard b{font-family:var(--head);font-size:22px;} .pc-pcard small{color:#a8b4d0;font-size:12px;} .pc-pcard.on{border-color:#9dff2a;box-shadow:0 0 16px rgba(157,255,42,.3);}
+.pc-bind{min-width:72px;padding:6px 10px;border-radius:8px;border:1px solid rgba(157,255,42,.4);background:#151c30;color:#9dff2a;font-weight:800;cursor:pointer;}
+.pc-ok{color:#9dff2a;margin:0;}
+.pc-foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.pc-info{flex:1;min-width:220px;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;border:1px solid rgba(138,77,255,.45);background:rgba(30,16,60,.6);color:#c9b6ff;font-size:14px;}
+.pc-info b{width:24px;height:24px;border-radius:50%;background:#8a4dff;color:#fff;display:flex;align-items:center;justify-content:center;font-style:italic;}
+.pc-reset,.pc-save{padding:11px 18px;border-radius:12px;font:700 15px var(--body);cursor:pointer;}
+.pc-reset{background:#151c30;border:1px solid rgba(255,255,255,.18);color:#eef3ff;} .pc-save{background:linear-gradient(90deg,#9dff2a,#6fd61a);border:0;color:#0c1408;box-shadow:0 0 18px rgba(157,255,42,.35);}
+@media (max-width:860px){.pc{grid-template-columns:1fr;}.pc-side{flex-direction:row;overflow-x:auto;position:static;}.pc-side button{white-space:nowrap;}.pc-bottom{grid-template-columns:1fr;}}
 </style>
 </head>
 <body>
@@ -1808,7 +1846,7 @@ function raycastWorld(o, d, maxT, opt = {}) {
     const key = Math.floor(px / cs) + ',' + Math.floor(pz / cs); const a = CG.map.get(key); if (!a) continue;
     for (const c of a) {
       if (!c.on || c.stamp === s) continue; c.stamp = s;
-      if (c.passRay && !opt.glass) continue; // glass: blocks movement, not bullets or sight
+      if (c.passRay && !opt.glass) { if (opt.panes) { const tp = rayBox(c, o.x, o.y, o.z, d.x, d.y, d.z, maxT); if (tp >= 0) opt.panes.push([c, tp]); } continue; } // glass: blocks movement, not bullets or sight (shots shatter it)
       if (opt.skip && opt.skip(c)) continue;
       const tt = rayBox(c, o.x, o.y, o.z, d.x, d.y, d.z, best); if (tt >= 0 && tt < best) { best = tt; hit = c; }
     }
@@ -1995,6 +2033,23 @@ function prop(kind, x, z, s = 1) {
 let PROP_MESHES = {};
 const PROP_SWAY = { autumn: 0.016, jungle: 0.005, willow: 0.02, charred: 0.003, pine: 0.012, oak: 0.016, redwood: 0.006, palm: 0.02, cactus: 0, dead: 0.004, snowpine: 0.01, rock: 0, crystal: 0 };
 function propMatrix(p, out) { return out.compose(_p.set(p.x, p.y - 0.2, p.z), _q.setFromEuler(_e.set(p.tilt || 0, p.rot, p.tilt2 || 0, 'YXZ')), _s.set(p.s, p.s * (p.sy || 1), p.s)); }
+// collision that follows the shape: a rotated box becomes a row of small boxes along its length; a cylinder or dome a plus of boxes
+function orientedCollider(x, y, z, w, h, d, ry) {
+  const n = Math.max(1, Math.round(w / d)), ux = Math.cos(ry), uz = -Math.sin(ry), half = d * 0.46;
+  for (let i = 0; i < n; i++) { const t = (i + 0.5) / n - 0.5, cx = x + ux * t * w, cz = z + uz * t * w; boxCollider(cx - half, y, cz - half, cx + half, y + h, cz + half, null, { mat: 'stone', indestructible: true }); }
+}
+function roundCollider(x, y, z, r, h) { for (const [a, b] of [[0.94, 0.36], [0.36, 0.94], [0.72, 0.72]]) boxCollider(x - r * a, y, z - r * b, x + r * a, y + h, z + r * b, null, { mat: 'stone', indestructible: true }); }
+// props get collision fitted to their actual model: trunks for trees, a slightly inset footprint for rocks and crystals
+const _PFIT = new Map(), _pv = new THREE.Vector3();
+function fitPropColliders(G) {
+  for (const p of WORLD.props) {
+    const k = PROP_KINDS[p.kind], geo = G[p.kind][p.v], key = p.kind + p.v; let f = _PFIT.get(key);
+    if (!f) { const P = geo.attributes.position; let rLow = 0, rAll = 0, rBase = 0, yMax = 0, n = 0; for (let i = 0; i < P.count; i++) yMax = Math.max(yMax, P.getY(i)); for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), r = Math.hypot(x, z); rAll = Math.max(rAll, r); if (y < yMax * 0.5) rBase = Math.max(rBase, r); if (y > 0.3 && y < 1.2) { rLow = Math.max(rLow, r); n++; } } _PFIT.set(key, f = { rLow: n ? rLow : rAll * 0.2, rAll, rBase: rBase || rAll, yMax }); }
+    const m = propMatrix(p, _m4), sx = _pv.setFromMatrixColumn(m, 0).length(), sy = _pv.setFromMatrixColumn(m, 1).length();
+    const r = k.rock ? f.rBase * sx * 0.78 : Math.max(0.25, f.rLow * sx * 0.9), top = k.rock ? f.yMax * sy * 0.92 : (k.trunk ? k.trunk[1] * p.s + 2 * p.s : f.yMax * sy);
+    const c = p.collider; removeCollider(c); c.x0 = p.x - r; c.x1 = p.x + r; c.z0 = p.z - r; c.z1 = p.z + r; c.y1 = k.rock ? p.y - 0.2 + top : p.y + Math.max(1.2, top); addCollider(c);
+  }
+}
 function buildPropInstances() {
   const G = treeGeos(), groups = {};
   for (const p of WORLD.props) {
@@ -2009,6 +2064,7 @@ function buildPropInstances() {
     list.forEach((p, i) => { p.idx = i; p.im = im; im.setMatrixAt(i, propMatrix(p, _m4)); const k = 0.86 + ((p.x * 7 + p.z * 3) % 1 + 1) % 1 * 0.28; im.setColorAt(i, _tc.setRGB(k, k, k)); });
     im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.boundingSphere.radius += 12; scene.add(im); (PROP_MESHES[kind] = PROP_MESHES[kind] || []).push(im);
   }
+  fitPropColliders(G);
 }
 function hideProp(p) { if (!p.im) return; _m4.makeScale(0, 0, 0); p.im.setMatrixAt(p.idx, _m4); p.im.instanceMatrix.needsUpdate = true; }
 function showProp(p) { if (!p.im) return; p.im.setMatrixAt(p.idx, propMatrix(p, _m4)); p.im.instanceMatrix.needsUpdate = true; }
@@ -2098,7 +2154,7 @@ const GEN = {
   },
   stadium(p) {
     const y = p.ph, n = 36, R = 34;
-    for (let i = 0; i < n; i++) { if (i % 9 === 0) continue; const a = i / n * Math.PI * 2, x = p.x + Math.cos(a) * R * 1.3, z = p.z + Math.sin(a) * R; const g = new THREE.BoxGeometry(7.5, 12, 5); sgeo(g, x, y + 6, z, 0xd8dde2, { ry: -a + Math.PI / 2 }); boxCollider(x - 3, y, z - 3, x + 3, y + 12, z + 3, null, { mat: 'stone', indestructible: true }); }
+    for (let i = 0; i < n; i++) { if (i % 9 === 0) continue; const a = i / n * Math.PI * 2, x = p.x + Math.cos(a) * R * 1.3, z = p.z + Math.sin(a) * R; const g = new THREE.BoxGeometry(7.5, 12, 5); sgeo(g, x, y + 6, z, 0xd8dde2, { ry: -a + Math.PI / 2 }); orientedCollider(x, y, z, 7.5, 12, 5, -a + Math.PI / 2); }
     sbox(p.x, y - 0.35, p.z, 60, 0.4, 38, 0x3f9a4a, { collide: false });
     for (const s of [-1, 1]) { sbox(p.x + s * 28, y, p.z - 3.5, 0.3, 2.4, 0.3, 0xffffff); sbox(p.x + s * 28, y, p.z + 3.5, 0.3, 2.4, 0.3, 0xffffff); sbox(p.x + s * 28, y + 2.4, p.z, 0.3, 0.3, 7.3, 0xffffff); }
     house(p.x, p.z + 50, 14, 8, 4, { mat: 'stone', hex: 0xd8dde2, windows: true, chest: 1 }); lootAround(p, 10, 30);
@@ -2159,7 +2215,7 @@ const GEN = {
   },
   observatory(p) {
     const y = p.ph;
-    sgeo(new THREE.CylinderGeometry(10, 10, 8, 20), p.x, y + 4, p.z, 0xe8e8e8); boxCollider(p.x - 8, y, p.z - 8, p.x + 8, y + 8, p.z + 8, null, { indestructible: true });
+    sgeo(new THREE.CylinderGeometry(10, 10, 8, 20), p.x, y + 4, p.z, 0xe8e8e8); roundCollider(p.x, y, p.z, 10, 8); roundCollider(p.x, y + 8, p.z, 7.5, 5);
     sgeo(new THREE.SphereGeometry(10, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), p.x, y + 8, p.z, 0xd0d8e0, { metal: 0.4, rough: 0.4 });
     house(p.x + 18, p.z + 12, 9, 7, 3.6, { mat: 'metal', hex: 0xc8d0d8, windows: true }); house(p.x - 16, p.z + 16, 8, 7, 3.6, { mat: 'metal', hex: 0xc8d0d8, chest: 1 });
     scatter('snowpine', p.x, p.z, p.r + 30, 16, 0.9, 1.3, p.r * 0.7); lootAround(p, 6, 30);
@@ -2531,10 +2587,21 @@ function bridge(B) {
     B.a = alongX ? [lo, c] : [c, lo]; B.b = alongX ? [hi, c] : [c, hi]; }
   const [ax, az] = B.a, [bx, bz] = B.b, alongX = az === bz, len = alongX ? Math.abs(bx - ax) : Math.abs(bz - az), sgn = alongX ? Math.sign(bx - ax) : Math.sign(bz - az), seg = 4, n = Math.ceil(len / seg);
   const hA = Math.max(H(ax, az), 1) + 0.4, hB = Math.max(H(bx, bz), 1) + 0.4, top = Math.max(hA, hB, 4.5);
+  { const e = 14, x0 = Math.min(ax, bx) - (alongX ? e : 5), x1 = Math.max(ax, bx) + (alongX ? e : 5), z0 = Math.min(az, bz) - (alongX ? 5 : e), z1 = Math.max(az, bz) + (alongX ? 5 : e); claimFootprint(x0, z0, x1, z1); } // keeps trees, rocks and houses off the deck and its approaches
   for (let i = 0; i < n; i++) {
     const t = (i + 0.5) / n, x = alongX ? ax + sgn * (i + 0.5) * seg : ax, z = alongX ? az : az + sgn * (i + 0.5) * seg;
     const y = t < 0.2 ? lerp(hA, top, smooth(0, 0.2, t)) : t > 0.8 ? lerp(top, hB, smooth(0.8, 1, t)) : top;
-    envPiece(x - (alongX ? seg / 2 : 4), y - 0.6, z - (alongX ? 4 : seg / 2), alongX ? seg + 0.05 : 8, 0.6, alongX ? 8 : seg + 0.05, 'wood', 0x8a6a4a, { hp: 1e6, surf: 'wood' });
+    const tA = i / n, tB = (i + 1) / n, yA = tA < 0.2 ? lerp(hA, top, smooth(0, 0.2, tA)) : tA > 0.8 ? lerp(top, hB, smooth(0.8, 1, tA)) : top, yB = tB < 0.2 ? lerp(hA, top, smooth(0, 0.2, tB)) : tB > 0.8 ? lerp(top, hB, smooth(0.8, 1, tB)) : top;
+    if (Math.abs(yB - yA) < 0.05) envPiece(x, y - 0.6, z, /* envPiece takes the centre */ alongX ? seg + 0.05 : 8, 0.6, alongX ? 8 : seg + 0.05, 'wood', 0x8a6a4a, { hp: 1e6, surf: 'wood' });
+    else { // approaches are smooth ramps (walkable and drivable), not steps
+      const lo = Math.min(yA, yB), hi = Math.max(yA, yB), up = yB > yA, x0 = x - (alongX ? seg / 2 : 4), x1 = x + (alongX ? seg / 2 : 4), z0 = z - (alongX ? 4 : seg / 2), z1 = z + (alongX ? 4 : seg / 2);
+      const dir = alongX ? ((sgn > 0) === up ? 0 : 1) : ((sgn > 0) === up ? 2 : 3);
+      for (let k = 0; k < 4; k++) { const f = (k + 0.5) / 4, yy = lerp(yA, yB, f), s0 = (alongX ? x0 : z0) + (sgn > 0 ? k : 3 - k) * seg / 4; // fine collision steps under the smooth deck (about 0.3 m each)
+        if (alongX) boxCollider(s0, yy - 0.6, z0, s0 + seg / 4 + 0.02, yy, z1, null, { mat: 'wood' }); else boxCollider(x0, yy - 0.6, s0, x1, yy, s0 + seg / 4 + 0.02, null, { mat: 'wood' }); }
+      const g = new THREE.BoxGeometry(alongX ? Math.hypot(seg, hi - lo) + 0.05 : 8, 0.6, alongX ? 8 : Math.hypot(seg, hi - lo) + 0.05), ang = Math.atan2(hi - lo, seg);
+      if (alongX) g.rotateZ(dir === 0 ? ang : -ang); else g.rotateX(dir === 2 ? -ang : ang);
+      sgeo(g, x, (lo + hi) / 2 - 0.3, z, 0x8a6a4a, { rough: 0.9 });
+    }
     for (const s of [-1, 1]) sbox(x + (alongX ? 0 : s * 3.9), y, z + (alongX ? s * 3.9 : 0), alongX ? seg : 0.25, 1.1, alongX ? 0.25 : seg, 0x6a4a2a, { collide: false });
     if (i % 3 === 0 && H(x, z) < y - 2) sbox(x, Math.min(H(x, z), WORLD.water) - 2, z, 1.2, y - Math.min(H(x, z), WORLD.water) + 1.4, 1.2, 0x5a4a3a, { collide: false });
   }
@@ -2613,7 +2680,8 @@ function scatterOuterLands() {
 // the floor and everything above it collapses (a per-tower clip height hides
 // it in the shader; its colliders are removed).
 // ============================================================================
-const CITY = { towers: [], parts: new Map(), top: new Float32Array(160).fill(1e5), mats: null, interiors: [] };
+const CITY = { towers: [], parts: new Map(), top: new Float32Array(160).fill(1e5), mats: null, interiors: [], panes: [], curPane: -1 };
+const PANE_TEX = new THREE.DataTexture(new Uint8Array(256 * 256 * 4), 256, 256, THREE.RGBAFormat); PANE_TEX.needsUpdate = true; const PANE_U = { value: PANE_TEX };
 const CITY_TOP_U = { value: CITY.top };
 function cityTex(kind) {
   const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), R = mulberry32(kind.length * 977);
@@ -2624,9 +2692,9 @@ function cityTex(kind) {
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 function clipShader(sh) {
-  sh.uniforms.uTop = CITY_TOP_U;
-  sh.vertexShader = 'attribute float tid; varying float vTid; varying float vWY;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTid = tid; vWY = (modelMatrix * vec4(transformed, 1.0)).y;');
-  sh.fragmentShader = 'uniform float uTop[160]; varying float vTid; varying float vWY;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n  if (vWY > uTop[int(vTid + 0.5)]) discard;');
+  sh.uniforms.uTop = CITY_TOP_U; sh.uniforms.uPanes = PANE_U;
+  sh.vertexShader = 'attribute float tid; varying float vTid; varying float vFid; varying float vWY;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTid = mod(tid, 256.0); vFid = floor(tid / 256.0 + 0.001) - 1.0; vWY = (modelMatrix * vec4(transformed, 1.0)).y;');
+  sh.fragmentShader = 'uniform float uTop[160]; uniform sampler2D uPanes; varying float vTid; varying float vFid; varying float vWY;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n  if (vWY > uTop[int(vTid + 0.5)]) discard;\n  if (vFid > -0.5) { vec2 pu = (vec2(mod(vFid, 256.0), floor(vFid / 256.0)) + 0.5) / 256.0; if (texture2D(uPanes, pu).r > 0.5) discard; }');
 }
 function cityMats() {
   if (CITY.mats) return CITY.mats; const M = {}, tile = { brick: 2.4, plank: 2.6, checker: 2.4, carpet: 3 };
@@ -2643,7 +2711,7 @@ function cpart(mat, ck, cast) { const key = mat + (cast ? '|S' : '|i') + '|' + c
 function cbox(T, mat, x0, y0, z0, x1, y1, z1, hex, cast = false) {
   const p = cpart(mat, T.ck, cast); _cc.set(hex); const r = _cc.r, g = _cc.g, b = _cc.b;
   const F = [[[1, 0, 0], [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], 'zy'], [[-1, 0, 0], [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], 'zy'], [[0, 1, 0], [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]], 'xz'], [[0, -1, 0], [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], 'xz'], [[0, 0, 1], [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], 'xy'], [[0, 0, -1], [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], 'xy']];
-  for (const [n, q, ax] of F) for (const i of [0, 1, 2, 0, 2, 3]) { const v = q[i]; p.P.push(v[0], v[1], v[2]); p.N.push(n[0], n[1], n[2]); p.U.push(ax === 'zy' ? v[2] : v[0], ax === 'xz' ? v[2] : v[1]); p.C.push(r, g, b); p.T.push(T.idx); }
+  for (const [n, q, ax] of F) for (const i of [0, 1, 2, 0, 2, 3]) { const v = q[i]; p.P.push(v[0], v[1], v[2]); p.N.push(n[0], n[1], n[2]); p.U.push(ax === 'zy' ? v[2] : v[0], ax === 'xz' ? v[2] : v[1]); p.C.push(r, g, b); p.T.push(T.idx + (CITY.curPane + 1) * 256); }
 }
 function cgeo(T, mat, geo0, x, y, z, hex, cast = false) {
   const p = cpart(mat, T.ck, cast), q = geo0.index ? geo0.toNonIndexed() : geo0.clone(); q.translate(x, y, z); _cc.set(hex);
@@ -2676,8 +2744,9 @@ function tower(x, z, w, d, h, hex, y = null) {
   const T = { x, z, w, d, b: L0, fh, n, hex, alive: n, floors: [], idx: CITY.towers.length, ck: Math.floor(x / 80) + ',' + Math.floor(z / 80) };
   CITY.towers.push(T); (WORLD.towers = WORLD.towers || []).push(T);
   const X0 = x - w / 2, X1 = x + w / 2, Z0 = z - d / 2, Z1 = z + d / 2, t = 0.35, dark = new THREE.Color(hex).multiplyScalar(0.45).getHex(), frame = 0x3a4048;
-  const floors = []; for (let k = 0; k < n; k++) { const p = { id: PIECE_ID++, env: true, mat: 'stone', hex, alive: true, maxHp: 700, hp: 700, tower: T, idx: k, colliders: [], pos: new THREE.Vector3(x, L0 + k * fh + fh / 2, z) }; WORLD.pieces.set(p.id, p); floors.push(p); } T.floors = floors;
-  const col = (k, x0, y0, z0, x1, y1, z1, o = {}) => { const c = boxCollider(Math.min(x0, x1), y0, Math.min(z0, z1), Math.max(x0, x1), y1, Math.max(z0, z1), floors[k], { mat: 'stone' }); if (o.pass) c.passRay = true; floors[k].colliders.push(c); if (!floors[k].collider) floors[k].collider = c; return c; };
+  const floors = []; for (let k = 0; k < n; k++) { const p = { id: PIECE_ID++, env: true, mat: 'stone', hex, alive: true, maxHp: 2400, hp: 2400, tower: T, idx: k, colliders: [], pos: new THREE.Vector3(x, L0 + k * fh + fh / 2, z) }; WORLD.pieces.set(p.id, p); floors.push(p); } T.floors = floors;
+  // only slabs and stairs are structure (they hold the floor up); walls, glass frames and furniture are scenery
+  const col = (k, x0, y0, z0, x1, y1, z1, o = {}) => { const c = boxCollider(Math.min(x0, x1), y0, Math.min(z0, z1), Math.max(x0, x1), y1, Math.max(z0, z1), o.struct ? floors[k] : null, { mat: 'stone' }); if (o.pass) c.passRay = true; floors[k].colliders.push(c); if (!floors[k].collider) floors[k].collider = c; return c; };
   // stair core: two lanes along the low-z wall, switching back each floor
   const xa = X0 + 2.0, xb = xa + 7.0, lane = [[Z0 + t + 0.15, Z0 + t + 2.35], [Z0 + t + 2.35, Z0 + t + 4.55]];
   // lift shaft in the corner opposite the stairs (north-west); the car runs from the lobby to the top floor
@@ -2691,7 +2760,7 @@ function tower(x, z, w, d, h, hex, y = null) {
     const hole = k > 0 ? lane[(k - 1) % 2] : null; let rects = [[X0, Z0, X1, Z1]];
     if (hole) rects = subRects(rects, [xa, hole[0], xb, hole[1]]);
     if (k > 0) rects = subRects(rects, [E.x0 - 0.1, E.z0 - 0.1, E.x1 + 0.1, E.z1 + 0.1]); // the lift shaft runs through every floor
-    for (const [a0, b0, a1, b1] of rects) { if (a1 - a0 < 0.05 || b1 - b0 < 0.05) continue; cbox(T, 'plain', a0, Lk - 0.05, b0, a1, Lk - 0.049, b1, 0xffffff, true); cbox(T, 'ceil', a0, Lk - 0.3, b0, a1, Lk - 0.06, b1, 0xd6d4ce); cbox(T, floorMat, a0, Lk - 0.05, b0, a1, Lk, b1, slabCol); col(k, a0, Lk - 0.3, b0, a1, Lk, b1); }
+    for (const [a0, b0, a1, b1] of rects) { if (a1 - a0 < 0.05 || b1 - b0 < 0.05) continue; cbox(T, 'plain', a0, Lk - 0.05, b0, a1, Lk - 0.049, b1, 0xffffff, true); cbox(T, 'ceil', a0, Lk - 0.3, b0, a1, Lk - 0.06, b1, 0xd6d4ce); cbox(T, floorMat, a0, Lk - 0.05, b0, a1, Lk, b1, slabCol); col(k, a0, Lk - 0.3, b0, a1, Lk, b1, { struct: true }); }
     // curtain wall: spandrel band (solid) and glass (you can see and shoot through it, but not walk through it)
     const sp = lobby ? 0.0 : pent ? 0.35 : 0.95, gl0 = Lk + sp, gl1 = Lt - 0.3;
     const doorAt = (ax, c0) => !lobby ? [] : ax === 'x' && c0 === Z1 ? [x] : ax === 'z' && c0 === X1 ? [z] : []; // lobby doors on the two faces away from the stairs
@@ -2700,7 +2769,7 @@ function tower(x, z, w, d, h, hex, y = null) {
       for (const [u0, u1] of segs) {
         const box = (y0, y1, th2, m, colr, o) => { if (ax === 'x') { cbox(T, m, u0, y0, c0 - th2 / 2, u1, y1, c0 + th2 / 2, colr, m !== 'glass'); if (o !== false) col(k, u0, y0, c0 - 0.2, u1, y1, c0 + 0.2, o || {}); } else { cbox(T, m, c0 - th2 / 2, y0, u0, c0 + th2 / 2, y1, u1, colr, m !== 'glass'); if (o !== false) col(k, c0 - 0.2, y0, u0, c0 + 0.2, y1, u1, o || {}); } };
         if (sp > 0) box(Lk - 0.3, gl0, t, 'plain', hex);
-        box(gl0, gl1, 0.08, 'glass', pent ? 0xd8f0ff : 0xb8d8f0, { pass: true });
+        { const nb = Math.max(1, Math.round((u1 - u0) / 3.3)); for (let q = 0; q < nb; q++) { const v0 = u0 + (u1 - u0) * q / nb, v1 = u0 + (u1 - u0) * (q + 1) / nb; paneAt(T, k, ax, c0, v0, v1, gl0, gl1, pent ? 0xd8f0ff : 0xb8d8f0, floors); } } // each window bay is its own breakable pane
         box(gl1, Lt, t, 'plain', hex, k === n - 1 ? {} : false);
       }
       for (const gx of doorAt(ax, c0)) { if (ax === 'x') cbox(T, 'plain', gx - 1.5, Lk + 3, c0 - 0.2, gx + 1.5, Lk + 3.3, c0 + 0.2, 0x2a2f36, true); else cbox(T, 'plain', c0 - 0.2, Lk + 3, gx - 1.5, c0 + 0.2, Lk + 3.3, gx + 1.5, 0x2a2f36, true); }
@@ -2737,7 +2806,7 @@ function tower(x, z, w, d, h, hex, y = null) {
   E.car = addCollider({ kind: 'box', x0: E.x0, y0: L0 - 0.3, z0: E.z0, x1: E.x1, y1: L0 + 0.02, z1: E.z1, mat: 'metal' }); E.y = L0;
   // roof: slab with the last stair hole, parapet, plant room and antenna; corner columns run the full height
   const top = L0 + n * fh, lastLane = lane[(n - 1) % 2];
-  for (const [a0, b0, a1, b1] of subRects([[X0, Z0, X1, Z1]], [xa, lastLane[0], xb, lastLane[1]])) { cbox(T, 'plain', a0, top - 0.06, b0, a1, top, b1, 0x9a9a9a, true); cbox(T, 'ceil', a0, top - 0.3, b0, a1, top - 0.07, b1, 0xe2e0da); col(n - 1, a0, top - 0.3, b0, a1, top, b1); }
+  for (const [a0, b0, a1, b1] of subRects([[X0, Z0, X1, Z1]], [xa, lastLane[0], xb, lastLane[1]])) { cbox(T, 'plain', a0, top - 0.06, b0, a1, top, b1, 0x9a9a9a, true); cbox(T, 'ceil', a0, top - 0.3, b0, a1, top - 0.07, b1, 0xe2e0da); col(n - 1, a0, top - 0.3, b0, a1, top, b1, { struct: true }); }
   for (const [a0, b0, a1, b1] of [[X0, Z0, X1, Z0 + 0.3], [X0, Z1 - 0.3, X1, Z1], [X0, Z0, X0 + 0.3, Z1], [X1 - 0.3, Z0, X1, Z1]]) { cbox(T, 'plain', a0, top, b0, a1, top + 1.1, b1, 0xe0e0e0, true); col(n - 1, a0, top, b0, a1, top + 1.1, b1); }
   cbox(T, 'plain', x + 1, top, z + 1, x + w / 2 - 1, top + 2.4, z + d / 2 - 1, 0x6a7078, true); col(n - 1, x + 1, top, z + 1, x + w / 2 - 1, top + 2.4, z + d / 2 - 1);
   cbox(T, 'plain', x - 3, top, z + 2, x - 2.85, top + 7, z + 2.15, 0xdddddd, true); cbox(T, 'light', x - 3.1, top + 7, z + 1.9, x - 2.75, top + 7.35, z + 2.25, 0xff4d5e);
@@ -2787,10 +2856,25 @@ function subRects(rects, h) { // cut rectangle h out of each [x0, z0, x1, z1]
     if (h[1] > b0) out.push([a0, b0, a1, h[1]]); if (h[3] < b1) out.push([a0, h[3], a1, b1]); const m0 = Math.max(b0, h[1]), m1 = Math.min(b1, h[3]); if (h[0] > a0) out.push([a0, m0, h[0], m1]); if (h[2] < a1) out.push([h[2], m0, a1, m1]); }
   return out;
 }
+// windows: every bay of glass is its own piece. Bullets pass through and shatter it; it blocks movement while whole
+function paneAt(T, k, ax, c0, u0, u1, y0, y1, hex, floors) {
+  const fid = CITY.panes.length; if (fid >= 256 * 256 - 1) { CITY.curPane = -1; if (ax === 'x') cbox(T, 'glass', u0, y0, c0 - 0.04, u1, y1, c0 + 0.04, hex); else cbox(T, 'glass', c0 - 0.04, y0, u0, c0 + 0.04, y1, u1, hex); return; }
+  CITY.curPane = fid; if (ax === 'x') cbox(T, 'glass', u0, y0, c0 - 0.04, u1, y1, c0 + 0.04, hex); else cbox(T, 'glass', c0 - 0.04, y0, u0, c0 + 0.04, y1, u1, hex); CITY.curPane = -1;
+  const p = { id: PIECE_ID++, env: true, pane: true, mat: 'glass', hex: 0xcfe8ff, tower: T, idx: k, fid, hp: 30, maxHp: 30, alive: true, pos: new THREE.Vector3(ax === 'x' ? (u0 + u1) / 2 : c0, (y0 + y1) / 2, ax === 'x' ? c0 : (u0 + u1) / 2) };
+  const c = ax === 'x' ? boxCollider(u0, y0, c0 - 0.2, u1, y1, c0 + 0.2, p, { mat: 'glass' }) : boxCollider(c0 - 0.2, y0, u0, c0 + 0.2, y1, u1, p, { mat: 'glass' }); c.passRay = true; p.collider = c; p.colliders = [c];
+  floors[k].colliders.push(c); WORLD.pieces.set(p.id, p); CITY.panes.push(p); (T.panes = T.panes || []).push(p);
+}
+function paneBroken(p) {
+  const i = p.fid * 4; PANE_TEX.image.data[i] = 255; PANE_TEX.needsUpdate = true; removeCollider(p.collider); WORLD.pieces.delete(p.id);
+  const q = GFXQ.q.particles; FX.burst(p.pos.x, p.pos.y, p.pos.z, Math.round(26 * q) + 4, { col: 0xd8f0ff, speed: 5, vy: 0.5, life: 0.9, size: 0.18, solid: true, grav: 14 });
+  AUDIO.noise('sfx', { dur: 0.35, vol: 0.3, f: 5200, fEnd: 2400, type: 'highpass', pos: p.pos });
+}
+function shatterPanes(list, maxT, src) { for (const [c, t] of list) if (t <= maxT && c.ref && c.ref.pane && c.ref.alive) { c.ref.alive = false; c.ref.hp = 0; paneBroken(c.ref); } }
 // knock a floor out and it and everything above it come down
 function towerFloorDestroyed(p) {
   const T = p.tower; if (T.busy) return; T.busy = true;
   for (const f of T.floors) if (f.idx >= p.idx) { for (const c of f.colliders) removeCollider(c); if (f !== p && f.alive) { f.alive = false; WORLD.pieces.delete(f.id); } }
+  for (const g of T.panes || []) if (g.idx >= p.idx && g.alive) { g.alive = false; WORLD.pieces.delete(g.id); }
   const keep = p.idx; T.alive = keep; CITY.top[T.idx] = T.b + keep * T.fh - 0.31;
   const top = T.b + T.n * T.fh, bot = T.b + keep * T.fh, q = GFXQ.q.particles;
   for (let yy = bot; yy < top; yy += 3) { FX.debris(T.x, yy, T.z, T.hex, Math.round(5 * q) + 1, 0.9); FX.burst(T.x, yy, T.z, Math.round(10 * q), { col: 0xb8b0a4, speed: 6, life: 1.4, size: 2.2, grow: 1.6, drag: 2 }); }
@@ -2798,7 +2882,7 @@ function towerFloorDestroyed(p) {
   if (camera.position.distanceTo(p.pos) < 120) addShake(0.6);
   T.busy = false;
 }
-function resetTowers() { for (const T of CITY.towers) { CITY.top[T.idx] = 1e5; T.alive = T.n; for (const f of T.floors) { f.hp = f.maxHp; if (!f.alive) { f.alive = true; WORLD.pieces.set(f.id, f); } for (const c of f.colliders) { removeCollider(c); addCollider(c); } } } }
+function resetTowers() { PANE_TEX.image.data.fill(0); PANE_TEX.needsUpdate = true; for (const g of CITY.panes) { g.hp = g.maxHp; if (!g.alive) { g.alive = true; WORLD.pieces.set(g.id, g); } } for (const T of CITY.towers) { CITY.top[T.idx] = 1e5; T.alive = T.n; for (const f of T.floors) { f.hp = f.maxHp; if (!f.alive) { f.alive = true; WORLD.pieces.set(f.id, f); } for (const c of f.colliders) { removeCollider(c); addCollider(c); } } } }
 
 // ---------------------------------------------------------------------------------
 // Elevators. Each tower's car is simulated only while it is moving or someone is near;
@@ -4193,8 +4277,8 @@ function fireHitscan(shooter, item, origin, dir, spread, aimedHit) {
     if (spread > 0) { d.x += rand(-spread, spread); d.y += rand(-spread, spread) * 0.8; d.z += rand(-spread, spread); d.normalize(); }
     if (aimedHit === false && i === 0) { /* bot deliberate miss already encoded in dir */ }
     const range = w.range;
-    const wh = raycastWorld(origin, d, range, { skip: c => c.ref && c.ref.owner === shooter && c.ref.building });
-    const ah = rayActors(origin, d, wh ? wh.t : range, shooter);
+    const panes = [], wh = raycastWorld(origin, d, range, { skip: c => c.ref && c.ref.owner === shooter && c.ref.building, panes });
+    const ah = rayActors(origin, d, wh ? wh.t : range, shooter); if (panes.length) shatterPanes(panes, ah ? ah.t : wh ? wh.t : range, shooter);
     const an = ANIMALS.length ? rayAnimals(origin, d, ah ? ah.t : wh ? wh.t : range) : null;
     if (an) { hurtAnimal(an.an, dmg, shooter); FX.tracer(_v3.copy(origin).addScaledVector(d, 0.6), _v2.copy(origin).addScaledVector(d, an.t), 0xffe0a0); continue; }
     const endT = ah ? ah.t : wh ? wh.t : range;
@@ -4207,12 +4291,13 @@ function fireHitscan(shooter, item, origin, dir, spread, aimedHit) {
       FX.burst(end.x, end.y, end.z, 4, { col: 0xff4040, speed: 3, life: 0.3, size: 0.25, solid: true });
     } else if (wh) {
       FX.burst(end.x, end.y, end.z, 5, { col: wh.c ? MAT_COLORS[wh.c.mat] || 0xcccccc : 0x8a7a5a, speed: 3, life: 0.4, size: 0.3, solid: true, grav: 9 });
-      if (wh.c && wh.c.ref) damageRef(wh.c.ref, dmg * (w.structMult || 1) * BULLET_STRUCT * (w.cat === 'shotgun' ? 0.75 : 1), shooter, false, end); // bullets chew through walls, floors and buildings
+      if (wh.c && wh.c.ref) damageRef(wh.c.ref, dmg * (w.structMult || 1) * BULLET_STRUCT * (w.cat === 'shotgun' ? 0.75 : 1) * (wh.c.ref.tower ? TOWER_BULLET : 1), shooter, false, end); // bullets chew through walls, floors and buildings
     }
   }
   exoticAfterShot(shooter, item, xHits, xEnd || origin.clone().addScaledVector(dir, 20)); return anyHit;
 }
 const PROJ = [];
+const TOWER_BULLET = 0.12; // a skyscraper's frame shrugs off gunfire: bullets break its windows, explosives bring storeys down
 const PROJ_LOOK = {
   void: { col: 0x2a0a4a, size: 0.55, trail: 0x8a4aff, glow: 0xb07aff },
   tempest: { col: 0xc8f8ff, size: 0.4, trail: 0x3af0ff, glow: 0x3af0ff },
@@ -4260,8 +4345,8 @@ function updateProjectiles(dt) {
     FX.emit(p.pos.x, p.pos.y, p.pos.z, { col: L.trail, speed: 0.6, life: 0.35, size: (p.size || L.size) * 1.2, solid: !!L.solid, grow: 0.5 });
     if (p.kind === 'ember' || p.kind === 'blast_fire') FX.emit(p.pos.x, p.pos.y, p.pos.z, { col: 0xffd060, speed: 1.5, life: 0.5, size: 0.15, vy: 1 });
     let done = p.life <= 0;
-    const wh = raycastWorld(p.prev, seg, len, { skip: c => c.ref && c.ref.owner === p.owner && c.ref.building && p.age < 0.15 });
-    const ah = rayActors(p.prev, seg, wh ? wh.t : len, p.owner, p.hitSet);
+    const panes = [], wh = raycastWorld(p.prev, seg, len, { skip: c => c.ref && c.ref.owner === p.owner && c.ref.building && p.age < 0.15, panes });
+    const ah = rayActors(p.prev, seg, wh ? wh.t : len, p.owner, p.hitSet); if (panes.length) shatterPanes(panes, ah ? ah.t : wh ? wh.t : len, p.owner);
     p.age = (p.age || 0) + dt;
     if (ah) {
       const hp = _v2.copy(p.prev).addScaledVector(seg, ah.t);
@@ -4273,7 +4358,7 @@ function updateProjectiles(dt) {
       if (p.aoe && !p.pierce) explode(hp, p.aoe, p.dmg * 0.5, p.owner, { struct: p.struct, knock: p.knock, elem: p.elem, slow: p.slow, burn: p.burn, col: L.glow, skip: ah.a, name: p.name });
     } else if (wh) {
       const hp = _v2.copy(p.prev).addScaledVector(seg, Math.max(0, wh.t - 0.05)); p.pos.copy(hp); done = true; if (p.item) exoticImpact(p, hp);
-      if (wh.c && wh.c.ref && !p.aoe) damageRef(wh.c.ref, p.struct ? p.dmg * p.struct : p.dmg, p.owner, false, hp);
+      if (wh.c && wh.c.ref && !p.aoe) damageRef(wh.c.ref, (p.struct ? p.dmg * p.struct : p.dmg) * (wh.c.ref.tower ? TOWER_BULLET : 1), p.owner, false, hp);
       if (p.aoe) explode(hp, p.aoe, p.dmg, p.owner, { struct: p.struct, knock: p.knock, elem: p.elem, slow: p.slow, burn: p.burn, col: L.glow, name: p.name });
       else FX.burst(hp.x, hp.y, hp.z, 10, { col: L.trail, speed: 4, life: 0.5, size: 0.35 });
     }
@@ -4412,7 +4497,7 @@ function updateCollapses(dt) {
   }
 }
 function destroyPiece(p, src, silent) {
-  if (!p.alive) return; p.alive = false; removeCollider(p.collider); if (p.extraCols) p.extraCols.forEach(removeCollider); if (p.tower) towerFloorDestroyed(p);
+  if (!p.alive) return; p.alive = false; removeCollider(p.collider); if (p.extraCols) p.extraCols.forEach(removeCollider); if (p.pane) { paneBroken(p); return; } if (p.tower) towerFloorDestroyed(p);
   const pos = p.mesh ? p.mesh.getWorldPosition(new THREE.Vector3()) : p.pos;
   // the solid part is gone at once (gameplay); the model tips, sinks and crumbles for a moment
   const vis = p.pivot || p.mesh;
@@ -5041,8 +5126,15 @@ function refreshHeldModel(a) {
 // Surfaces & collision
 // ---------------------------------------------------------------------------
 const PR = 0.42; // player radius
+// the ground you stand on matches the terrain as it is drawn up close (its finest mesh is a 3.125 m triangle grid)
+const HV_G = 200 / 64, HV_N = Math.round(2400 / HV_G) + 2, HV_CACHE = new Float32Array(HV_N * HV_N).fill(NaN); let HV_ON = false;
+function hvAt(i, j) { const k = j * HV_N + i; let h = HV_CACHE[k]; if (h !== h) h = HV_CACHE[k] = H(-WORLD.half + i * HV_G, -WORLD.half + j * HV_G); return h; }
+function HV(x, z) {
+  if (!HV_ON) return H(x, z); const gx = (x + WORLD.half) / HV_G, gz = (z + WORLD.half) / HV_G, i = Math.floor(gx), j = Math.floor(gz); if (i < 0 || j < 0 || i >= HV_N - 1 || j >= HV_N - 1) return H(x, z);
+  const u = gx - i, v = gz - j; return u + v <= 1 ? hvAt(i, j) + (hvAt(i + 1, j) - hvAt(i, j)) * u + (hvAt(i, j + 1) - hvAt(i, j)) * v : hvAt(i + 1, j + 1) + (hvAt(i, j + 1) - hvAt(i + 1, j + 1)) * (1 - u) + (hvAt(i + 1, j) - hvAt(i + 1, j + 1)) * (1 - v);
+}
 function groundAt(x, z, maxY, out, ignore) {
-  let best = H(x, z), ref = null; const list = queryColliders(x - PR, z - PR, x + PR, z + PR, _qc);
+  let best = HV(x, z), ref = null; const list = queryColliders(x - PR, z - PR, x + PR, z + PR, _qc);
   for (const c of list) {
     if (ignore && c.ref === ignore) continue;
     if (c.kind === 'ramp') { if (x < c.x0 || x > c.x1 || z < c.z0 || z > c.z1) continue; const y = rampY(c, x, z); if (y <= maxY + 0.5 && y > best) { best = y; ref = c.ref; } continue; }
@@ -5193,7 +5285,7 @@ function meleeStrike(a, w, aim) { // the moment the swing connects
     if (best) { if (w.pvpRate) a.swingT = Math.max(a.swingT, 1 / w.pvpRate); damageActor(best, w.dmg, a, { weapon: w.name, burn: w.exotic && w.exotic.fx === 'ember' ? 4 : undefined, kind: 'melee', knock: w.knock ? new THREE.Vector3(d.x * w.knock, 3, d.z * w.knock) : null }); meleeImpact(a, best.pos.clone().setY(best.pos.y + 1.2), 'actor', w); return; }
     const o2 = new THREE.Vector3(a.pos.x, a.pos.y + 1.3, a.pos.z);
     const wh = raycastWorld(o2, d, range, { coarse: true });
-    if (wh && wh.c && wh.c.ref) { const hp = o2.clone().addScaledVector(d, wh.t); damageRef(wh.c.ref, w.tool ? CONFIG.harvest.structDmg : w.dmg * (w.structMult || 1), a, !!w.tool, hp); meleeImpact(a, hp, wh.c.ref.mat || 'stone', w); }
+    if (wh && wh.c && wh.c.ref) { const hp = o2.clone().addScaledVector(d, wh.t); damageRef(wh.c.ref, (w.tool ? CONFIG.harvest.structDmg : w.dmg * (w.structMult || 1)) * (wh.c.ref.tower && !wh.c.ref.pane ? 0.35 : 1), a, !!w.tool, hp); meleeImpact(a, hp, wh.c.ref.mat || 'stone', w); }
     else if (wh) meleeImpact(a, o2.clone().addScaledVector(d, wh.t), wh.c && wh.c.mat || 'dirt', w);
   }
 }
@@ -6140,7 +6232,7 @@ function vehicleCollider(v) {
   v.collider = boxCollider(v.pos.x - r, v.pos.y, v.pos.z - r, v.pos.x + r, v.pos.y + v.T.size[1], v.pos.z + r, v, { mat: 'metal' }); v.colPos = v.pos.clone();
 }
 function enterVehicle(a, v) { if (v.driver || !v.alive) return; v.driver = a; a.vehicle = v; a.state = 'vehicle'; a.mode = a.mode === 'build' ? 'tool' : a.mode; if (a === PLAYER) toast(`${v.T.name} — ${keyName('forward')}/${keyName('back')} drive · ${keyName('interact')} exit`); AUDIO.loop('engine', 'vehicles', 60, 0.2); }
-function exitVehicle(a) { const v = a.vehicle; if (!v) return; v.driver = null; a.vehicle = null; if (a.state === 'vehicle') a.state = 'ground'; const side = new THREE.Vector3(Math.cos(v.yaw), 0, -Math.sin(v.yaw)).multiplyScalar(v.T.size[0] / 2 + 1); a.pos.copy(v.pos).add(side); a.pos.y = groundAt(a.pos.x, a.pos.z, v.pos.y + 3, null, v); a.vel.set(0, 0, 0); if (a === PLAYER) AUDIO.setLoop('engine', 0); }
+function exitVehicle(a) { if (a.vehicle) { a.vehicle.lastDriver = a; a.vehicle.exitT = MATCH ? MATCH.time : 0; } const v = a.vehicle; if (!v) return; v.driver = null; a.vehicle = null; if (a.state === 'vehicle') a.state = 'ground'; const side = new THREE.Vector3(Math.cos(v.yaw), 0, -Math.sin(v.yaw)).multiplyScalar(v.T.size[0] / 2 + 1); a.pos.copy(v.pos).add(side); a.pos.y = groundAt(a.pos.x, a.pos.z, v.pos.y + 3, null, v); a.vel.set(0, 0, 0); if (a === PLAYER) AUDIO.setLoop('engine', 0); }
 function destroyVehicle(v, src) {
   if (!v.alive) return; v.alive = false; removeCollider(v.collider); scene.remove(v.mesh);
   if (v.driver) { const d = v.driver; exitVehicle(d); }
@@ -6153,17 +6245,29 @@ function driveVehicle(v, input, dt) {
   if (input.brake) v.speed *= Math.exp(-dt * 2);
   v.yaw -= steer * T.turn * dt * clamp(Math.abs(v.speed) / 8, 0, 1) * Math.sign(v.speed || 1);
   const fx = -Math.sin(v.yaw), fz = -Math.cos(v.yaw);
-  const nx = v.pos.x + fx * v.speed * dt, nz = v.pos.z + fz * v.speed * dt;
-  const hN = H(nx, nz), wlN = waterAt(nx, nz), water = hN < wlN - 0.6;
+  let nx = v.pos.x + fx * v.speed * dt, nz = v.pos.z + fz * v.speed * dt;
+  // water: only where there is no deck to drive on (bridges count as land)
+  const deckY = groundAt(nx, nz, v.pos.y + 1.5, null, v), wlN = waterAt(nx, nz), water = H(nx, nz) < wlN - 0.6 && deckY < wlN - 0.3;
   if ((T.boat && !water) || (!T.boat && !T.hover && water)) { v.speed *= -0.2; return; }
-  const offroadSlow = !T.offroad && !T.boat && !T.hover && Math.abs(H(nx + 2, nz) - H(nx - 2, nz)) > 2.5 ? 0.97 : 1; v.speed *= offroadSlow;
-  // collisions with world
-  const r = Math.max(T.size[0], T.size[2]) * 0.4; const list = queryColliders(nx - r, nz - r, nx + r, nz + r, _qc);
-  for (const c of list) { if (c === v.collider || c.kind === 'ramp') continue; if (c.y1 < v.pos.y + 0.8 || c.y0 > v.pos.y + T.size[1]) continue; if (nx + r > c.x0 && nx - r < c.x1 && nz + r > c.z0 && nz - r < c.z1) { const sp = Math.abs(v.speed); if (c.ref && sp > 8) damageRef(c.ref, sp * 12, v.driver, false, null); v.hp -= sp * 2; v.speed *= -0.3; if (sp > 6) { AUDIO.noise('vehicles', { dur: 0.3, vol: 0.5, f: 400, pos: v.pos }); addShake(0.3); } if (v.hp <= 0) destroyVehicle(v, null); return; } }
+  const offroadSlow = !T.offroad && !T.boat && !T.hover && Math.abs(H(nx + 2, nz) - H(nx - 2, nz)) > 2.5 && deckY - H(nx, nz) < 0.3 ? 0.97 : 1; v.speed *= offroadSlow;
+  // collisions with the world: slide along walls instead of bouncing straight back
+  const r = Math.max(T.size[0], T.size[2]) * 0.4;
+  const hitAt = (px, pz) => { const list = queryColliders(px - r, pz - r, px + r, pz + r, _qc); for (const c of list) { if (c === v.collider || c.kind === 'ramp') continue; if (c.y1 < v.pos.y + 0.8 || c.y0 > v.pos.y + T.size[1]) continue; if (c.y1 - v.pos.y < 1.3 && Math.abs(v.speed) > 1 && c.y1 <= deckY + 1.3 && !c.passRay) continue; /* low ledges and kerbs: drive up them */ if (px + r > c.x0 && px - r < c.x1 && pz + r > c.z0 && pz - r < c.z1) return c; } return null; };
+  const c = hitAt(nx, nz);
+  if (c) {
+    const sp = Math.abs(v.speed), ox = hitAt(nx, v.pos.z) ? null : [nx, v.pos.z], oz = hitAt(v.pos.x, nz) ? null : [v.pos.x, nz];
+    const slide = ox && oz ? (Math.abs(nx - v.pos.x) > Math.abs(nz - v.pos.z) ? ox : oz) : ox || oz;
+    // only the speed going INTO the obstacle counts, and only once per crash (scraping along a wall doesn't keep hurting)
+    const impact = slide === ox ? Math.abs(fz * v.speed) : slide === oz ? Math.abs(fx * v.speed) : sp, now = MATCH ? MATCH.time : 0, fresh = now - (v.lastHit || -9) > 0.6; v.lastHit = now;
+    if (fresh && c.ref && impact > 8) damageRef(c.ref, impact * 12, v.driver, false, null);
+    if (fresh && impact > 5) { v.hp -= impact * 2; if (impact > 7) { AUDIO.noise('vehicles', { dur: 0.3, vol: 0.5, f: 400, pos: v.pos }); if (v.driver === PLAYER) addShake(Math.min(0.5, impact / 40)); } }
+    if (v.hp <= 0) { destroyVehicle(v, null); return; }
+    if (slide) { v.speed *= 0.86; nx = slide[0]; nz = slide[1]; } else { v.speed *= -0.25; return; }
+  }
   v.pos.x = nx; v.pos.z = nz;
   v.pos.y = T.boat || (T.hover && water) ? wlN + (T.hover ? 0.5 : 0) : groundAt(nx, nz, v.pos.y + 1.5, null, v) + (T.hover ? 0.6 : 0);
   // run over players
-  if (Math.abs(v.speed) > 10) for (const a of ACTORS) { if (!a.alive || a === v.driver || a.state === 'vehicle' || a.state === 'plane') continue; if (dist2(a.pos.x, a.pos.z, v.pos.x, v.pos.z) < 2.4 * 2.4 && Math.abs(a.pos.y - v.pos.y) < 2) { damageActor(a, Math.abs(v.speed) * 2, v.driver, { weapon: T.name, knock: new THREE.Vector3(fx * v.speed * 0.6, 8, fz * v.speed * 0.6) }); v.speed *= 0.7; } }
+  if (Math.abs(v.speed) > 10) for (const a of ACTORS) { if (!a.alive || a === v.driver || a.state === 'vehicle' || a.state === 'plane' || (a === v.lastDriver && MATCH.time - v.exitT < 2.5)) continue; /* you can't be run over by the car you just jumped out of */ if (dist2(a.pos.x, a.pos.z, v.pos.x, v.pos.z) < 2.4 * 2.4 && Math.abs(a.pos.y - v.pos.y) < 2) { damageActor(a, Math.abs(v.speed) * 2, v.driver, { weapon: T.name, knock: new THREE.Vector3(fx * v.speed * 0.6, 8, fz * v.speed * 0.6) }); v.speed *= 0.7; } }
 }
 function updateVehicles(dt) {
   for (const v of VEHICLES) {
@@ -6499,7 +6603,7 @@ function updateWeather(dt) {
   L.fogCol.lerp(_wc, kl);
   // particles
   const sys = W.sys, alt = cp.y - H(cp.x, cp.z), px = renderer.getPixelRatio() * innerHeight / 900;
-  for (const [key, amt] of [['rain', L.rain], ['snow', L.snow], ['sand', L.sand], ['ash', L.ash]]) { const o = sys[key], u = o.material.uniforms, a = amt * (alt < 120 ? 1 : 0) * Math.min(1, GFXQ.q.particles * 1.4); o.visible = a > 0.01; u.uAmt.value = a; u.uCam.value.copy(cp); u.uPx.value = px; u.uWind.value.set(Math.cos(0.6) * L.wind, Math.sin(0.6) * L.wind); }
+  for (const [key, amt] of [['rain', L.rain], ['snow', L.snow], ['sand', L.sand], ['ash', L.ash]]) { const o = sys[key], u = o.material.uniforms, a = amt * (1 - smooth(90, 150, alt)) * /* fades out as you climb above it, no pop */ Math.min(1, GFXQ.q.particles * 1.4); o.visible = a > 0.01; u.uAmt.value = a; u.uCam.value.copy(cp); u.uPx.value = px; u.uWind.value.set(Math.cos(0.6) * L.wind, Math.sin(0.6) * L.wind); }
   // wind in the trees and grass
   ART.uWind.value = GFXQ.q.sway ? 1 + L.wind * 1.8 : 0;
   // sky, light, clouds and wet ground
@@ -6511,9 +6615,11 @@ function updateWeather(dt) {
   W.wet += ((L.rain > 0.2 ? 1 : 0) - W.wet) * dt / (L.rain > 0.2 ? 25 : 60);
   if (TERRAIN.mat) TERRAIN.mat.color.setScalar(1 - W.wet * 0.22);
   // fog: weather and biome close it in (never below a fair distance); from high up the whole map shows through a soft haze
-  if ((MATCH.stormK || 0) < 0.01 && SKY.t <= 0) {
-    const vd = GFXQ.q.viewDist, far0 = Math.max(160, vd * (1 - L.fog * 0.62)), hi = smooth(50, 220, alt), far = lerp(far0, Math.max(vd, 2400), hi);
-    scene.fog.far = far; scene.fog.near = lerp(far0 * 0.22 * (1 - L.fog * 0.6), 500, hi); scene.fog.color.copy(WORLD.baseFog || scene.fog.color).lerp(L.fogCol, Math.min(1, L.fog * 0.9 + dark * 0.5) * (1 - hi * 0.6));
+  { // one place sets the fog: the weather's fog first, then the storm blended on top (no pop at the storm's edge)
+    const vd = GFXQ.q.viewDist, far0 = Math.max(160, vd * (1 - L.fog * 0.62)), hi = smooth(50, 220, alt), wfar = lerp(far0, Math.max(vd, 2400), hi), sk = MATCH.stormK || 0;
+    const wnear = lerp(far0 * 0.22 * (1 - L.fog * 0.6), 500, hi), far = lerp(wfar, 140, sk);
+    scene.fog.far = far; scene.fog.near = lerp(wnear, 15, sk);
+    if (SKY.t <= 0) { scene.fog.color.copy(WORLD.baseFog || scene.fog.color).lerp(L.fogCol, Math.min(1, L.fog * 0.9 + dark * 0.5) * (1 - hi * 0.6)); if (sk > 0.001) scene.fog.color.lerp(_stormC, sk * 0.75); }
     const cf = Math.max(vd * 2.2, 1400, far * 1.25); if (Math.abs(camera.far - cf) > 50) { camera.far = cf; camera.updateProjectionMatrix(); sky.scale.setScalar(camera.far * 0.85 / 1800); }
   }
   // rain splashes near the player
@@ -6725,8 +6831,7 @@ function updateZone(dt) {
   $('#vignette').style.opacity = PLAYER && PLAYER.inStorm && PLAYER.alive ? 1 : 0;
   // inside the storm the air turns violet and fills with drifting energy; lightning flashes on the wall
   const inS = PLAYER && PLAYER.inStorm && PLAYER.alive ? 1 : 0; MATCH.stormK = lerp(MATCH.stormK || 0, inS, Math.min(1, dt * 1.5));
-  if (MATCH.stormK > 0.01 && WORLD.baseFog && SKY.t <= 0) { scene.fog.color.copy(WORLD.baseFog).lerp(_stormC, MATCH.stormK * 0.75); scene.fog.near = lerp(GFXQ.q.viewDist * 0.3, 15, MATCH.stormK); scene.fog.far = lerp(GFXQ.q.viewDist, 140, MATCH.stormK); }
-  else if (WORLD.baseFog && SKY.t <= 0) { scene.fog.near = GFXQ.q.viewDist * 0.3; scene.fog.far = GFXQ.q.viewDist; }
+  // the storm's fog is blended in by updateWeather (10b-weather), on top of the weather's own
   if (inS && Math.random() < 0.7 * GFXQ.q.particles) { const c = camera.position; FX.emit(c.x + rand(-14, 14), c.y + rand(-3, 6), c.z + rand(-14, 14), { col: pick([0xb06bff, 0x7a3dff, 0xe0b0ff]), speed: 1.5, vy: -1, life: 1.6, size: 0.35 }); }
   const u = STORM_MESH.material.uniforms; u.uFlash.value = Math.max(0, u.uFlash.value - dt * 3); if (Math.random() < dt * 0.25) { u.uFlash.value = 1; if (inS) AUDIO.noise('ambient', { dur: 1.2, vol: 0.35, f: 200, fEnd: 50 }); }
 }
@@ -8191,65 +8296,87 @@ function lobbyMatchmake(on) {
 // Controller settings: layouts, sensitivity, remapping and the controller diagram
 // ---------------------------------------------------------------------------
 let PAD_DIAG_CTX = 'combat';
-// diagram anchor points (on the controller drawing) and label positions
-const PAD_POS = [[452, 150], [480, 122], [424, 122], [452, 94], [168, 52], [472, 52], [168, 26], [472, 26], [282, 110], [358, 110], [214, 172], [394, 196], [246, 188], [246, 224], [228, 206], [264, 206]];
-const PAD_LBL = { 6: [18, 24], 4: [18, 56], 8: [18, 92], 10: [18, 128], 12: [18, 164], 14: [18, 200], 13: [18, 236], 15: [18, 272], 7: [622, 24], 5: [622, 56], 9: [622, 92], 3: [622, 128], 2: [622, 164], 1: [622, 200], 0: [622, 236], 11: [622, 272] };
-function padActionsOn(L, ctx, b) { const names = Object.fromEntries(PAD_ACTIONS[ctx].map(a => [a[0], a[1]])); const out = []; for (const [act, v] of Object.entries(L[ctx])) { const n = PAD_SHORT_ACT[act] || names[act]; if (v === b) out.push(n); else if (Array.isArray(v) && v.includes(b)) out.push(n + ' (' + padGlyph(v) + ')'); } return out; }
+function padActionsOn(L, ctx, b) { const names = Object.fromEntries(PAD_ACTIONS[ctx].map(a => [a[0], a[1]])); const out = []; for (const [act, v] of Object.entries(L[ctx])) { const n = PAD_SHORT_ACT[act] || names[act]; if (v === b) out.push(n); else if (Array.isArray(v) && v[0] === b) out.push(n + ' (+' + padGlyph(v[1]) + ')'); } return out; }
 const PAD_SHORT_ACT = { fire: 'Attack / M1', aim: 'Aim', build: 'Build (tap)', edit: 'Edit (hold)', interact: 'Reload / interact', switchWeapon: 'Switch weapon', ability1: 'Ability 1', ability2: 'Ability 2', ability3: 'Ability 3', super: 'Super (tap)', emote: 'Emotes (hold)', comms: 'Team comms', sprint: 'Sprint / auto-run', crouch: 'Crouch / slide', exitBuild: 'Exit build (tap)', place: 'Place piece', nextPiece: 'Next piece', prevPiece: 'Prev. piece', rotate: 'Rotate', material: 'Material', editSelect: 'Select / confirm', editReset: 'Reset edit', editCancel: 'Leave edit (tap)' };
+// the controller: a dark pad edged in Breakpoint lime and violet, with the Breakpoint crest where a console logo would be
+const PAD_XY = { 6: [372, 84], 4: [372, 106], 7: [628, 84], 5: [628, 106], 8: [458, 168], 9: [542, 168], 10: [398, 196], 11: [562, 262], 12: [446, 236], 13: [446, 290], 14: [419, 263], 15: [473, 263], 3: [612, 160], 2: [584, 188], 1: [640, 188], 0: [612, 216] };
+const PAD_SIDE = { L: [6, 4, 8, 10, 12, 14, 15, 13], R: [7, 5, 9, 3, 2, 1, 0, 11] };
+function padCrestSVG(x, y, s) { return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-46 30 L-52 -20 L-31 -2 L-20 -43 L-7 -10 L0 -50 L7 -10 L20 -43 L31 -2 L52 -20 L46 30 L25 42 L0 20 L-25 42 Z" fill="#9dff2a" filter="url(#pcGlow)"/><path d="M-30 25 L-31 -3 L-14 15 L0 -15 L14 15 L31 -3 L30 25 L18 33 L13 15 L0 5 L-13 15 L-18 33 Z" fill="#101418"/><path d="M-4 18 L0 9 L4 18 L0 29 Z" fill="#8a4dff"/></g>`; }
 function padDiagramSVG(L, ctx) {
-  const st = padStyle(), G = PAD_GLYPH[st];
-  let s = `<svg class="pad-diag" viewBox="0 0 640 300" role="img" aria-label="Controller diagram">
-    <path d="M190 70 Q320 52 450 70 Q520 78 545 160 Q565 240 520 262 Q490 276 455 236 L410 200 Q320 186 230 200 L185 236 Q150 276 120 262 Q75 240 95 160 Q120 78 190 70 Z" fill="var(--pane2,#1b2740)" stroke="#6a7fa8" stroke-width="2"/>
-    <rect x="140" y="18" width="56" height="20" rx="8" fill="#26344f" stroke="#6a7fa8"/><rect x="444" y="18" width="56" height="20" rx="8" fill="#26344f" stroke="#6a7fa8"/>
-    <rect x="140" y="44" width="56" height="16" rx="6" fill="#26344f" stroke="#6a7fa8"/><rect x="444" y="44" width="56" height="16" rx="6" fill="#26344f" stroke="#6a7fa8"/>`;
-  PAD_POS.forEach(([x, y], i) => {
-    const r = i < 4 ? 13 : i === 10 || i === 11 ? 20 : i >= 12 ? 10 : i === 8 || i === 9 ? 9 : 0; if (!r) return;
-    const fill = i < 4 ? PAD_FACE_COL[st][i] : '#2c3b5a'; s += `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="#9fb3d8" stroke-width="1.5"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="${i < 4 || i >= 12 ? 12 : 10}" fill="#fff" font-weight="700">${G[i]}</text>`;
+  const st = padStyle(), G = PAD_GLYPH[st], FC = PAD_FACE_COL[st];
+  let s = `<svg class="pc-diag" viewBox="0 0 1000 400" role="img" aria-label="Controller layout"><defs>
+    <linearGradient id="pcEdge" x1="0" x2="1"><stop offset="0" stop-color="#9dff2a"/><stop offset=".5" stop-color="#2ee6c5"/><stop offset="1" stop-color="#8a4dff"/></linearGradient>
+    <radialGradient id="pcBody" cx=".5" cy=".35" r=".75"><stop offset="0" stop-color="#2a2f3a"/><stop offset="1" stop-color="#0d1016"/></radialGradient>
+    <filter id="pcGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <path d="M340 102 Q344 74 372 72 Q398 72 404 98 Z" fill="#1a1f28" stroke="#3a4458"/><path d="M660 102 Q656 74 628 72 Q602 72 596 98 Z" fill="#1a1f28" stroke="#3a4458"/>
+    <path d="M334 116 Q350 96 420 98 L424 110 Q372 106 340 124 Z" fill="#262d3a" stroke="#4a5468"/><path d="M666 116 Q650 96 580 98 L576 110 Q628 106 660 124 Z" fill="#262d3a" stroke="#4a5468"/>
+    <path d="M360 104 Q500 82 640 104 Q700 112 718 190 Q742 300 716 344 Q690 382 650 350 L600 300 Q500 286 400 300 L350 350 Q310 382 284 344 Q258 300 282 190 Q300 112 360 104 Z" fill="url(#pcBody)" stroke="url(#pcEdge)" stroke-width="5" filter="url(#pcGlow)"/>
+    ${padCrestSVG(500, 128, 0.42)}`;
+  const stick = (x, y) => `<circle cx="${x}" cy="${y}" r="27" fill="#090b10" stroke="#3a4458" stroke-width="2"/><circle cx="${x}" cy="${y}" r="19" fill="#1d222c"/><circle cx="${x}" cy="${y}" r="12" fill="#262c38" stroke="#11141a"/>`;
+  s += stick(398, 196) + stick(562, 262);
+  s += `<path d="M436 236 h20 v17 h17 v20 h-17 v17 h-20 v-17 h-17 v-20 h17 z" fill="#1a1e26" stroke="#4a5468" stroke-width="1.5"/>`;
+  for (const [i, ch] of [[12, '▲'], [13, '▼'], [14, '◀'], [15, '▶']]) s += `<text x="${PAD_XY[i][0]}" y="${PAD_XY[i][1] + 4}" text-anchor="middle" font-size="10" fill="#8a96b0">${ch}</text>`;
+  for (const i of [8, 9]) s += `<rect x="${PAD_XY[i][0] - 9}" y="${PAD_XY[i][1] - 6}" width="18" height="12" rx="5" fill="#1d222c" stroke="#4a5468"/>`;
+  for (let i = 0; i < 4; i++) { const [x, y] = PAD_XY[i]; s += `<circle cx="${x}" cy="${y}" r="15" fill="#0c0f14" stroke="${FC[i]}" stroke-width="2.5" filter="url(#pcGlow)"/><text x="${x}" y="${y + 6}" text-anchor="middle" font-size="16" font-weight="800" fill="${FC[i]}">${G[i]}</text>`; }
+  for (const side of ['L', 'R']) PAD_SIDE[side].forEach((bi, k) => {
+    const acts = padActionsOn(L, ctx, bi), y = 26 + k * 46, left = side === 'L', px = left ? 14 : 746, w = 240, [ax, ay] = PAD_XY[bi], ex = left ? px + w : px;
+    const txt = acts.length ? acts.join(' · ') : 'Unassigned', col = bi < 4 ? FC[bi] : '#cfd8ea', t2 = txt.length > 31 ? txt.slice(0, 30) + '…' : txt;
+    s += `<polyline points="${ex},${y + 17} ${left ? ex + 18 : ex - 18},${y + 17} ${ax},${ay}" fill="none" stroke="${acts.length ? 'rgba(157,255,42,.45)' : 'rgba(140,150,170,.25)'}" stroke-width="1.4"/>`;
+    s += `<g class="pc-pill"><rect x="${px}" y="${y}" width="${w}" height="34" rx="9" fill="rgba(12,18,34,.88)" stroke="${acts.length ? 'rgba(157,255,42,.35)' : 'rgba(120,130,160,.25)'}"/><rect x="${px + 6}" y="${y + 5}" width="${bi >= 12 ? 34 : 30}" height="24" rx="${bi < 4 ? 12 : 6}" fill="${bi < 4 ? '#0c0f14' : '#222a3a'}" stroke="${col}"/><text x="${px + 6 + (bi >= 12 ? 17 : 15)}" y="${y + 22}" text-anchor="middle" font-size="12" font-weight="800" fill="${col}">${G[bi]}</text><text x="${px + (bi >= 12 ? 48 : 44)}" y="${y + 22}" font-size="13" font-weight="600" fill="${acts.length ? '#eef3ff' : '#6a7690'}">${esc(t2)}</text></g>`;
   });
-  for (const b in PAD_LBL) { const [lx, ly] = PAD_LBL[b], [ax, ay] = PAD_POS[b], acts = padActionsOn(L, ctx, +b), left = lx < 320, txt = acts.length ? acts.join(' · ') : '—';
-    s += `<line x1="${ax}" y1="${ay}" x2="${left ? lx + 118 : lx - 118}" y2="${ly}" stroke="#4a5f88" stroke-width="1"/><text x="${lx}" y="${ly + 4}" text-anchor="${left ? 'start' : 'end'}" font-size="11" fill="${acts.length ? '#e8eefc' : '#6a7fa8'}"><tspan font-weight="700" fill="#ffd24a">${G[b]}</tspan> ${esc(txt.length > 40 ? txt.slice(0, 39) + '…' : txt)}</text>`; }
-  return s + `<text x="214" y="290" text-anchor="middle" font-size="10" fill="#8aa0c8">Left stick: move</text><text x="394" y="290" text-anchor="middle" font-size="10" fill="#8aa0c8">Right stick: camera</text></svg>`;
+  return s + `<text x="398" y="392" text-anchor="middle" font-size="11" fill="#8a96b0">Left stick · move</text><text x="562" y="392" text-anchor="middle" font-size="11" fill="#8a96b0">Right stick · camera</text></svg>`;
 }
+let PAD_VIEW = 'overview';
+const PAD_VIEWS = [['overview', '🎮', 'Controller Settings'], ['kbm', '⌨', 'Keyboard & Mouse'], ['presets', '◫', 'Controller Presets'], ['bindings', '⇄', 'Custom Bindings'], ['sensitivity', '◎', 'Sensitivity'], ['advanced', '⚙', 'Advanced']];
+const PRESET_DESC = { builderpro: 'Build pieces on the triggers and bumpers, edit on a B / Circle hold. The default.', combatpro: 'Crouch on B / Circle, build and edit on R3, bumpers cycle pieces.', quickbuilder: 'Pick pieces on the D-pad and X / Square, place with RT / R2.', custom: 'Your own bindings — change any button under Custom Bindings.' };
 function padSettingsHTML() {
   const S = padSettings(), L = padLayout(), st = padStyle(), conf = padConflicts(L), C = PAD_DIAG_CTX;
-  const rng = (k, min, max, step, label, unit = '%') => `<div class="set-row"><label>${label}</label><span class="pv" id="pv_${k}">${S[k]}${unit}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${S[k]}" data-pk="${k}" data-unit="${unit}"></div>`;
-  const chk = (k, label) => `<div class="set-row"><label>${label}</label><input type="checkbox" ${S[k] ? 'checked' : ''} data-pk="${k}"></div>`;
-  const opts = (cur) => [`<option value="-1" ${cur === -1 || cur == null ? 'selected' : ''}>Unbound</option>`].concat(PAD_NAMES[st].map((n, i) => `<option value="${i}" ${cur === i ? 'selected' : ''}>${n}</option>`), [`<option value="4+5" ${Array.isArray(cur) && cur.join() === '4,5' ? 'selected' : ''}>${PAD_NAMES[st][4]} + ${PAD_NAMES[st][5]}</option>`, `<option value="6+7" ${Array.isArray(cur) && cur.join() === '6,7' ? 'selected' : ''}>${PAD_NAMES[st][6]} + ${PAD_NAMES[st][7]}</option>`]).join('');
-  const rows = PAD_ACTIONS[C].map(([act, label]) => { const b = L[C][act], cf = conf.filter(c => c.ctx === C && (c.a === act || c.b === act)), other = cf.map(c => (PAD_ACTIONS[C].find(a => a[0] === (c.a === act ? c.b : c.a)) || [])[1]);
-    return `<div class="set-row prow ${cf.length ? 'conflict' : ''}"><label>${label}${cf.length ? `<small class="cf">Conflicts with ${esc(other.join(', '))}</small>` : ''}</label><button class="btn small pbtn" data-rb="${C}|${act}">${INPUT.padRebind && INPUT.padRebind.act === act && INPUT.padRebind.ctx === C ? 'Press a button…' : padGlyph(b)}</button><select data-rs="${C}|${act}">${opts(b)}</select></div>`; }).join('');
-  const lays = (S.layouts || []).map((l, i) => `<div class="set-row"><label>${esc(l.name)}</label><button class="btn small" data-ll="${i}">Load</button><button class="btn small" data-ld="${i}">Delete</button></div>`).join('') || '<p class="muted sm">No saved layouts yet.</p>';
-  return `<p class="muted">${INPUT.pad ? `Connected: <b>${esc(INPUT.pad.id.split('(')[0].trim())}</b> — ${st === 'ps' ? 'PlayStation' : 'Xbox'} button icons.` : 'No controller detected — connect one and press any button. Xbox, PlayStation and standard PC controllers work.'} Settings save automatically.</p>
-  <div class="pad-presets">${PAD_PRESETS.map(([id, n]) => `<button class="btn small ${S.preset === id ? 'primary' : ''}" data-pp="${id}">${n}</button>`).join('')}
-    <select data-pk="icons"><option value="auto" ${S.icons === 'auto' ? 'selected' : ''}>Icons: automatic</option><option value="xbox" ${S.icons === 'xbox' ? 'selected' : ''}>Icons: Xbox</option><option value="ps" ${S.icons === 'ps' ? 'selected' : ''}>Icons: PlayStation</option></select></div>
-  <div class="subtabs" style="margin-top:8px">${Object.entries(PAD_CTX_NAME).map(([id, n]) => `<button class="btn small ${C === id ? 'primary' : ''}" data-pd="${id}">${n} layout</button>`).join('')}</div>
-  ${padDiagramSVG(L, C)}
-  ${conf.length ? `<p class="cf-warn">⚠ ${conf.length} conflicting binding${conf.length > 1 ? 's' : ''}: ${conf.map(c => `${PAD_CTX_NAME[c.ctx]} — ${c.a} / ${c.b}`).join('; ')}</p>` : '<p class="muted sm">No conflicting bindings.</p>'}
-  <h3>Sensitivity</h3>
-  ${rng('lookX', 0, 100, 1, 'Horizontal look speed')}${rng('lookY', 0, 100, 1, 'Vertical look speed')}${rng('adsX', 0, 100, 1, 'Horizontal ADS speed')}${rng('adsY', 0, 100, 1, 'Vertical ADS speed')}
-  ${rng('buildMult', 1, 3, 0.1, 'Building sensitivity multiplier', '×')}${rng('editMult', 1, 3, 0.1, 'Editing sensitivity multiplier', '×')}
-  ${rng('dzL', 0, 30, 1, 'Left stick deadzone')}${rng('dzR', 0, 30, 1, 'Right stick deadzone')}
-  <div class="set-row"><label>Response curve</label><select data-pk="curve"><option value="exponential" ${S.curve === 'exponential' ? 'selected' : ''}>Exponential</option><option value="smooth" ${S.curve === 'smooth' ? 'selected' : ''}>Smooth</option><option value="linear" ${S.curve === 'linear' ? 'selected' : ''}>Linear</option></select></div>
-  ${rng('aimAssist', 0, 100, 5, 'Aim assist strength')}${chk('invert', 'Invert vertical look')}
-  <h3>Advanced</h3>
-  ${chk('vibration', 'Vibration')}${chk('autoRun', 'Auto-run (double-tap sprint)')}${chk('turbo', 'Turbo building')}${chk('buildImmediate', 'Build immediately')}
-  ${rng('editHold', 0, 0.5, 0.01, 'Edit hold time', ' s')}${rng('slideHold', 0.05, 0.5, 0.01, 'Slide hold time', ' s')}
-  <h3>${PAD_CTX_NAME[C]} bindings <span class="muted sm">— click a button and press the new one on your controller, or pick from the list</span></h3>${rows}
-  <h3>Layouts</h3>${lays}
-  <div class="set-row"><input id="layoutName" type="text" maxlength="24" placeholder="Layout name" value="My layout ${(S.layouts || []).length + 1}"><button class="btn small" id="layoutSave">Save current layout</button></div>
-  <div class="row" style="margin-top:8px"><button class="btn small" id="padRestoreBinds">Restore default bindings</button><button class="btn small" id="padRestoreAll">Restore recommended settings</button></div>`;
+  const rng = (k, min, max, step, label, unit = '%') => `<div class="pc-row"><label>${label}</label><input type="range" min="${min}" max="${max}" step="${step}" value="${S[k]}" data-pk="${k}" data-unit="${unit}" style="--p:${(S[k] - min) / (max - min) * 100}%"><span class="pv" id="pv_${k}">${S[k]}${unit}</span></div>`;
+  const tog = (k, label, on = !!S[k]) => `<div class="pc-row tog"><label>${label}</label><button class="pc-tog ${on ? 'on' : ''}" data-pt="${k}" aria-pressed="${on}"><i></i><span>${on ? 'ON' : 'OFF'}</span></button></div>`;
+  const ctxTabs = `<div class="pc-ctx">${Object.entries(PAD_CTX_NAME).map(([id, n]) => `<button class="${C === id ? 'on' : ''}" data-pd="${id}">${n}</button>`).join('')}</div>`;
+  const status = `<span class="pc-status ${INPUT.pad ? 'ok' : ''}">${INPUT.pad ? `● ${esc(INPUT.pad.id.split('(')[0].trim())} · ${st === 'ps' ? 'PlayStation' : 'Xbox'} icons` : '○ No controller — connect one and press any button'}</span>`;
+  const presetIdx = PAD_PRESETS.findIndex(p => p[0] === S.preset);
+  const presetBox = `<div class="pc-card pc-preset"><h4>🎮 CONTROLLER PRESET</h4><div class="pc-car"><button data-pc="-1" aria-label="Previous preset">‹</button><b>${PAD_PRESETS[presetIdx][1]}</b><button data-pc="1" aria-label="Next preset">›</button></div>
+    ${tog('aimAssist', 'Aim Assist', S.aimAssist > 0)}${tog('vibration', 'Vibration')}${tog('autoRun', 'Auto-Run')}${tog('turbo', 'Turbo Building')}</div>`;
+  let body = '';
+  if (PAD_VIEW === 'overview') body = `<div class="pc-head"><div><h2>CONTROLLER SETTINGS</h2><p>Customize your controller layout and sensitivity</p></div>${status}</div>${ctxTabs}${padDiagramSVG(L, C)}
+    <div class="pc-bottom"><div class="pc-card"><h4>⚙ SENSITIVITY SETTINGS</h4>${rng('lookX', 0, 100, 1, 'Horizontal Look Speed')}${rng('lookY', 0, 100, 1, 'Vertical Look Speed')}${rng('adsX', 0, 100, 1, 'Horizontal ADS Speed')}${rng('adsY', 0, 100, 1, 'Vertical ADS Speed')}</div>${presetBox}</div>`;
+  else if (PAD_VIEW === 'presets') body = `<div class="pc-head"><div><h2>CONTROLLER PRESETS</h2><p>Pick a layout — the diagram shows what it does</p></div>${status}</div><div class="pc-presets">${PAD_PRESETS.map(([id, n]) => `<button class="pc-pcard ${S.preset === id ? 'on' : ''}" data-pp="${id}"><b>${n}</b><small>${PRESET_DESC[id]}</small></button>`).join('')}</div>${ctxTabs}${padDiagramSVG(L, C)}`;
+  else if (PAD_VIEW === 'bindings') {
+    const opts = (cur) => [`<option value="-1" ${cur === -1 || cur == null ? 'selected' : ''}>Unbound</option>`].concat(PAD_NAMES[st].map((n, i) => `<option value="${i}" ${cur === i ? 'selected' : ''}>${n}</option>`), [`<option value="4+5" ${Array.isArray(cur) && cur.join() === '4,5' ? 'selected' : ''}>${PAD_NAMES[st][4]} + ${PAD_NAMES[st][5]}</option>`, `<option value="6+7" ${Array.isArray(cur) && cur.join() === '6,7' ? 'selected' : ''}>${PAD_NAMES[st][6]} + ${PAD_NAMES[st][7]}</option>`]).join('');
+    const rows = PAD_ACTIONS[C].map(([act, label]) => { const bb = L[C][act], cf = conf.filter(c => c.ctx === C && (c.a === act || c.b === act)), other = cf.map(c => (PAD_ACTIONS[C].find(x => x[0] === (c.a === act ? c.b : c.a)) || [])[1]);
+      return `<div class="pc-row prow ${cf.length ? 'conflict' : ''}"><label>${label}${cf.length ? `<small class="cf">Conflicts with ${esc(other.join(', '))}</small>` : ''}</label><button class="pc-bind" data-rb="${C}|${act}">${INPUT.padRebind && INPUT.padRebind.act === act && INPUT.padRebind.ctx === C ? 'Press a button…' : padGlyph(bb)}</button><select data-rs="${C}|${act}">${opts(bb)}</select></div>`; }).join('');
+    const lays = (S.layouts || []).map((l, i) => `<div class="pc-row"><label>${esc(l.name)}</label><button class="btn small" data-ll="${i}">Load</button><button class="btn small" data-ld="${i}">Delete</button></div>`).join('') || '<p class="muted sm">No saved layouts yet.</p>';
+    body = `<div class="pc-head"><div><h2>CUSTOM BINDINGS</h2><p>Click a binding and press the new button, or pick from the list. Changing one switches to Custom.</p></div>${status}</div>${ctxTabs}
+      ${conf.length ? `<p class="cf-warn">⚠ ${conf.length} conflicting binding${conf.length > 1 ? 's' : ''}: ${conf.map(c => `${PAD_CTX_NAME[c.ctx]} — ${c.a} / ${c.b}`).join('; ')}</p>` : '<p class="pc-ok">✓ No conflicting bindings</p>'}
+      <div class="pc-card">${rows}</div><div class="pc-card"><h4>SAVED LAYOUTS</h4>${lays}<div class="pc-row"><input id="layoutName" type="text" maxlength="24" placeholder="Layout name" value="My layout ${(S.layouts || []).length + 1}"><button class="btn small" id="layoutSave">Save current layout</button></div><div class="pc-row"><label>Default bindings</label><button class="btn small" id="padRestoreBinds">Restore default bindings</button></div></div>`;
+  } else if (PAD_VIEW === 'sensitivity') body = `<div class="pc-head"><div><h2>SENSITIVITY</h2><p>Look, aim, building and stick response</p></div>${status}</div><div class="pc-card">
+    ${rng('lookX', 0, 100, 1, 'Horizontal Look Speed')}${rng('lookY', 0, 100, 1, 'Vertical Look Speed')}${rng('adsX', 0, 100, 1, 'Horizontal ADS Speed')}${rng('adsY', 0, 100, 1, 'Vertical ADS Speed')}
+    ${rng('buildMult', 1, 3, 0.1, 'Building Sensitivity Multiplier', '×')}${rng('editMult', 1, 3, 0.1, 'Edit Sensitivity Multiplier', '×')}${rng('dzL', 0, 30, 1, 'Left Stick Deadzone')}${rng('dzR', 0, 30, 1, 'Right Stick Deadzone')}${rng('aimAssist', 0, 100, 5, 'Aim Assist Strength')}
+    <div class="pc-row"><label>Response Curve</label><select data-pk="curve"><option value="exponential" ${S.curve === 'exponential' ? 'selected' : ''}>Exponential</option><option value="smooth" ${S.curve === 'smooth' ? 'selected' : ''}>Smooth</option><option value="linear" ${S.curve === 'linear' ? 'selected' : ''}>Linear</option></select></div></div>`;
+  else if (PAD_VIEW === 'advanced') body = `<div class="pc-head"><div><h2>ADVANCED</h2><p>Building, movement, feedback and icons</p></div>${status}</div><div class="pc-card">
+    ${tog('turbo', 'Turbo Building')}${tog('buildImmediate', 'Build Immediately')}${tog('autoRun', 'Controller Auto-Run')}${tog('vibration', 'Vibration')}${tog('invert', 'Invert Vertical Look')}
+    ${rng('editHold', 0, 0.5, 0.01, 'Edit Hold Time', ' s')}${rng('slideHold', 0.05, 0.5, 0.01, 'Slide Hold Time', ' s')}
+    <div class="pc-row"><label>Button Icons</label><select data-pk="icons"><option value="auto" ${S.icons === 'auto' ? 'selected' : ''}>Automatic</option><option value="xbox" ${S.icons === 'xbox' ? 'selected' : ''}>Xbox</option><option value="ps" ${S.icons === 'ps' ? 'selected' : ''}>PlayStation</option></select></div></div>`;
+  return `<div class="pc"><nav class="pc-side">${PAD_VIEWS.map(([id, ic, n]) => `<button class="${PAD_VIEW === id ? 'on' : ''}" data-pv="${id}"><span>${ic}</span>${n}</button>`).join('')}</nav>
+    <div class="pc-main">${body}<div class="pc-foot"><div class="pc-info"><b>i</b> Use the controller diagram to see your current button layout. Settings save as you change them.</div><button class="pc-reset" id="padRestoreAll">↺ Reset to Default</button><button class="pc-save" id="padSave">✓ Save Settings</button></div></div></div>`;
 }
 function wirePadSettings(host) {
   const S = padSettings(), re = () => renderSettings('pad', host);
+  host.querySelectorAll('[data-pv]').forEach(b => b.onclick = () => { if (b.dataset.pv === 'kbm') { renderSettings('controls', host); return; } PAD_VIEW = b.dataset.pv; re(); });
+  host.querySelectorAll('[data-pc]').forEach(b => b.onclick = () => { const i = PAD_PRESETS.findIndex(p => p[0] === S.preset), n = PAD_PRESETS[(i + +b.dataset.pc + PAD_PRESETS.length) % PAD_PRESETS.length][0]; if (n === 'custom' && !S.custom) S.custom = JSON.parse(JSON.stringify(padLayout())); S.preset = n; SET.save(); re(); });
+  host.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => { const k = b.dataset.pt; if (k === 'aimAssist') S.aimAssist = S.aimAssist > 0 ? 0 : (S.aimAssistLast || 100); else S[k] = !S[k]; if (k === 'aimAssist' && S.aimAssist === 0) S.aimAssistLast = S.aimAssistLast || 100; SET.save(); re(); });
+  const sv2 = host.querySelector('#padSave'); if (sv2) sv2.onclick = () => { SET.save(); toast('Controller settings saved'); AUDIO.ui(); };
   host.querySelectorAll('[data-pp]').forEach(b => b.onclick = () => { if (b.dataset.pp === 'custom' && !S.custom) S.custom = JSON.parse(JSON.stringify(padLayout())); S.preset = b.dataset.pp; SET.save(); re(); });
   host.querySelectorAll('[data-pd]').forEach(b => b.onclick = () => { PAD_DIAG_CTX = b.dataset.pd; re(); });
-  host.querySelectorAll('[data-pk]').forEach(x => x.onchange = x.oninput = () => { const k = x.dataset.pk; let v = x.type === 'checkbox' ? x.checked : x.type === 'range' ? +x.value : x.value; S[k] = v; SET.save(); const pv = host.querySelector('#pv_' + k); if (pv) pv.textContent = v + x.dataset.unit; if (k === 'icons' && x.type !== 'range') re(); });
+  host.querySelectorAll('[data-pk]').forEach(x => x.onchange = x.oninput = () => { const k = x.dataset.pk; let v = x.type === 'checkbox' ? x.checked : x.type === 'range' ? +x.value : x.value; S[k] = v; SET.save(); const pv = host.querySelector('#pv_' + k); if (pv) pv.textContent = v + x.dataset.unit; if (x.type === 'range') x.style.setProperty('--p', (v - x.min) / (x.max - x.min) * 100 + '%'); if (k === 'aimAssist' && v > 0) S.aimAssistLast = v; if (k === 'icons' && x.type !== 'range') re(); });
   host.querySelectorAll('[data-rb]').forEach(b => b.onclick = () => { const [ctx, act] = b.dataset.rb.split('|'); INPUT.padRebind = { ctx, act, chordOk: true }; b.textContent = 'Press a button…'; if (!INPUT.pad) toast('Connect a controller, or pick a button from the list'); });
   host.querySelectorAll('[data-rs]').forEach(x => x.onchange = () => { const [ctx, act] = x.dataset.rs.split('|'); const v = x.value.includes('+') ? x.value.split('+').map(Number) : +x.value; padSetBinding(ctx, act, v); re(); });
   host.querySelectorAll('[data-ll]').forEach(b => b.onclick = () => { const l = S.layouts[+b.dataset.ll]; S.custom = JSON.parse(JSON.stringify(l.map)); S.preset = 'custom'; SET.save(); toast(`Loaded “${esc(l.name)}”`); re(); });
   host.querySelectorAll('[data-ld]').forEach(b => b.onclick = () => { S.layouts.splice(+b.dataset.ld, 1); SET.save(); re(); });
   const sv = host.querySelector('#layoutSave'); if (sv) sv.onclick = () => { const name = (host.querySelector('#layoutName').value || 'Layout').trim().slice(0, 24); S.layouts = S.layouts || []; const ex = S.layouts.find(l => l.name === name); const map = JSON.parse(JSON.stringify(padLayout())); if (ex) ex.map = map; else S.layouts.push({ name, map }); SET.save(); toast(`Saved layout “${esc(name)}”`); re(); };
   const rb = host.querySelector('#padRestoreBinds'); if (rb) rb.onclick = () => { S.custom = null; S.preset = 'builderpro'; SET.save(); toast('Bindings restored to Builder Pro'); re(); };
-  const ra = host.querySelector('#padRestoreAll'); if (ra) ra.onclick = () => { const keep = { layouts: S.layouts, custom: S.custom, preset: S.preset }; Object.assign(S, JSON.parse(JSON.stringify(PAD_DEFAULTS)), keep); SET.save(); toast('Recommended controller settings restored'); re(); };
+  const ra = host.querySelector('#padRestoreAll'); if (ra) ra.onclick = () => { const keep = { layouts: S.layouts, custom: S.custom }; Object.assign(S, JSON.parse(JSON.stringify(PAD_DEFAULTS)), keep); S.preset = 'builderpro'; SET.save(); toast('Controller reset to Builder Pro with the recommended settings'); re(); };
 }
 // ============================================================================
 // 15-main — boot and the main loop.
@@ -8278,7 +8405,7 @@ async function boot() {
   window.__BP_BOOT = true;
   SET.load(); await step(0.05, 'Generating The Frontier…');
   generateWorld(f => { bar.style.width = (5 + f * 80) + '%'; });
-  await step(0.88, 'Drawing the map…'); buildMapImage(); snapshotEnv();
+  await step(0.88, 'Drawing the map…'); buildMapImage(); snapshotEnv(); HV_ON = true;
   await step(0.94, 'Loading your profile…'); SAVE.load();
   await step(1, 'Ready.');
   // warm up shaders so the first match starts smoothly

@@ -35,8 +35,15 @@ function refreshHeldModel(a) {
 // Surfaces & collision
 // ---------------------------------------------------------------------------
 const PR = 0.42; // player radius
+// the ground you stand on matches the terrain as it is drawn up close (its finest mesh is a 3.125 m triangle grid)
+const HV_G = 200 / 64, HV_N = Math.round(2400 / HV_G) + 2, HV_CACHE = new Float32Array(HV_N * HV_N).fill(NaN); let HV_ON = false;
+function hvAt(i, j) { const k = j * HV_N + i; let h = HV_CACHE[k]; if (h !== h) h = HV_CACHE[k] = H(-WORLD.half + i * HV_G, -WORLD.half + j * HV_G); return h; }
+function HV(x, z) {
+  if (!HV_ON) return H(x, z); const gx = (x + WORLD.half) / HV_G, gz = (z + WORLD.half) / HV_G, i = Math.floor(gx), j = Math.floor(gz); if (i < 0 || j < 0 || i >= HV_N - 1 || j >= HV_N - 1) return H(x, z);
+  const u = gx - i, v = gz - j; return u + v <= 1 ? hvAt(i, j) + (hvAt(i + 1, j) - hvAt(i, j)) * u + (hvAt(i, j + 1) - hvAt(i, j)) * v : hvAt(i + 1, j + 1) + (hvAt(i, j + 1) - hvAt(i + 1, j + 1)) * (1 - u) + (hvAt(i + 1, j) - hvAt(i + 1, j + 1)) * (1 - v);
+}
 function groundAt(x, z, maxY, out, ignore) {
-  let best = H(x, z), ref = null; const list = queryColliders(x - PR, z - PR, x + PR, z + PR, _qc);
+  let best = HV(x, z), ref = null; const list = queryColliders(x - PR, z - PR, x + PR, z + PR, _qc);
   for (const c of list) {
     if (ignore && c.ref === ignore) continue;
     if (c.kind === 'ramp') { if (x < c.x0 || x > c.x1 || z < c.z0 || z > c.z1) continue; const y = rampY(c, x, z); if (y <= maxY + 0.5 && y > best) { best = y; ref = c.ref; } continue; }
@@ -187,7 +194,7 @@ function meleeStrike(a, w, aim) { // the moment the swing connects
     if (best) { if (w.pvpRate) a.swingT = Math.max(a.swingT, 1 / w.pvpRate); damageActor(best, w.dmg, a, { weapon: w.name, burn: w.exotic && w.exotic.fx === 'ember' ? 4 : undefined, kind: 'melee', knock: w.knock ? new THREE.Vector3(d.x * w.knock, 3, d.z * w.knock) : null }); meleeImpact(a, best.pos.clone().setY(best.pos.y + 1.2), 'actor', w); return; }
     const o2 = new THREE.Vector3(a.pos.x, a.pos.y + 1.3, a.pos.z);
     const wh = raycastWorld(o2, d, range, { coarse: true });
-    if (wh && wh.c && wh.c.ref) { const hp = o2.clone().addScaledVector(d, wh.t); damageRef(wh.c.ref, w.tool ? CONFIG.harvest.structDmg : w.dmg * (w.structMult || 1), a, !!w.tool, hp); meleeImpact(a, hp, wh.c.ref.mat || 'stone', w); }
+    if (wh && wh.c && wh.c.ref) { const hp = o2.clone().addScaledVector(d, wh.t); damageRef(wh.c.ref, (w.tool ? CONFIG.harvest.structDmg : w.dmg * (w.structMult || 1)) * (wh.c.ref.tower && !wh.c.ref.pane ? 0.35 : 1), a, !!w.tool, hp); meleeImpact(a, hp, wh.c.ref.mat || 'stone', w); }
     else if (wh) meleeImpact(a, o2.clone().addScaledVector(d, wh.t), wh.c && wh.c.mat || 'dirt', w);
   }
 }

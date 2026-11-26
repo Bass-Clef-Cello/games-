@@ -13,7 +13,8 @@
 // the floor and everything above it collapses (a per-tower clip height hides
 // it in the shader; its colliders are removed).
 // ============================================================================
-const CITY = { towers: [], parts: new Map(), top: new Float32Array(160).fill(1e5), mats: null, interiors: [] };
+const CITY = { towers: [], parts: new Map(), top: new Float32Array(160).fill(1e5), mats: null, interiors: [], panes: [], curPane: -1 };
+const PANE_TEX = new THREE.DataTexture(new Uint8Array(256 * 256 * 4), 256, 256, THREE.RGBAFormat); PANE_TEX.needsUpdate = true; const PANE_U = { value: PANE_TEX };
 const CITY_TOP_U = { value: CITY.top };
 function cityTex(kind) {
   const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), R = mulberry32(kind.length * 977);
@@ -24,9 +25,9 @@ function cityTex(kind) {
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 function clipShader(sh) {
-  sh.uniforms.uTop = CITY_TOP_U;
-  sh.vertexShader = 'attribute float tid; varying float vTid; varying float vWY;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTid = tid; vWY = (modelMatrix * vec4(transformed, 1.0)).y;');
-  sh.fragmentShader = 'uniform float uTop[160]; varying float vTid; varying float vWY;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n  if (vWY > uTop[int(vTid + 0.5)]) discard;');
+  sh.uniforms.uTop = CITY_TOP_U; sh.uniforms.uPanes = PANE_U;
+  sh.vertexShader = 'attribute float tid; varying float vTid; varying float vFid; varying float vWY;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTid = mod(tid, 256.0); vFid = floor(tid / 256.0 + 0.001) - 1.0; vWY = (modelMatrix * vec4(transformed, 1.0)).y;');
+  sh.fragmentShader = 'uniform float uTop[160]; uniform sampler2D uPanes; varying float vTid; varying float vFid; varying float vWY;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n  if (vWY > uTop[int(vTid + 0.5)]) discard;\n  if (vFid > -0.5) { vec2 pu = (vec2(mod(vFid, 256.0), floor(vFid / 256.0)) + 0.5) / 256.0; if (texture2D(uPanes, pu).r > 0.5) discard; }');
 }
 function cityMats() {
   if (CITY.mats) return CITY.mats; const M = {}, tile = { brick: 2.4, plank: 2.6, checker: 2.4, carpet: 3 };
@@ -43,7 +44,7 @@ function cpart(mat, ck, cast) { const key = mat + (cast ? '|S' : '|i') + '|' + c
 function cbox(T, mat, x0, y0, z0, x1, y1, z1, hex, cast = false) {
   const p = cpart(mat, T.ck, cast); _cc.set(hex); const r = _cc.r, g = _cc.g, b = _cc.b;
   const F = [[[1, 0, 0], [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], 'zy'], [[-1, 0, 0], [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], 'zy'], [[0, 1, 0], [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]], 'xz'], [[0, -1, 0], [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], 'xz'], [[0, 0, 1], [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], 'xy'], [[0, 0, -1], [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], 'xy']];
-  for (const [n, q, ax] of F) for (const i of [0, 1, 2, 0, 2, 3]) { const v = q[i]; p.P.push(v[0], v[1], v[2]); p.N.push(n[0], n[1], n[2]); p.U.push(ax === 'zy' ? v[2] : v[0], ax === 'xz' ? v[2] : v[1]); p.C.push(r, g, b); p.T.push(T.idx); }
+  for (const [n, q, ax] of F) for (const i of [0, 1, 2, 0, 2, 3]) { const v = q[i]; p.P.push(v[0], v[1], v[2]); p.N.push(n[0], n[1], n[2]); p.U.push(ax === 'zy' ? v[2] : v[0], ax === 'xz' ? v[2] : v[1]); p.C.push(r, g, b); p.T.push(T.idx + (CITY.curPane + 1) * 256); }
 }
 function cgeo(T, mat, geo0, x, y, z, hex, cast = false) {
   const p = cpart(mat, T.ck, cast), q = geo0.index ? geo0.toNonIndexed() : geo0.clone(); q.translate(x, y, z); _cc.set(hex);
@@ -76,8 +77,9 @@ function tower(x, z, w, d, h, hex, y = null) {
   const T = { x, z, w, d, b: L0, fh, n, hex, alive: n, floors: [], idx: CITY.towers.length, ck: Math.floor(x / 80) + ',' + Math.floor(z / 80) };
   CITY.towers.push(T); (WORLD.towers = WORLD.towers || []).push(T);
   const X0 = x - w / 2, X1 = x + w / 2, Z0 = z - d / 2, Z1 = z + d / 2, t = 0.35, dark = new THREE.Color(hex).multiplyScalar(0.45).getHex(), frame = 0x3a4048;
-  const floors = []; for (let k = 0; k < n; k++) { const p = { id: PIECE_ID++, env: true, mat: 'stone', hex, alive: true, maxHp: 700, hp: 700, tower: T, idx: k, colliders: [], pos: new THREE.Vector3(x, L0 + k * fh + fh / 2, z) }; WORLD.pieces.set(p.id, p); floors.push(p); } T.floors = floors;
-  const col = (k, x0, y0, z0, x1, y1, z1, o = {}) => { const c = boxCollider(Math.min(x0, x1), y0, Math.min(z0, z1), Math.max(x0, x1), y1, Math.max(z0, z1), floors[k], { mat: 'stone' }); if (o.pass) c.passRay = true; floors[k].colliders.push(c); if (!floors[k].collider) floors[k].collider = c; return c; };
+  const floors = []; for (let k = 0; k < n; k++) { const p = { id: PIECE_ID++, env: true, mat: 'stone', hex, alive: true, maxHp: 2400, hp: 2400, tower: T, idx: k, colliders: [], pos: new THREE.Vector3(x, L0 + k * fh + fh / 2, z) }; WORLD.pieces.set(p.id, p); floors.push(p); } T.floors = floors;
+  // only slabs and stairs are structure (they hold the floor up); walls, glass frames and furniture are scenery
+  const col = (k, x0, y0, z0, x1, y1, z1, o = {}) => { const c = boxCollider(Math.min(x0, x1), y0, Math.min(z0, z1), Math.max(x0, x1), y1, Math.max(z0, z1), o.struct ? floors[k] : null, { mat: 'stone' }); if (o.pass) c.passRay = true; floors[k].colliders.push(c); if (!floors[k].collider) floors[k].collider = c; return c; };
   // stair core: two lanes along the low-z wall, switching back each floor
   const xa = X0 + 2.0, xb = xa + 7.0, lane = [[Z0 + t + 0.15, Z0 + t + 2.35], [Z0 + t + 2.35, Z0 + t + 4.55]];
   // lift shaft in the corner opposite the stairs (north-west); the car runs from the lobby to the top floor
@@ -91,7 +93,7 @@ function tower(x, z, w, d, h, hex, y = null) {
     const hole = k > 0 ? lane[(k - 1) % 2] : null; let rects = [[X0, Z0, X1, Z1]];
     if (hole) rects = subRects(rects, [xa, hole[0], xb, hole[1]]);
     if (k > 0) rects = subRects(rects, [E.x0 - 0.1, E.z0 - 0.1, E.x1 + 0.1, E.z1 + 0.1]); // the lift shaft runs through every floor
-    for (const [a0, b0, a1, b1] of rects) { if (a1 - a0 < 0.05 || b1 - b0 < 0.05) continue; cbox(T, 'plain', a0, Lk - 0.05, b0, a1, Lk - 0.049, b1, 0xffffff, true); cbox(T, 'ceil', a0, Lk - 0.3, b0, a1, Lk - 0.06, b1, 0xd6d4ce); cbox(T, floorMat, a0, Lk - 0.05, b0, a1, Lk, b1, slabCol); col(k, a0, Lk - 0.3, b0, a1, Lk, b1); }
+    for (const [a0, b0, a1, b1] of rects) { if (a1 - a0 < 0.05 || b1 - b0 < 0.05) continue; cbox(T, 'plain', a0, Lk - 0.05, b0, a1, Lk - 0.049, b1, 0xffffff, true); cbox(T, 'ceil', a0, Lk - 0.3, b0, a1, Lk - 0.06, b1, 0xd6d4ce); cbox(T, floorMat, a0, Lk - 0.05, b0, a1, Lk, b1, slabCol); col(k, a0, Lk - 0.3, b0, a1, Lk, b1, { struct: true }); }
     // curtain wall: spandrel band (solid) and glass (you can see and shoot through it, but not walk through it)
     const sp = lobby ? 0.0 : pent ? 0.35 : 0.95, gl0 = Lk + sp, gl1 = Lt - 0.3;
     const doorAt = (ax, c0) => !lobby ? [] : ax === 'x' && c0 === Z1 ? [x] : ax === 'z' && c0 === X1 ? [z] : []; // lobby doors on the two faces away from the stairs
@@ -100,7 +102,7 @@ function tower(x, z, w, d, h, hex, y = null) {
       for (const [u0, u1] of segs) {
         const box = (y0, y1, th2, m, colr, o) => { if (ax === 'x') { cbox(T, m, u0, y0, c0 - th2 / 2, u1, y1, c0 + th2 / 2, colr, m !== 'glass'); if (o !== false) col(k, u0, y0, c0 - 0.2, u1, y1, c0 + 0.2, o || {}); } else { cbox(T, m, c0 - th2 / 2, y0, u0, c0 + th2 / 2, y1, u1, colr, m !== 'glass'); if (o !== false) col(k, c0 - 0.2, y0, u0, c0 + 0.2, y1, u1, o || {}); } };
         if (sp > 0) box(Lk - 0.3, gl0, t, 'plain', hex);
-        box(gl0, gl1, 0.08, 'glass', pent ? 0xd8f0ff : 0xb8d8f0, { pass: true });
+        { const nb = Math.max(1, Math.round((u1 - u0) / 3.3)); for (let q = 0; q < nb; q++) { const v0 = u0 + (u1 - u0) * q / nb, v1 = u0 + (u1 - u0) * (q + 1) / nb; paneAt(T, k, ax, c0, v0, v1, gl0, gl1, pent ? 0xd8f0ff : 0xb8d8f0, floors); } } // each window bay is its own breakable pane
         box(gl1, Lt, t, 'plain', hex, k === n - 1 ? {} : false);
       }
       for (const gx of doorAt(ax, c0)) { if (ax === 'x') cbox(T, 'plain', gx - 1.5, Lk + 3, c0 - 0.2, gx + 1.5, Lk + 3.3, c0 + 0.2, 0x2a2f36, true); else cbox(T, 'plain', c0 - 0.2, Lk + 3, gx - 1.5, c0 + 0.2, Lk + 3.3, gx + 1.5, 0x2a2f36, true); }
@@ -137,7 +139,7 @@ function tower(x, z, w, d, h, hex, y = null) {
   E.car = addCollider({ kind: 'box', x0: E.x0, y0: L0 - 0.3, z0: E.z0, x1: E.x1, y1: L0 + 0.02, z1: E.z1, mat: 'metal' }); E.y = L0;
   // roof: slab with the last stair hole, parapet, plant room and antenna; corner columns run the full height
   const top = L0 + n * fh, lastLane = lane[(n - 1) % 2];
-  for (const [a0, b0, a1, b1] of subRects([[X0, Z0, X1, Z1]], [xa, lastLane[0], xb, lastLane[1]])) { cbox(T, 'plain', a0, top - 0.06, b0, a1, top, b1, 0x9a9a9a, true); cbox(T, 'ceil', a0, top - 0.3, b0, a1, top - 0.07, b1, 0xe2e0da); col(n - 1, a0, top - 0.3, b0, a1, top, b1); }
+  for (const [a0, b0, a1, b1] of subRects([[X0, Z0, X1, Z1]], [xa, lastLane[0], xb, lastLane[1]])) { cbox(T, 'plain', a0, top - 0.06, b0, a1, top, b1, 0x9a9a9a, true); cbox(T, 'ceil', a0, top - 0.3, b0, a1, top - 0.07, b1, 0xe2e0da); col(n - 1, a0, top - 0.3, b0, a1, top, b1, { struct: true }); }
   for (const [a0, b0, a1, b1] of [[X0, Z0, X1, Z0 + 0.3], [X0, Z1 - 0.3, X1, Z1], [X0, Z0, X0 + 0.3, Z1], [X1 - 0.3, Z0, X1, Z1]]) { cbox(T, 'plain', a0, top, b0, a1, top + 1.1, b1, 0xe0e0e0, true); col(n - 1, a0, top, b0, a1, top + 1.1, b1); }
   cbox(T, 'plain', x + 1, top, z + 1, x + w / 2 - 1, top + 2.4, z + d / 2 - 1, 0x6a7078, true); col(n - 1, x + 1, top, z + 1, x + w / 2 - 1, top + 2.4, z + d / 2 - 1);
   cbox(T, 'plain', x - 3, top, z + 2, x - 2.85, top + 7, z + 2.15, 0xdddddd, true); cbox(T, 'light', x - 3.1, top + 7, z + 1.9, x - 2.75, top + 7.35, z + 2.25, 0xff4d5e);
@@ -187,10 +189,25 @@ function subRects(rects, h) { // cut rectangle h out of each [x0, z0, x1, z1]
     if (h[1] > b0) out.push([a0, b0, a1, h[1]]); if (h[3] < b1) out.push([a0, h[3], a1, b1]); const m0 = Math.max(b0, h[1]), m1 = Math.min(b1, h[3]); if (h[0] > a0) out.push([a0, m0, h[0], m1]); if (h[2] < a1) out.push([h[2], m0, a1, m1]); }
   return out;
 }
+// windows: every bay of glass is its own piece. Bullets pass through and shatter it; it blocks movement while whole
+function paneAt(T, k, ax, c0, u0, u1, y0, y1, hex, floors) {
+  const fid = CITY.panes.length; if (fid >= 256 * 256 - 1) { CITY.curPane = -1; if (ax === 'x') cbox(T, 'glass', u0, y0, c0 - 0.04, u1, y1, c0 + 0.04, hex); else cbox(T, 'glass', c0 - 0.04, y0, u0, c0 + 0.04, y1, u1, hex); return; }
+  CITY.curPane = fid; if (ax === 'x') cbox(T, 'glass', u0, y0, c0 - 0.04, u1, y1, c0 + 0.04, hex); else cbox(T, 'glass', c0 - 0.04, y0, u0, c0 + 0.04, y1, u1, hex); CITY.curPane = -1;
+  const p = { id: PIECE_ID++, env: true, pane: true, mat: 'glass', hex: 0xcfe8ff, tower: T, idx: k, fid, hp: 30, maxHp: 30, alive: true, pos: new THREE.Vector3(ax === 'x' ? (u0 + u1) / 2 : c0, (y0 + y1) / 2, ax === 'x' ? c0 : (u0 + u1) / 2) };
+  const c = ax === 'x' ? boxCollider(u0, y0, c0 - 0.2, u1, y1, c0 + 0.2, p, { mat: 'glass' }) : boxCollider(c0 - 0.2, y0, u0, c0 + 0.2, y1, u1, p, { mat: 'glass' }); c.passRay = true; p.collider = c; p.colliders = [c];
+  floors[k].colliders.push(c); WORLD.pieces.set(p.id, p); CITY.panes.push(p); (T.panes = T.panes || []).push(p);
+}
+function paneBroken(p) {
+  const i = p.fid * 4; PANE_TEX.image.data[i] = 255; PANE_TEX.needsUpdate = true; removeCollider(p.collider); WORLD.pieces.delete(p.id);
+  const q = GFXQ.q.particles; FX.burst(p.pos.x, p.pos.y, p.pos.z, Math.round(26 * q) + 4, { col: 0xd8f0ff, speed: 5, vy: 0.5, life: 0.9, size: 0.18, solid: true, grav: 14 });
+  AUDIO.noise('sfx', { dur: 0.35, vol: 0.3, f: 5200, fEnd: 2400, type: 'highpass', pos: p.pos });
+}
+function shatterPanes(list, maxT, src) { for (const [c, t] of list) if (t <= maxT && c.ref && c.ref.pane && c.ref.alive) { c.ref.alive = false; c.ref.hp = 0; paneBroken(c.ref); } }
 // knock a floor out and it and everything above it come down
 function towerFloorDestroyed(p) {
   const T = p.tower; if (T.busy) return; T.busy = true;
   for (const f of T.floors) if (f.idx >= p.idx) { for (const c of f.colliders) removeCollider(c); if (f !== p && f.alive) { f.alive = false; WORLD.pieces.delete(f.id); } }
+  for (const g of T.panes || []) if (g.idx >= p.idx && g.alive) { g.alive = false; WORLD.pieces.delete(g.id); }
   const keep = p.idx; T.alive = keep; CITY.top[T.idx] = T.b + keep * T.fh - 0.31;
   const top = T.b + T.n * T.fh, bot = T.b + keep * T.fh, q = GFXQ.q.particles;
   for (let yy = bot; yy < top; yy += 3) { FX.debris(T.x, yy, T.z, T.hex, Math.round(5 * q) + 1, 0.9); FX.burst(T.x, yy, T.z, Math.round(10 * q), { col: 0xb8b0a4, speed: 6, life: 1.4, size: 2.2, grow: 1.6, drag: 2 }); }
@@ -198,7 +215,7 @@ function towerFloorDestroyed(p) {
   if (camera.position.distanceTo(p.pos) < 120) addShake(0.6);
   T.busy = false;
 }
-function resetTowers() { for (const T of CITY.towers) { CITY.top[T.idx] = 1e5; T.alive = T.n; for (const f of T.floors) { f.hp = f.maxHp; if (!f.alive) { f.alive = true; WORLD.pieces.set(f.id, f); } for (const c of f.colliders) { removeCollider(c); addCollider(c); } } } }
+function resetTowers() { PANE_TEX.image.data.fill(0); PANE_TEX.needsUpdate = true; for (const g of CITY.panes) { g.hp = g.maxHp; if (!g.alive) { g.alive = true; WORLD.pieces.set(g.id, g); } } for (const T of CITY.towers) { CITY.top[T.idx] = 1e5; T.alive = T.n; for (const f of T.floors) { f.hp = f.maxHp; if (!f.alive) { f.alive = true; WORLD.pieces.set(f.id, f); } for (const c of f.colliders) { removeCollider(c); addCollider(c); } } } }
 
 // ---------------------------------------------------------------------------------
 // Elevators. Each tower's car is simulated only while it is moving or someone is near;

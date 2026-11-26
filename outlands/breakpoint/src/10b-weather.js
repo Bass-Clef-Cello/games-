@@ -77,7 +77,7 @@ function updateWeather(dt) {
   L.fogCol.lerp(_wc, kl);
   // particles
   const sys = W.sys, alt = cp.y - H(cp.x, cp.z), px = renderer.getPixelRatio() * innerHeight / 900;
-  for (const [key, amt] of [['rain', L.rain], ['snow', L.snow], ['sand', L.sand], ['ash', L.ash]]) { const o = sys[key], u = o.material.uniforms, a = amt * (alt < 120 ? 1 : 0) * Math.min(1, GFXQ.q.particles * 1.4); o.visible = a > 0.01; u.uAmt.value = a; u.uCam.value.copy(cp); u.uPx.value = px; u.uWind.value.set(Math.cos(0.6) * L.wind, Math.sin(0.6) * L.wind); }
+  for (const [key, amt] of [['rain', L.rain], ['snow', L.snow], ['sand', L.sand], ['ash', L.ash]]) { const o = sys[key], u = o.material.uniforms, a = amt * (1 - smooth(90, 150, alt)) * /* fades out as you climb above it, no pop */ Math.min(1, GFXQ.q.particles * 1.4); o.visible = a > 0.01; u.uAmt.value = a; u.uCam.value.copy(cp); u.uPx.value = px; u.uWind.value.set(Math.cos(0.6) * L.wind, Math.sin(0.6) * L.wind); }
   // wind in the trees and grass
   ART.uWind.value = GFXQ.q.sway ? 1 + L.wind * 1.8 : 0;
   // sky, light, clouds and wet ground
@@ -89,9 +89,11 @@ function updateWeather(dt) {
   W.wet += ((L.rain > 0.2 ? 1 : 0) - W.wet) * dt / (L.rain > 0.2 ? 25 : 60);
   if (TERRAIN.mat) TERRAIN.mat.color.setScalar(1 - W.wet * 0.22);
   // fog: weather and biome close it in (never below a fair distance); from high up the whole map shows through a soft haze
-  if ((MATCH.stormK || 0) < 0.01 && SKY.t <= 0) {
-    const vd = GFXQ.q.viewDist, far0 = Math.max(160, vd * (1 - L.fog * 0.62)), hi = smooth(50, 220, alt), far = lerp(far0, Math.max(vd, 2400), hi);
-    scene.fog.far = far; scene.fog.near = lerp(far0 * 0.22 * (1 - L.fog * 0.6), 500, hi); scene.fog.color.copy(WORLD.baseFog || scene.fog.color).lerp(L.fogCol, Math.min(1, L.fog * 0.9 + dark * 0.5) * (1 - hi * 0.6));
+  { // one place sets the fog: the weather's fog first, then the storm blended on top (no pop at the storm's edge)
+    const vd = GFXQ.q.viewDist, far0 = Math.max(160, vd * (1 - L.fog * 0.62)), hi = smooth(50, 220, alt), wfar = lerp(far0, Math.max(vd, 2400), hi), sk = MATCH.stormK || 0;
+    const wnear = lerp(far0 * 0.22 * (1 - L.fog * 0.6), 500, hi), far = lerp(wfar, 140, sk);
+    scene.fog.far = far; scene.fog.near = lerp(wnear, 15, sk);
+    if (SKY.t <= 0) { scene.fog.color.copy(WORLD.baseFog || scene.fog.color).lerp(L.fogCol, Math.min(1, L.fog * 0.9 + dark * 0.5) * (1 - hi * 0.6)); if (sk > 0.001) scene.fog.color.lerp(_stormC, sk * 0.75); }
     const cf = Math.max(vd * 2.2, 1400, far * 1.25); if (Math.abs(camera.far - cf) > 50) { camera.far = cf; camera.updateProjectionMatrix(); sky.scale.setScalar(camera.far * 0.85 / 1800); }
   }
   // rain splashes near the player

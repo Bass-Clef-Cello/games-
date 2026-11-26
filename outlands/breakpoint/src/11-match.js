@@ -152,8 +152,7 @@ function updateZone(dt) {
   $('#vignette').style.opacity = PLAYER && PLAYER.inStorm && PLAYER.alive ? 1 : 0;
   // inside the storm the air turns violet and fills with drifting energy; lightning flashes on the wall
   const inS = PLAYER && PLAYER.inStorm && PLAYER.alive ? 1 : 0; MATCH.stormK = lerp(MATCH.stormK || 0, inS, Math.min(1, dt * 1.5));
-  if (MATCH.stormK > 0.01 && WORLD.baseFog && SKY.t <= 0) { scene.fog.color.copy(WORLD.baseFog).lerp(_stormC, MATCH.stormK * 0.75); scene.fog.near = lerp(GFXQ.q.viewDist * 0.3, 15, MATCH.stormK); scene.fog.far = lerp(GFXQ.q.viewDist, 140, MATCH.stormK); }
-  else if (WORLD.baseFog && SKY.t <= 0) { scene.fog.near = GFXQ.q.viewDist * 0.3; scene.fog.far = GFXQ.q.viewDist; }
+  // the storm's fog is blended in by updateWeather (10b-weather), on top of the weather's own
   if (inS && Math.random() < 0.7 * GFXQ.q.particles) { const c = camera.position; FX.emit(c.x + rand(-14, 14), c.y + rand(-3, 6), c.z + rand(-14, 14), { col: pick([0xb06bff, 0x7a3dff, 0xe0b0ff]), speed: 1.5, vy: -1, life: 1.6, size: 0.35 }); }
   const u = STORM_MESH.material.uniforms; u.uFlash.value = Math.max(0, u.uFlash.value - dt * 3); if (Math.random() < dt * 0.25) { u.uFlash.value = 1; if (inS) AUDIO.noise('ambient', { dur: 1.2, vol: 0.35, f: 200, fEnd: 50 }); }
 }
