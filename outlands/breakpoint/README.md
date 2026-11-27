@@ -130,6 +130,7 @@ Xbox, PlayStation and other standard PC controllers work through the browser's G
   - The rear belly ramp opens a few seconds in. Jumping walks you aft and you drop out through it, and the camera eases into the skydive.
   - Freefall has wind streaks, and you fall through the clouds with the whole map visible below.
   - **Dive:** look down and hold forward to tuck into a head-first dive. You fall up to about twice as fast (85 m/s instead of 40) and trade some forward speed for it.
+  - **Fast glider:** gliding carries you across the ground 3× faster than before (57 m/s, 78 m/s with the Air artifact) while sinking at the same gentle rate, so a single glide covers about three times the distance.
   - **Glider redeploy:** press Space (A / Cross) at any height to open the glider, and again to close it and dive. Switch as often as you like until you're 70 m above the ground; below that the glider opens by itself and stays open.
   - Four propellers, engine drone, wind and a short intro theme.
 - **The storm:** six shrinking phases. A supply drop arrives with each of phases 2–5.

@@ -106,7 +106,7 @@ function skydive(a, wish, dt, deploy) {
     a.vel.y = lerp(a.vel.y, -40 - 45 * a.dive, dt * 2); const s = 22 * (1 - 0.45 * a.dive); a.vel.x = lerp(a.vel.x, wish.x * s, dt * 2); a.vel.z = lerp(a.vel.z, wish.z * s, dt * 2);
   }
   else if (deploy && h >= 70) { a.state = 'fall'; a.glideT = 0; if (a === PLAYER) AUDIO.noise('sfx', { dur: 0.3, vol: 0.22, f: 900, fEnd: 400 }); } // close the glider and dive again (until it's forced open near the ground)
-  else { a.dive = 0; a.vel.y = lerp(a.vel.y, -9, dt * 4); const s = a.element && a.element.id === 'air' ? 26 : 19; /* Air: the best glider */ a.vel.x = lerp(a.vel.x, wish.x * s, dt * 3); a.vel.z = lerp(a.vel.z, wish.z * s, dt * 3); }
+  else { a.dive = 0; a.vel.y = lerp(a.vel.y, -9, dt * 4); const s = (a.element && a.element.id === 'air' ? 26 : 19) * 3; /* glide 3x faster across the ground (the sink rate is unchanged); Air is still the best glider */ a.vel.x = lerp(a.vel.x, wish.x * s, dt * 3); a.vel.z = lerp(a.vel.z, wish.z * s, dt * 3); }
   a.pos.addScaledVector(a.vel, dt); skydiveFx(a, dt);
   const r = Math.hypot(a.pos.x, a.pos.z), RB = WORLD.half - 60; if (r > RB) { a.pos.x *= RB / r; a.pos.z *= RB / r; }
   const g2 = groundAt(a.pos.x, a.pos.z, a.pos.y + 1);
