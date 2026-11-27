@@ -140,7 +140,7 @@ function updateZone(dt) {
   if (z.state === 'wait' && z.timer <= 0) { z.state = 'shrink'; z.from = Object.assign({}, z.cur); z.timer = CONFIG.storm[z.phase].shrink; z.dur = z.timer; announce('THE STORM IS CLOSING', '', 2); AUDIO.alert(); }
   else if (z.state === 'shrink') {
     const f = 1 - Math.max(0, z.timer) / z.dur; z.cur = { x: lerp(z.from.x, z.next.x, f), z: lerp(z.from.z, z.next.z, f), r: lerp(z.from.r, z.next.r, f) };
-    if (z.timer <= 0) { z.cur = Object.assign({}, z.next); for (const a of aliveParticipants()) a.stats.phases++; z.phase++; beginWait(); }
+    if (z.timer <= 0) { z.cur = Object.assign({}, z.next); for (const a of aliveParticipants()) a.stats.phases++; z.phase++; voltarOnCircle(z); beginWait(); }
   }
   const dps = CONFIG.storm[Math.min(z.phase, CONFIG.storm.length - 1)]?.dps || 14;
   for (const a of ACTORS) {
@@ -318,7 +318,7 @@ function finishMatch(victory, place) {
 function leaveMatch() { endMatchCleanup(); MATCH = null; showMenu(); }
 function endMatchCleanup() {
   tutorialCleanup(); if (PLAYER && PLAYER.editing) editEnd(PLAYER, false); elevPanel(null); commsPanel(false); lobbyMatchmake(false);
-  for (const a of [...ACTORS]) removeActor(a); PLAYER = null; CAM.specTarget = null;
+  clearVoltar(); for (const a of [...ACTORS]) removeActor(a); PLAYER = null; CAM.specTarget = null;
   for (const p of [...PROJ]) { scene.remove(p.mesh); } PROJ.length = 0; WAVES.length = 0; VORTICES.length = 0;
   for (const s of SUPERS) scene.remove(s.warn, s.fill); SUPERS.length = 0; for (const p of SUPER_PROPS) scene.remove(p.mesh); SUPER_PROPS.length = 0;
   for (const p of PINGS) scene.remove(p.m); PINGS.length = 0; ARTS.length = 0;
@@ -331,7 +331,7 @@ function updateMatch(dt) {
   if (!MATCH || MATCH.paused) return;
   MATCH.time += dt;
   if (MATCH.plane) updatePlane(dt);
-  updateElevators(dt);
+  updateElevators(dt); updateVoltar(dt);
   if (!MATCH.awakened && MATCH.liveAt != null && MATCH.time - MATCH.liveAt >= (MATCH.mode.chaos ? 10 : CONFIG.elementAwakenDelay)) { MATCH.awakened = true; awakenArtifacts(); }
   updatePlayer(dt);
   for (const a of ACTORS) {

@@ -109,7 +109,8 @@ Xbox, PlayStation and other standard PC controllers work through the browser's G
     - **Supply drops:** 20% Exotic, otherwise Epic / Legendary / Mythic.
     - **Merchants:** Rare to Mythic.
     - **Seasonal bosses:** always an Exotic.
-- **Exotic weapons (14):** Solar Vengeance, Riftbreaker AR, Aegis Carbine, Voltage-9, Ghostfire SMG, Earthshatter, Frostbite-12, Horizon Zero, Phantom Sight, Reaper's Touch, Starfall Magnum, Singularity Cannon, Tempest Launcher and Cinderfang.
+    - **Voltar:** always the Exotic GEARSTORM-9.
+- **Exotic weapons (15):** GEARSTORM-9 (Voltar only), Solar Vengeance, Riftbreaker AR, Aegis Carbine, Voltage-9, Ghostfire SMG, Earthshatter, Frostbite-12, Horizon Zero, Phantom Sight, Reaper's Touch, Starfall Magnum, Singularity Cannon, Tempest Launcher and Cinderfang.
   - Each one has its own working mechanic with limits: charge counters that reset, per-target cooldowns, caps on stacking, and diminishing slows. Bots use the same mechanics.
   - Each has its own look (teal-chrome shell, glowing core, spinning rings and fins in its colour), tracer, firing sound and description.
   - They drop at every rarity like any other weapon, and their ability works at every rarity. Their listed stats are their Exotic-rarity stats; lower rarities scale down.
@@ -122,7 +123,9 @@ Xbox, PlayStation and other standard PC controllers work through the browser's G
   - **Stat bars:** damage, fire rate, accuracy, range, stability and reload speed, on fixed scales shared by every weapon.
   - **One source of numbers:** every value comes from the same `weaponStats()` and `weaponDamage()` functions combat uses. A test fires each weapon at a dummy and checks the damage shown equals the damage dealt.
 - **Pickup card:** looking at a weapon on the ground shows its rarity, damage, fire rate, DPS, magazine, reload and special effect, with differences against the weapon you carry in the same category.
-- **Armory (main menu):** all 55 weapons. Undiscovered weapons appear as a silhouette with how to find them. Discovered ones show the model, your discovery record and the full inspect panel.
+- **Armory (main menu):** every weapon. Undiscovered weapons appear as a silhouette with how to find them. Discovered ones show the model, your discovery record and the full inspect panel.
+  - **Rarities discovered:** each card has seven pips, one per rarity (Common to Exotic), lit for every rarity of that weapon you have picked up. The header counts weapons and rarities found. The inspect view has a rarity switcher: click any rarity you've found to see its model and stats; the others are locked. Older saves start with the best rarity they recorded.
+  - **Elemental Mythicals:** a section at the bottom lists all seven elemental artifacts (Inferno Core, Ancient Heartstone, Tempest Crown, Tidal Heart, Spectral Core, Aurora Core, Storm Coil). Claiming one in a real match records it, with the date and how many times; claimed cards list the element's primary attack, abilities and Supremacy. Playground picks don't count.
 - **Melee:** every swing has a wind-up, a strike and a follow-through, and the hit lands on the strike. Quick swings chain into a forehand, backhand and overhead combo, and the harvesting tool and hammer alternate overhead and side swings. A glowing arc follows the weapon's head in each weapon's colour. Hits throw sparks (metal), chips (stone), splinters (wood) or a red burst (players), with a shock ring, a thud and a little camera shake.
 - **Healing and shields:** small and full med kits, **Minis** (+25 shield, always found in packs of 3) and **Shield Pots** (+50 shield), and a field stim. Duos and squads have downed states and revives.
 - **Building:** wood, brick and metal walls, floors, ramps and roofs on a 4.6 m grid, so a wall is about twice a player's height.
@@ -159,6 +162,19 @@ Xbox, PlayStation and other standard PC controllers work through the browser's G
   - Winterfront Festival: Frostbound Sentinel boss, Aurora Core, snow and gifts.
   - Independence: 1776: flags and fireworks.
   - Both bosses have 100 health and 1,000 shield.
+- **VOLTAR, the Mechanical Enforcer (world boss, `src/09b-voltar.js`):**
+  - **When and where:** in every battle royale match, the moment the first storm circle finishes closing, a giant lightning blast strikes the open street nearest the middle of Meridian City and Voltar rises out of it. The strike knocks nearby players back but does no damage. It is the only lightning in his kit. In the Playground, **Training panel → Bosses → Spawn Voltar** drops him in front of you with the same entrance.
+  - **Stats:** 500 health and 500 shield, 1.5× a player's height (hitboxes and collision grow with him), about 65% accuracy and 0.7 s reactions. He never builds.
+  - **Look:** matte-black armor with dark purple panels and several greens, mechanical joints with turning gears, pistons on the arms and legs, reinforced shoulders, a power pack with exposed gears, and a robotic helmet with a glowing green visor.
+  - **Mechanical aura (always on):** turning gears, orbiting armor plates and small gears, two mechanical rings, a band of green and purple holographic glyphs and a glyph ring on the floor, hydraulic steam from his exhaust stacks and knee vents, and small green and purple particles.
+  - **GEARSTORM-9 (Exotic AR):** 23 body / 34.5 head (the game rounds damage to whole numbers, so a headshot shows 35), 4 shots a second, 30-round magazine, 2.5 s reload. **Precision Calibration:** each consecutive hit cuts spread and recoil by 15% (up to −60%), and two misses in a row reset it.
+  - **Gear Burst** (6 s cooldown): a short wind-up, then a spinning gear projectile with a small impact burst (30 direct, splash in 3.5 m).
+  - **Servo Shield** (12 s): armor plates spin up around him and halve incoming damage for 4 s. He raises it when he is taking heavy damage.
+  - **Overdrive** (18 s): a hydraulic dash with steam from his knees, ending in a ground slam (25 damage in 4.5 m).
+  - **AI:** the normal bot rules (line of sight, view cone, reactions, per-shot accuracy, real magazines and reloads with finite ammo). He switches between the GEARSTORM-9 and an Epic shotgun by range. He takes cover out of his target's sight while reloading or when exposed without his shield, swings round to new angles while still firing, and stays within 150 m of where he landed.
+  - **Phases:** Phase 1 "Mechanical Guardian". At 500 or less health + shield he enters Phase 2 "Overclocked": the aura turns faster and brighter and ability cooldowns are 40% shorter. Damage and accuracy don't change. A boss bar at the top of the screen shows his shield, health, phase and Servo Shield.
+  - **Rewards:** the Exotic GEARSTORM-9, one high-rarity weapon (supply-drop odds), two Shield Pots, and 350 Credits to whoever eliminates him. Credits are only paid in real matches, not the Playground.
+  - The game is offline (you plus bots), so there is no server authority to sync him across players.
   - **Settings → Gameplay → Seasonal event** lets you preview any event.
 - **Vehicles:**
   - Land: sedan, sports car, off-road truck, armored transport, motorcycle, dirt bike, ATV, and an amphibious hovercraft.

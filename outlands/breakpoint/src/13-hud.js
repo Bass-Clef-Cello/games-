@@ -133,6 +133,7 @@ function renderTrainPanel() {
   p.innerHTML = `<h3>Training</h3><p class="muted" style="margin:4px 0">Click a button (press Esc to free the mouse first). Nothing here counts toward progression.</p>
   <div class="muted" style="margin-top:6px">Elemental power</div>${Object.values(ELEMENTS).map(e => `<button class="btn small" data-el="${e.id}">${e.icon} ${e.name}</button>`).join(' ')}
   <button class="btn small" data-act="charge">Fill Super charge</button><button class="btn small" data-act="cd">Reset cooldowns</button>
+  <div class="muted" style="margin-top:6px">Bosses</div><button class="btn small" data-act="voltar">⚙ Spawn Voltar (Mechanical Enforcer)</button>
   <div class="muted" style="margin-top:6px">Dummies: health ${MATCH.dummyHp} · shield ${MATCH.dummyShield}</div>
   <div class="row"><button class="btn small" data-hp="-25">HP −</button><button class="btn small" data-hp="25">HP +</button><button class="btn small" data-sh="-25">Shield −</button><button class="btn small" data-sh="25">Shield +</button></div>
   <button class="btn small" data-act="heal">Restore my health &amp; shield</button><button class="btn small" data-act="leave">Leave training</button>`;
@@ -140,6 +141,7 @@ function renderTrainPanel() {
   p.querySelectorAll('[data-hp]').forEach(b => b.onclick = () => { MATCH.dummyHp = clamp(MATCH.dummyHp + +b.dataset.hp, 25, 100); applyDummies(); });
   p.querySelectorAll('[data-sh]').forEach(b => b.onclick = () => { MATCH.dummyShield = clamp(MATCH.dummyShield + +b.dataset.sh, 0, 100); applyDummies(); });
   p.querySelector('[data-act=charge]').onclick = () => { PLAYER.superCharge = CONFIG.superElims; PLAYER.superCd = 0; };
+  p.querySelector('[data-act=voltar]').onclick = () => voltarTrainingSpawn();
   p.querySelector('[data-act=cd]').onclick = () => { PLAYER.abCd = [0, 0, 0]; PLAYER.superCd = 0; };
   p.querySelector('[data-act=heal]').onclick = () => { PLAYER.hp = 100; PLAYER.shield = 100; };
   p.querySelector('[data-act=leave]').onclick = () => leaveMatch();

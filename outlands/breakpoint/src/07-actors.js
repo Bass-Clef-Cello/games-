@@ -108,7 +108,7 @@ function moveActor(a, wish, flags, dt) {
   if (a.vel.y < a.fallVy) a.fallVy = a.vel.y;
   const ox = a.pos.x, oz = a.pos.z;
   a.pos.x += a.vel.x * dt; a.pos.z += a.vel.z * dt; a.pos.y += a.vel.y * dt;
-  const height = a.state === 'downed' ? 0.8 : a.crouch || a.slide ? 1.25 : 1.9;
+  const height = (a.state === 'downed' ? 0.8 : a.crouch || a.slide ? 1.25 : 1.9) * (a.sizeK || 1);
   const blockedTop = collideActor(a, height);
   // mantle onto ledges (climbing)
   if (blockedTop != null && wl > 0.5 && (flags.jump || !a.onGround) && blockedTop - a.pos.y < 2.3 && a.state === 'ground' && !swimming) {

@@ -347,7 +347,7 @@ function clearLoot() { for (const f of FLYING) scene.remove(f.m); FLYING.length 
 // discoveries: the Armory remembers every weapon you've picked up; an Exotic gets its own moment
 function onPlayerGotItem(d) {
   if (!d || d.kind !== 'weapon') return; const w = WEAPONS[d.wid]; if (!w) return;
-  const A = SAVE.data.armory || (SAVE.data.armory = {}), rec = A[d.wid] || (A[d.wid] = { first: Date.now(), picks: 0, best: d.rarity }); rec.picks++; if (RARITY[d.rarity].order > RARITY[rec.best].order) rec.best = d.rarity; SAVE.save();
+  const A = SAVE.data.armory || (SAVE.data.armory = {}), rec = A[d.wid] || (A[d.wid] = { first: Date.now(), picks: 0, best: d.rarity }); rec.picks++; if (RARITY[d.rarity].order > RARITY[rec.best].order) rec.best = d.rarity; (rec.rarities || (rec.rarities = { [rec.best]: 1 }))[d.rarity] = 1; SAVE.save();
   if (d.rarity !== 'exotic' || d.found) return; d.found = true;
   announce('EXOTIC WEAPON DISCOVERED!', `<span style="color:${RARITY.exotic.color}">${RARITY.exotic.sym} Exotic ${esc(w.name)}</span>${w.exotic ? ' · ' + esc(w.exotic.ability) : ''} — open your inventory (${keyName('inventory')}) to inspect it`, 4.5);
   [523, 659, 784, 1047, 1319].forEach((f, i) => AUDIO.tone('ui', { f, dur: 0.4, vol: 0.18, type: 'triangle', delay: i * 0.09 })); AUDIO.tone('ui', { f: 131, fEnd: 262, dur: 1.2, vol: 0.2, type: 'sawtooth' });

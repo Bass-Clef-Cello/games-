@@ -172,6 +172,7 @@ const PROJ_LOOK = {
   void: { col: 0x2a0a4a, size: 0.55, trail: 0x8a4aff, glow: 0xb07aff },
   tempest: { col: 0xc8f8ff, size: 0.4, trail: 0x3af0ff, glow: 0x3af0ff },
   rocket: { col: 0xffd0a0, size: 0.22, trail: 0x999999, glow: 0xff8a3a, solid: true },
+  gear: { col: 0x3aff8a, size: 0.5, trail: 0x3aff8a, glow: 0x3aff8a, gear: true },
   pulse: { col: 0x8af0ff, size: 0.45, trail: 0x4ad0ff, glow: 0x4ad0ff },
   bolt: { col: 0xd0d0d0, size: 0.12, trail: 0xffffff, glow: 0xffffff },
   grenade: { col: 0x6a6a3a, size: 0.25, trail: 0x777777, glow: 0xffaa33, solid: true },
@@ -198,8 +199,9 @@ function projMesh(kind, size) {
   else if (L.crystal) g = geo('pCrystal', () => { const q = new THREE.OctahedronGeometry(1, 0); q.scale(0.6, 0.6, 1.6); return q; });
   else if (L.streak) g = geo('pStreak', () => { const q = new THREE.CylinderGeometry(0.25, 0.25, 6, 6); q.rotateX(Math.PI / 2); return q; });
   else if (L.crescent) g = geo('pCres', () => { const q = new THREE.TorusGeometry(1, 0.18, 6, 16, Math.PI); q.rotateX(Math.PI / 2); return q; });
+  else if (L.gear) g = geo('pGear', () => { const q = gearGeo(1, 10, 0.32, 'p').clone(); q.rotateZ(Math.PI / 2); return q; });
   else g = geo('pSph', () => new THREE.SphereGeometry(1, 12, 10));
-  const m = new THREE.Mesh(g, L.rock ? getMat(L.col, { flat: true, emissive: L.glow, ei: 0.25 }) : new THREE.MeshBasicMaterial({ color: L.col }));
+  const m = new THREE.Mesh(g, L.gear ? getMat(0x2a8a50, { metal: 0.7, rough: 0.3, emissive: 0x3aff8a, ei: 0.5 }) : L.rock ? getMat(L.col, { flat: true, emissive: L.glow, ei: 0.25 }) : new THREE.MeshBasicMaterial({ color: L.col }));
   m.scale.setScalar(size || L.size); scene.add(m); return m;
 }
 function spawnProjectile(o) { // {owner, pos, vel, grav, dmg, aoe, struct, kind, knock, slow, burn, elem, life, pierce, root, onHit}
@@ -273,7 +275,7 @@ function damageActor(t, amount, src, info = {}) {
   if (!t.alive || amount <= 0 || t.invuln > 0) return 0;
   if (src && src !== t && src.team === t.team && t.team != null) return 0;
   if (MATCH && MATCH.phase !== 'live' && !MATCH.training) return 0;
-  amount = elementalDefense(t, amount, src, info); amount = wardAbsorb(t, amount); if (amount <= 0) return 0;
+  amount = elementalDefense(t, amount, src, info); amount = wardAbsorb(t, amount); if (t.voltar) { amount = voltarDefense(t, amount); t.dmgLog.push({ t: MATCH.time, n: amount }); } if (amount <= 0) return 0;
   amount = Math.round(amount);
   let dealt = 0;
   if (t.state === 'downed') { t.downHp -= amount; dealt = amount; if (t.downHp <= 0) eliminate(t, src, info); }

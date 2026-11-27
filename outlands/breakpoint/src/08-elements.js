@@ -47,6 +47,7 @@ function pickupArtifact(a, p) {
   if (a.element) dropArtifact(a);
   const A = p.art; A.holder = a; A.pickup = null; A.state = 'held'; removePickup(p);
   a.element = { id: A.el }; a.mode = 'element'; a.stats.artifacts++; a.abCd = [0, 0, 0];
+  if (a === PLAYER && MATCH && !MATCH.training) { const AF = SAVE.data.artifacts || (SAVE.data.artifacts = {}), r = AF[A.el] || (AF[A.el] = { first: Date.now(), picks: 0 }); r.picks++; SAVE.save(); }
   const e = ELEMENTS[A.el]; AUDIO.element(A.el, 'ability', a.pos);
   FX.burst(a.pos.x, a.pos.y + 1, a.pos.z, 50, { col: e.color, speed: 6, life: 1, size: 0.5 });
   feed(`${nameTag(a)} claimed ${e.icon} <b>${esc(e.artifact)}</b>`, a === PLAYER);

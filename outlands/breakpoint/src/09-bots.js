@@ -28,7 +28,7 @@ function botFindTarget(a) {
   const B = a.bot, L = B.L, fx = -Math.sin(a.yaw), fz = -Math.cos(a.yaw); let best = null, bd = 1e9;
   for (const t of ACTORS) {
     if (!t.alive || t === a || t.team === a.team || t.state === 'plane' || t.dummy) continue;
-    if (a.isBoss && dist2(t.pos.x, t.pos.z, a.home.x, a.home.z) > 70 * 70) continue;
+    if (a.isBoss && dist2(t.pos.x, t.pos.z, a.home.x, a.home.z) > (a.guardR || 70) ** 2) continue;
     const dx = t.pos.x - a.pos.x, dz = t.pos.z - a.pos.z, d = Math.hypot(dx, dz); if (d > Math.min(botDetect(L), engageRange(a)) || d > bd) continue;
     const dot = (dx * fx + dz * fz) / (d || 1);
     const heard = d < 40 && t.fireCd > 0; // gunfire is audible nearby
@@ -155,7 +155,7 @@ function botUpdate(a, dt) {
     if (B.reactT <= 0 && facing && visibleTo(a, T, botDetect(L) * 1.3)) botShoot(a, T, aimP, w, d);
     if (a.element && B.abilityCd <= 0 && d < 45) { const i = [0, 1, 2].find(k => a.abCd[k] <= 0); if (i !== undefined) { useAbility(a, i, aimP); B.abilityCd = rand(2, 5) / (0.4 + L.acc); } }
     if (a.element && canSuper(a) && d < 40) useSuper(a, aimP);
-    if (a.isBoss && a.pos.distanceTo(a.home) > 55) goTo(a.home, true);
+    if (a.isBoss && a.pos.distanceTo(a.home) > (a.guardR ? a.guardR * 0.8 : 55)) goTo(a.home, true);
   } else if (B.state === 'heal') {
     const it = heldItem(a); if (it && it.kind === 'heal') { if (a.healT <= 0) useHeld(a, { down: true, pressed: true }, a.pos, false); } else B.state = 'roam';
     if (a.healT <= 0 && !(it && it.kind === 'heal' && canHeal(a, it))) B.thinkT = 0;
