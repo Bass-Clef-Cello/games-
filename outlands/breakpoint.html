@@ -2579,34 +2579,87 @@ const BRIDGES = [ // axis-aligned so their decks are solid, walkable boxes; each
   { a: [540, 40], b: [720, 40] }, { a: [-540, -60], b: [-720, -60] }, { a: [60, -540], b: [60, -720] }, { a: [40, 540], b: [40, 720] },
   { a: [742, -380], b: [742, -220] }, { a: [230, 736], b: [400, 736] }, { a: [-736, 230], b: [-736, 400] }, { a: [-380, -742], b: [-220, -742] },
 ];
-function bridge(B) {
-  { const alongX = B.a[1] === B.b[1], c = alongX ? B.a[1] : B.a[0], m = alongX ? (B.a[0] + B.b[0]) / 2 : (B.a[1] + B.b[1]) / 2, at = v => alongX ? H(v, c) : H(c, v);
-    const v0 = alongX ? Math.min(B.a[0], B.b[0]) : Math.min(B.a[1], B.b[1]), v1 = alongX ? Math.max(B.a[0], B.b[0]) : Math.max(B.a[1], B.b[1]); let lo = null, hi = null;
-    for (let v = v0; v <= v1; v += 1) if (at(v) < 0.8) { if (lo === null) lo = v; hi = v; } if (lo === null) return;
-    while (at(lo) < 1.2 && lo > v0 - 120) lo -= 1; while (at(hi) < 1.2 && hi < v1 + 120) hi += 1; lo -= 3; hi += 3;
-    B.a = alongX ? [lo, c] : [c, lo]; B.b = alongX ? [hi, c] : [c, hi]; }
-  const [ax, az] = B.a, [bx, bz] = B.b, alongX = az === bz, len = alongX ? Math.abs(bx - ax) : Math.abs(bz - az), sgn = alongX ? Math.sign(bx - ax) : Math.sign(bz - az), seg = 4, n = Math.ceil(len / seg);
-  const hA = Math.max(H(ax, az), 1) + 0.4, hB = Math.max(H(bx, bz), 1) + 0.4, top = Math.max(hA, hB, 4.5);
-  { const e = 14, x0 = Math.min(ax, bx) - (alongX ? e : 5), x1 = Math.max(ax, bx) + (alongX ? e : 5), z0 = Math.min(az, bz) - (alongX ? 5 : e), z1 = Math.max(az, bz) + (alongX ? 5 : e); claimFootprint(x0, z0, x1, z1); } // keeps trees, rocks and houses off the deck and its approaches
-  for (let i = 0; i < n; i++) {
-    const t = (i + 0.5) / n, x = alongX ? ax + sgn * (i + 0.5) * seg : ax, z = alongX ? az : az + sgn * (i + 0.5) * seg;
-    const y = t < 0.2 ? lerp(hA, top, smooth(0, 0.2, t)) : t > 0.8 ? lerp(top, hB, smooth(0.8, 1, t)) : top;
-    const tA = i / n, tB = (i + 1) / n, yA = tA < 0.2 ? lerp(hA, top, smooth(0, 0.2, tA)) : tA > 0.8 ? lerp(top, hB, smooth(0.8, 1, tA)) : top, yB = tB < 0.2 ? lerp(hA, top, smooth(0, 0.2, tB)) : tB > 0.8 ? lerp(top, hB, smooth(0.8, 1, tB)) : top;
-    if (Math.abs(yB - yA) < 0.05) envPiece(x, y - 0.6, z, /* envPiece takes the centre */ alongX ? seg + 0.05 : 8, 0.6, alongX ? 8 : seg + 0.05, 'wood', 0x8a6a4a, { hp: 1e6, surf: 'wood' });
-    else { // approaches are smooth ramps (walkable and drivable), not steps
-      const lo = Math.min(yA, yB), hi = Math.max(yA, yB), up = yB > yA, x0 = x - (alongX ? seg / 2 : 4), x1 = x + (alongX ? seg / 2 : 4), z0 = z - (alongX ? 4 : seg / 2), z1 = z + (alongX ? 4 : seg / 2);
-      const dir = alongX ? ((sgn > 0) === up ? 0 : 1) : ((sgn > 0) === up ? 2 : 3);
-      for (let k = 0; k < 4; k++) { const f = (k + 0.5) / 4, yy = lerp(yA, yB, f), s0 = (alongX ? x0 : z0) + (sgn > 0 ? k : 3 - k) * seg / 4; // fine collision steps under the smooth deck (about 0.3 m each)
-        if (alongX) boxCollider(s0, yy - 0.6, z0, s0 + seg / 4 + 0.02, yy, z1, null, { mat: 'wood' }); else boxCollider(x0, yy - 0.6, s0, x1, yy, s0 + seg / 4 + 0.02, null, { mat: 'wood' }); }
-      const g = new THREE.BoxGeometry(alongX ? Math.hypot(seg, hi - lo) + 0.05 : 8, 0.6, alongX ? 8 : Math.hypot(seg, hi - lo) + 0.05), ang = Math.atan2(hi - lo, seg);
-      if (alongX) g.rotateZ(dir === 0 ? ang : -ang); else g.rotateX(dir === 2 ? -ang : ang);
-      sgeo(g, x, (lo + hi) / 2 - 0.3, z, 0x8a6a4a, { rough: 0.9 });
+// Steel bridges: a 32 m four-lane deck on steel box girders and piers, guardrails that keep cars on,
+// lamp posts, and either a through-truss (shorter spans) or a suspension span with twin towers (long ones).
+// The ring bridges find their own shores; every island that isn't joined to a landmass gets one too.
+const BRIDGE_W = 32;
+function bridgeShores(B) { // slide each end along the axis to the shore, then a little onto land
+  const alongX = B.a[1] === B.b[1], c = alongX ? B.a[1] : B.a[0], at = v => alongX ? H(v, c) - waterAt(v, c) : H(c, v) - waterAt(c, v);
+  const v0 = alongX ? Math.min(B.a[0], B.b[0]) : Math.min(B.a[1], B.b[1]), v1 = alongX ? Math.max(B.a[0], B.b[0]) : Math.max(B.a[1], B.b[1]); let lo = null, hi = null;
+  for (let v = v0; v <= v1; v += 1) if (at(v) < 0.8) { if (lo === null) lo = v; hi = v; } if (lo === null) return false;
+  while (at(lo) < 1.2 && lo > v0 - 160) lo -= 1; while (at(hi) < 1.2 && hi < v1 + 160) hi += 1; lo -= 10; hi += 10;
+  B.a = alongX ? [lo, c] : [c, lo]; B.b = alongX ? [hi, c] : [c, hi]; return true;
+}
+function findIslandBridges() { // flood-fill the land on an 8 m grid; join every island to the nearest landmass by the shortest straight crossing
+  const S = 8, N = Math.ceil(WORLD.size / S), comp = new Int32Array(N * N).fill(-1), land = new Uint8Array(N * N), cx = i => -WORLD.half + (i + 0.5) * S;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (H(cx(i), cx(j)) > waterAt(cx(i), cx(j)) + 0.3) land[j * N + i] = 1;
+  const info = []; let C = 0;
+  for (let k = 0; k < N * N; k++) { if (!land[k] || comp[k] >= 0) continue; const q = [k]; comp[k] = C; let n = 0, si = 0, sj = 0;
+    while (q.length) { const c = q.pop(), i = c % N, j = (c / N) | 0; n++; si += i; sj += j; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a2 = i + di, b2 = j + dj; if (a2 < 0 || b2 < 0 || a2 >= N || b2 >= N) continue; const kk = b2 * N + a2; if (land[kk] && comp[kk] < 0) { comp[kk] = C; q.push(kk); } } }
+    info.push({ c: C, area: n * S * S, i: Math.round(si / n), j: Math.round(sj / n) }); C++; }
+  const big = new Set(info.filter(o => o.area > 100000).map(o => o.c)), out = [];
+  for (const o of info) {
+    if (big.has(o.c) || o.area < 900) continue; let best = null;
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { // march out of the island, across the water, onto a landmass
+      let i = o.i, j = o.j, state = 0, last = null, gap = 0;
+      for (let step = 0; step < 90; step++) { i += di; j += dj; if (i < 0 || j < 0 || i >= N || j >= N) break; const k = j * N + i;
+        if (state === 0) { if (!land[k]) { state = 1; last = [i - di, j - dj]; gap = 1; } else if (comp[k] !== o.c) break; }
+        else if (land[k]) { if (big.has(comp[k])) { if (!best || gap < best.gap) best = { gap, a: last, b: [i, j], di, dj }; } break; } else gap++; }
     }
-    for (const s of [-1, 1]) sbox(x + (alongX ? 0 : s * 3.9), y, z + (alongX ? s * 3.9 : 0), alongX ? seg : 0.25, 1.1, alongX ? 0.25 : seg, 0x6a4a2a, { collide: false });
-    if (i % 3 === 0 && H(x, z) < y - 2) sbox(x, Math.min(H(x, z), WORLD.water) - 2, z, 1.2, y - Math.min(H(x, z), WORLD.water) + 1.4, 1.2, 0x5a4a3a, { collide: false });
+    if (best) { const ext = 1; /* the island end starts at its shore, clear of whatever stands in the middle */ out.push({ a: [cx(best.a[0] - best.di * ext), cx(best.a[1] - best.dj * ext)], b: [cx(best.b[0] + best.di * ext), cx(best.b[1] + best.dj * ext)], island: true }); }
+  }
+  return out;
+}
+function bridge(B) {
+  if (!B.island && !bridgeShores(B)) return;
+  const [ax, az] = B.a, [bx, bz] = B.b, alongX = az === bz || Math.abs(az - bz) < 0.01, L = alongX ? Math.abs(bx - ax) : Math.abs(bz - az), ux = alongX ? Math.sign(bx - ax) : 0, uz = alongX ? 0 : Math.sign(bz - az);
+  if (L < 10) return; B.L = L;
+  const R = Math.atan2(-uz, ux), nx = Math.sin(R), nz = Math.cos(R), W = BRIDGE_W, hw = W / 2, wl = WORLD.water;
+  const P = (t, s) => [ax + ux * t + nx * s, az + uz * t + nz * s];
+  const hA = Math.max(H(ax, az), wl + 0.6) + 0.25, hB = Math.max(H(bx, bz), wl + 0.6) + 0.25, ramp = Math.min(L * 0.38, 120);
+  const top = Math.max(hA, hB, Math.min(wl + 16, hA + 0.12 * ramp, hB + 0.12 * ramp)), rA = Math.max(8, (top - hA) / 0.12), rB = Math.max(8, (top - hB) / 0.12);
+  const ease = x => x * x * (3 - 2 * x), Y = t => t < rA ? lerp(hA, top, ease(clamp(t / rA, 0, 1))) : t > L - rB ? lerp(hB, top, ease(clamp((L - t) / rB, 0, 1))) : top;
+  B.Y = Y; B.top = top;
+  { const xs = [P(0, -hw - 6), P(0, hw + 6), P(L, -hw - 6), P(L, hw + 6)]; claimFootprint(Math.min(...xs.map(p => p[0])), Math.min(...xs.map(p => p[1])), Math.max(...xs.map(p => p[0])), Math.max(...xs.map(p => p[1]))); }
+  const steel = 0x8fa3b8, dark = 0x6e7f90, asphalt = 0x4a4e55, white = 0xe8eaec, yellow = 0xf2c23a;
+  const member = (t, s, y, lenU, h, w, tilt, hex, o = {}) => { const g = new THREE.BoxGeometry(lenU, h, w); if (tilt) g.rotateZ(tilt); g.rotateY(R); const [x, z] = P(t, s); sgeo(g, x, y, z, hex, Object.assign({ metal: 0.35, rough: 0.5 }, o)); };
+  const colBox = (t0, t1, s0, s1, y0, y1) => { const p0 = P(t0, s0), p1 = P(t1, s1); boxCollider(Math.min(p0[0], p1[0]), y0, Math.min(p0[1], p1[1]), Math.max(p0[0], p1[0]), y1, Math.max(p0[1], p1[1]), null, { mat: 'metal', indestructible: true }); };
+  // deck: collision every 2 m (tiny steps, so feet and wheels roll up the slope), visuals every 4 m as tilted slabs
+  for (let t = 0; t < L; t += 2) { const t1 = Math.min(L, t + 2), y = Y((t + t1) / 2); colBox(t, t1 + 0.02, -hw, hw, y - 1.2, y); colBox(t, t1 + 0.02, -hw - 0.6, -hw + 0.1, y, y + 1.6); colBox(t, t1 + 0.02, hw - 0.1, hw + 0.6, y, y + 1.6); }
+  for (let t = 0; t < L; t += 4) {
+    const t1 = Math.min(L, t + 4), y0 = Y(t), y1 = Y(t1), tm = (t + t1) / 2, ym = (y0 + y1) / 2, len = Math.hypot(t1 - t, y1 - y0) + 0.04, tilt = Math.atan2(y1 - y0, t1 - t);
+    member(tm, 0, ym - 0.15, len, 0.3, W, tilt, asphalt, { metal: 0, rough: 0.95 });
+    member(tm, 0, ym - 1.25, len, 1.9, W * 0.86, tilt, dark);                                   // steel box girder
+    for (const s of [-hw + 0.9, hw - 0.9]) member(tm, s, ym + 0.02, len, 0.04, 0.25, tilt, white, { metal: 0, rough: 0.8 }); // edge lines
+    for (const s of [-0.25, 0.25]) member(tm, s, ym + 0.02, len, 0.04, 0.18, tilt, yellow, { metal: 0, rough: 0.8 });   // double centre line
+    if ((t / 4) % 2 === 0) for (const s of [-hw / 2, hw / 2]) member(tm, s, ym + 0.02, len * 0.55, 0.04, 0.18, tilt, white, { metal: 0, rough: 0.8 }); // dashed lane lines
+    for (const s of [-hw - 0.25, hw + 0.25]) { member(tm, s, ym + 1.05, len, 0.28, 0.18, tilt, steel); member(tm, s, ym + 0.55, len, 0.28, 0.18, tilt, steel); } // guardrails
+    for (const s of [-hw - 0.25, hw + 0.25]) member(t, s, y0 + 0.65, 0.2, 1.3, 0.2, 0, dark);
+  }
+  // lamp posts
+  for (let t = 12; t < L - 6; t += 24) for (const s of [-hw - 0.9, hw + 0.9]) { const y = Y(t); member(t, s, y + 4.5, 0.3, 9, 0.3, 0, dark); member(t, s - Math.sign(s) * 1.2, y + 9, 0.3, 0.2, 2.6, 0, dark); member(t, s - Math.sign(s) * 2.2, y + 8.85, 0.9, 0.18, 0.6, 0, 0xfff2c8, { emissive: 0xfff0c0, ei: 1.2 }); }
+  // piers wherever there is water below
+  for (let t = 18; t < L - 10; t += 36) { const y = Y(t); for (const s of [-hw * 0.55, hw * 0.55]) { const [x, z] = P(t, s), g = H(x, z); if (g > y - 4) continue; const bot = Math.min(g, wl) - 3, h = y - 2.2 - bot; member(t, s, bot + h / 2, 3.2, h, 3.2, 0, 0x8a8f96, { metal: 0.1, rough: 0.9 }); colBox(t - 1.6, t + 1.6, s - 1.6, s + 1.6, bot, y - 2.2); }
+    if (H(...P(t, 0)) < y - 6) member(t, 0, y - 2.6, 3, 1.2, W * 0.85, 0, dark); }
+  // superstructure
+  const span0 = Math.min(rA, L * 0.3), span1 = Math.max(L - rB, L * 0.7);
+  if (L > 170) { // suspension span: two towers, main cables, hangers
+    const T0 = L * 0.24, T1 = L * 0.76, th = 46;
+    for (const tt of [T0, T1]) { const y = Y(tt); for (const s of [-hw - 2.2, hw + 2.2]) { member(tt, s, y + th / 2 - 6, 3.2, th + 12, 3.2, 0, steel); colBox(tt - 1.6, tt + 1.6, s - 1.6, s + 1.6, y - 6, y + th); }
+      for (const hh of [th * 0.55, th - 2]) member(tt, 0, y + hh, 2.6, 2.4, W + 7.6, 0, steel);
+      member(tt, 0, y + th + 0.6, 1.2, 1.2, 1.2, 0, 0xff3a3a, { emissive: 0xff3a3a, ei: 2 }); }
+    const yT = Y(T0) + th - 1, sag = Y(L / 2) + 4, cable = (t) => { if (t <= T0) return lerp(Y(0) + 1.5, yT, t / T0); if (t >= T1) return lerp(yT, Y(L) + 1.5, (t - T1) / (L - T1)); const u = (t - T0) / (T1 - T0) * 2 - 1; return sag + (yT - sag) * u * u; };
+    for (const s of [-hw - 2.2, hw + 2.2]) for (let t = 0; t < L; t += 6) { const t1 = Math.min(L, t + 6), c0 = cable(t), c1 = cable(t1); member((t + t1) / 2, s, (c0 + c1) / 2, Math.hypot(6, c1 - c0) + 0.1, 0.7, 0.7, Math.atan2(c1 - c0, t1 - t), 0x56606c);
+      if (t > 4 && t < L - 4 && Math.abs(t - T0) > 3 && Math.abs(t - T1) > 3) { const yd = Y(t), hh = c0 - yd - 1; if (hh > 1.5) member(t, s, yd + 1 + hh / 2, 0.18, hh, 0.18, 0, 0x56606c); } }
+  } else if (L > 50) { // through-truss over the water: posts, top chords, X-bracing and portal beams
+    const th = 10, step = 8;
+    for (let t = span0; t < span1 - 0.1; t += step) { const t1 = Math.min(span1, t + step), y0 = Y(t), y1 = Y(t1);
+      for (const s of [-hw - 1.2, hw + 1.2]) { member(t, s, y0 + th / 2, 0.6, th, 0.6, 0, steel); member((t + t1) / 2, s, (y0 + y1) / 2 + th, Math.hypot(t1 - t, y1 - y0), 0.7, 0.7, Math.atan2(y1 - y0, t1 - t), steel);
+        const dl = Math.hypot(t1 - t, th), a1 = Math.atan2(th, t1 - t); member((t + t1) / 2, s, (y0 + y1) / 2 + th / 2, dl, 0.35, 0.35, a1, steel); member((t + t1) / 2, s, (y0 + y1) / 2 + th / 2, dl, 0.35, 0.35, -a1, steel); colBox(t - 0.3, t + 0.3, s - 0.3, s + 0.3, y0, y0 + th); }
+      member(t, 0, y0 + th, 0.5, 0.5, W + 2.4, 0, steel); }
+    for (const s of [-hw - 1.2, hw + 1.2]) member(span1, s, Y(span1) + th / 2, 0.6, th, 0.6, 0, steel);
   }
 }
-
 // --- the new locations' generators ------------------------------------------------
 Object.assign(GEN, {
   resort(p) { // beach huts on stilts, sun shades, a pier
@@ -2663,7 +2716,8 @@ function scatterOuterLands() {
     prop(kind, x, z, kind === 'jungle' ? rand(0.9, 1.4) : rand(0.8, 1.4));
   }
   for (let i = 0; i < 40; i++) { const a = rand(0, 6.28), r = rand(720, 960), x = Math.cos(a) * r, z = Math.sin(a) * r; if (outerMask(x, z) < 0.85 || POIS.some(p => Math.hypot(x - p.x, z - p.z) < p.r + 20) || waterAt(x, z) > H(x, z) - 1) continue; const b = biomeAt(x, z); house(x, z, rand(7, 9), rand(6, 8), 3.4, { mat: b === 'desert' || b === 'volcanic' ? 'stone' : 'wood', hex: b === 'desert' ? 0xd8b07a : pick([0xd8c8a8, 0xb88a5a, 0xc8b8a0]), pitch: b === 'desert' ? 0 : 2.4, pitchHex: 0x5a3a2a }); lootAround({ x, z }, 2, 8); }
-  for (const B of BRIDGES) bridge(B);
+  BRIDGES.push(...findIslandBridges()); for (const B of BRIDGES) bridge(B);
+  for (let i = BRIDGES.length - 1; i >= 0; i--) if (!BRIDGES[i].L) BRIDGES.splice(i, 1);
 }
 // ============================================================================
 // 03c-towers — skyscrapers you can go inside. Every tower is a real building:
@@ -6773,7 +6827,7 @@ function teamAliveCount(team, except) { return ACTORS.filter(a => a.alive && a.t
 function jumpFromPlane(a) {
   if (a.state !== 'plane') return; const v = MATCH.plane;
   a.state = 'fall'; a.busExit = null; SKYBUS.riders.delete(a); const U = VANGUARD.userData; VANGUARD.updateMatrixWorld(true); a.pos.copy(U.outPos).add(new THREE.Vector3(rand(-0.4, 0.4), 0, 0)); U.bus.localToWorld(a.pos); a.vel.copy(v.dir).multiplyScalar(14); a.vel.y = 3;
-  if (a === PLAYER) { CAM.fov = camera.fov; cameraBlendStart(1.1); camera.near = 0.1; camera.updateProjectionMatrix(); AUDIO.noise('sfx', { dur: 0.9, vol: 0.35, f: 1400, fEnd: 200 }); a.pitch = -0.75; a.yaw = Math.atan2(-v.dir.x, -v.dir.z); toast(`Look down + ${keyName('forward')} to dive · ${keyName('jump')} opens your glider any time`); }
+  if (a === PLAYER) { CAM.fov = camera.fov; cameraBlendStart(1.1); camera.near = 0.1; camera.updateProjectionMatrix(); AUDIO.noise('sfx', { dur: 0.9, vol: 0.35, f: 1400, fEnd: 200 }); a.pitch = -0.75; a.yaw = Math.atan2(-v.dir.x, -v.dir.z); toast(`Look down + ${keyName('forward')} to dive · ${keyName('jump')} opens or closes your glider (it stays open below 70 m)`); }
 }
 function skydive(a, wish, dt, deploy) {
   const g = groundAt(a.pos.x, a.pos.z, a.pos.y), h = a.pos.y - g;
@@ -6784,6 +6838,7 @@ function skydive(a, wish, dt, deploy) {
     const k = a.state === 'fall' && fwd > 0.3 ? clamp((-(a.pitch || 0) - 0.35) / 0.6, 0, 1) : 0; a.dive = lerp(a.dive || 0, k, Math.min(1, dt * 3));
     a.vel.y = lerp(a.vel.y, -40 - 45 * a.dive, dt * 2); const s = 22 * (1 - 0.45 * a.dive); a.vel.x = lerp(a.vel.x, wish.x * s, dt * 2); a.vel.z = lerp(a.vel.z, wish.z * s, dt * 2);
   }
+  else if (deploy && h >= 70) { a.state = 'fall'; a.glideT = 0; if (a === PLAYER) AUDIO.noise('sfx', { dur: 0.3, vol: 0.22, f: 900, fEnd: 400 }); } // close the glider and dive again (until it's forced open near the ground)
   else { a.dive = 0; a.vel.y = lerp(a.vel.y, -9, dt * 4); const s = a.element && a.element.id === 'air' ? 26 : 19; /* Air: the best glider */ a.vel.x = lerp(a.vel.x, wish.x * s, dt * 3); a.vel.z = lerp(a.vel.z, wish.z * s, dt * 3); }
   a.pos.addScaledVector(a.vel, dt); skydiveFx(a, dt);
   const r = Math.hypot(a.pos.x, a.pos.z), RB = WORLD.half - 60; if (r > RB) { a.pos.x *= RB / r; a.pos.z *= RB / r; }

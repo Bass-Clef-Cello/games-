@@ -94,7 +94,7 @@ function teamAliveCount(team, except) { return ACTORS.filter(a => a.alive && a.t
 function jumpFromPlane(a) {
   if (a.state !== 'plane') return; const v = MATCH.plane;
   a.state = 'fall'; a.busExit = null; SKYBUS.riders.delete(a); const U = VANGUARD.userData; VANGUARD.updateMatrixWorld(true); a.pos.copy(U.outPos).add(new THREE.Vector3(rand(-0.4, 0.4), 0, 0)); U.bus.localToWorld(a.pos); a.vel.copy(v.dir).multiplyScalar(14); a.vel.y = 3;
-  if (a === PLAYER) { CAM.fov = camera.fov; cameraBlendStart(1.1); camera.near = 0.1; camera.updateProjectionMatrix(); AUDIO.noise('sfx', { dur: 0.9, vol: 0.35, f: 1400, fEnd: 200 }); a.pitch = -0.75; a.yaw = Math.atan2(-v.dir.x, -v.dir.z); toast(`Look down + ${keyName('forward')} to dive · ${keyName('jump')} opens your glider any time`); }
+  if (a === PLAYER) { CAM.fov = camera.fov; cameraBlendStart(1.1); camera.near = 0.1; camera.updateProjectionMatrix(); AUDIO.noise('sfx', { dur: 0.9, vol: 0.35, f: 1400, fEnd: 200 }); a.pitch = -0.75; a.yaw = Math.atan2(-v.dir.x, -v.dir.z); toast(`Look down + ${keyName('forward')} to dive · ${keyName('jump')} opens or closes your glider (it stays open below 70 m)`); }
 }
 function skydive(a, wish, dt, deploy) {
   const g = groundAt(a.pos.x, a.pos.z, a.pos.y), h = a.pos.y - g;
@@ -105,6 +105,7 @@ function skydive(a, wish, dt, deploy) {
     const k = a.state === 'fall' && fwd > 0.3 ? clamp((-(a.pitch || 0) - 0.35) / 0.6, 0, 1) : 0; a.dive = lerp(a.dive || 0, k, Math.min(1, dt * 3));
     a.vel.y = lerp(a.vel.y, -40 - 45 * a.dive, dt * 2); const s = 22 * (1 - 0.45 * a.dive); a.vel.x = lerp(a.vel.x, wish.x * s, dt * 2); a.vel.z = lerp(a.vel.z, wish.z * s, dt * 2);
   }
+  else if (deploy && h >= 70) { a.state = 'fall'; a.glideT = 0; if (a === PLAYER) AUDIO.noise('sfx', { dur: 0.3, vol: 0.22, f: 900, fEnd: 400 }); } // close the glider and dive again (until it's forced open near the ground)
   else { a.dive = 0; a.vel.y = lerp(a.vel.y, -9, dt * 4); const s = a.element && a.element.id === 'air' ? 26 : 19; /* Air: the best glider */ a.vel.x = lerp(a.vel.x, wish.x * s, dt * 3); a.vel.z = lerp(a.vel.z, wish.z * s, dt * 3); }
   a.pos.addScaledVector(a.vel, dt); skydiveFx(a, dt);
   const r = Math.hypot(a.pos.x, a.pos.z), RB = WORLD.half - 60; if (r > RB) { a.pos.x *= RB / r; a.pos.z *= RB / r; }
