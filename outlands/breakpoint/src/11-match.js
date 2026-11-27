@@ -16,8 +16,10 @@ const VANGUARD = buildVanguard();
 
 function makeTeams(total, size) { const teams = []; for (let i = 0; i < total; i++) teams.push(Math.floor(i / size)); return teams; }
 function cosmeticFor(a, eq) { a.skinId = eq.skin; a.back = eq.back; a.glider = eq.glider; a.wrap = eq.wrap; }
-function randomBotCosmetics() {
-  const skins = Object.values(COSMETICS).filter(c => c.type === 'skin' && !c.src.startsWith('vault') && c.id !== 'primordial');
+function randomBotCosmetics(sex) {
+  let skins = Object.values(COSMETICS).filter(c => c.type === 'skin' && !c.src.startsWith('vault') && c.id !== 'primordial');
+  // a bot of a given sex usually wears a skin made for that body (otherwise any skin, refitted by botOutfit)
+  if (sex && Math.random() < 0.6) { const own = skins.filter(c => c.outfit.topType !== 'mascot' && BUILDS[bodyFor(c.outfit)].sex === sex); if (own.length) skins = own; }
   const backs = Object.values(COSMETICS).filter(c => c.type === 'back'), gl = Object.values(COSMETICS).filter(c => c.type === 'glider');
   return { skin: pick(skins).id, back: Math.random() < 0.6 ? pick(backs).id : null, glider: pick(gl).id, wrap: null };
 }
@@ -43,7 +45,7 @@ function startMatch(modeId, opt = {}) {
   // bots fill the remaining places — clearly labelled as bots
   const total = CONFIG.maxParticipants, teams = makeTeams(total, mode.team);
   for (let i = 1; i < total; i++) {
-    const c = randomBotCosmetics(); const a = createActor({ name: BOT_NAMES[(i - 1) % BOT_NAMES.length] + (i > BOT_NAMES.length ? ' ' + Math.ceil(i / BOT_NAMES.length) : ''), team: teams[i], skinId: c.skin, bodyVar: true });
+    const sex = i % 2 ? 'f' : 'm', c = randomBotCosmetics(sex); const a = createActor({ name: BOT_NAMES[(i - 1) % BOT_NAMES.length] + (i > BOT_NAMES.length ? ' ' + Math.ceil(i / BOT_NAMES.length) : ''), team: teams[i], skinId: c.skin, bodyVar: true, bodySex: sex });
     cosmeticFor(a, c); if (a.back) setBack(a.rig, COSMETICS[a.back]); initBot(a, weighted(CONFIG.botDifficulty));
   }
   for (const a of ACTORS) { a.state = 'plane'; }

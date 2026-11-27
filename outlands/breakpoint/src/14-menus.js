@@ -43,7 +43,7 @@ function lobbyCharacter(skinId, backId) {
 }
 function lobbyMates(n) {
   for (const m of LOBBY.mates) LOBBY.scene.remove(m.root); LOBBY.mates = [];
-  for (let i = 0; i < n; i++) { const c = randomBotCosmetics(); const r = buildCharacter(botOutfit(c.skin, i * 7 + 3)); r.root.position.set(i ? 2.9 : -2.9, 0.03, -1.6); r.root.scale.setScalar(0.92); r.root.rotation.y = i ? -0.3 : 0.3; LOBBY.scene.add(r.root); LOBBY.mates.push(r); }
+  for (let i = 0; i < n; i++) { const sx = i % 2 ? 'm' : 'f', c = randomBotCosmetics(sx); const r = buildCharacter(botOutfit(c.skin, i * 7 + 3, sx)); r.root.position.set(i ? 2.9 : -2.9, 0.03, -1.6); r.root.scale.setScalar(0.92); r.root.rotation.y = i ? -0.3 : 0.3; LOBBY.scene.add(r.root); LOBBY.mates.push(r); }
 }
 function renderLobby(dt) {
   if (LOBBY.rig) { animateRig(LOBBY.rig, { speed: 0, state: LOBBY.rig.anim.emote ? 'emote' : 'idle' }, dt); LOBBY.rig.root.rotation.y += LOBBY.spin * dt; if (LOBBY.rig.anim.emote && LOBBY.rig.anim.t - LOBBY.rig.anim.emoteT0 > 4) LOBBY.rig.anim.emote = null; }

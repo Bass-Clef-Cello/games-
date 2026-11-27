@@ -174,10 +174,14 @@ function playerOutfit(skinId) {
   const base = bodyFor(o), sex = P.sex || BUILDS[base].sex, bk = P.build && BUILDS[P.build] && BUILDS[P.build].sex === sex ? P.build : crossBuild(base, sex);
   return Object.assign({}, o, { body: bk }, P.face != null ? { face: P.face } : {});
 }
-// bots wearing the same skin don't all share one body: about half get another build of the same structure
-function botOutfit(skinId, seed) {
-  const o = outfitFor(skinId), bk = bodyFor(o), r = (seed * 2654435761 >>> 0) % 1000 / 1000; if (r < 0.5 || o.topType === 'mascot') return o;
-  const L = BUILD_LIST[BUILDS[bk].sex]; return Object.assign({}, o, { body: L[Math.floor(r * 2000) % L.length], face: seed % FACE_VARIANTS });
+// bots: an even mix of male and female bodies (sex given by the match), and bots wearing the same skin don't all
+// share one body: about half get another build of that structure, with a different face
+function botOutfit(skinId, seed, sex) {
+  const o = outfitFor(skinId); if (o.topType === 'mascot') return o;
+  const bk = bodyFor(o), r = (seed * 2654435761 >>> 0) % 1000 / 1000, want = sex || BUILDS[bk].sex, L = BUILD_LIST[want];
+  if (BUILDS[bk].sex !== want) return Object.assign({}, o, { body: r < 0.5 ? crossBuild(bk, want) : L[Math.floor(r * 2000) % L.length], face: seed % FACE_VARIANTS });
+  if (r < 0.5) return o;
+  return Object.assign({}, o, { body: L[Math.floor(r * 2000) % L.length], face: seed % FACE_VARIANTS });
 }
 const EYE_COLS = [0x5a3a22, 0x6b4a2a, 0x3a2a1a, 0x4a7a4a, 0x3a6a9a, 0x7a6a3a];
 

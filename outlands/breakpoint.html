@@ -3828,10 +3828,14 @@ function playerOutfit(skinId) {
   const base = bodyFor(o), sex = P.sex || BUILDS[base].sex, bk = P.build && BUILDS[P.build] && BUILDS[P.build].sex === sex ? P.build : crossBuild(base, sex);
   return Object.assign({}, o, { body: bk }, P.face != null ? { face: P.face } : {});
 }
-// bots wearing the same skin don't all share one body: about half get another build of the same structure
-function botOutfit(skinId, seed) {
-  const o = outfitFor(skinId), bk = bodyFor(o), r = (seed * 2654435761 >>> 0) % 1000 / 1000; if (r < 0.5 || o.topType === 'mascot') return o;
-  const L = BUILD_LIST[BUILDS[bk].sex]; return Object.assign({}, o, { body: L[Math.floor(r * 2000) % L.length], face: seed % FACE_VARIANTS });
+// bots: an even mix of male and female bodies (sex given by the match), and bots wearing the same skin don't all
+// share one body: about half get another build of that structure, with a different face
+function botOutfit(skinId, seed, sex) {
+  const o = outfitFor(skinId); if (o.topType === 'mascot') return o;
+  const bk = bodyFor(o), r = (seed * 2654435761 >>> 0) % 1000 / 1000, want = sex || BUILDS[bk].sex, L = BUILD_LIST[want];
+  if (BUILDS[bk].sex !== want) return Object.assign({}, o, { body: r < 0.5 ? crossBuild(bk, want) : L[Math.floor(r * 2000) % L.length], face: seed % FACE_VARIANTS });
+  if (r < 0.5) return o;
+  return Object.assign({}, o, { body: L[Math.floor(r * 2000) % L.length], face: seed % FACE_VARIANTS });
 }
 const EYE_COLS = [0x5a3a22, 0x6b4a2a, 0x3a2a1a, 0x4a7a4a, 0x3a6a9a, 0x7a6a3a];
 
@@ -5785,7 +5789,7 @@ function createActor(o) {
     element: null, superCharge: 0, superCd: 0, abCd: [0, 0, 0], m1Cd: 0, fireCd: 0, reloadT: 0, healT: 0, swingT: 0, kick: 0,
     invuln: 0, stats: newStats(), skinId: 'recruit', back: null, glider: null, wrap: null, fallVy: 0, lastPos: new THREE.Vector3(),
   }, o);
-  a.rig = buildCharacter(a.bodyVar ? botOutfit(a.skinId, a.id) : outfitFor(a.skinId)); a.model = a.rig.root; scene.add(a.model);
+  a.rig = buildCharacter(a.bodyVar ? botOutfit(a.skinId, a.id, a.bodySex) : outfitFor(a.skinId)); a.model = a.rig.root; scene.add(a.model);
   if (a.back) setBack(a.rig, COSMETICS[a.back]); if (a.rig.cape === undefined) { }
   a.heldKey = ''; ACTORS.push(a); return a;
 }
@@ -8103,8 +8107,10 @@ const VANGUARD = buildVanguard();
 
 function makeTeams(total, size) { const teams = []; for (let i = 0; i < total; i++) teams.push(Math.floor(i / size)); return teams; }
 function cosmeticFor(a, eq) { a.skinId = eq.skin; a.back = eq.back; a.glider = eq.glider; a.wrap = eq.wrap; }
-function randomBotCosmetics() {
-  const skins = Object.values(COSMETICS).filter(c => c.type === 'skin' && !c.src.startsWith('vault') && c.id !== 'primordial');
+function randomBotCosmetics(sex) {
+  let skins = Object.values(COSMETICS).filter(c => c.type === 'skin' && !c.src.startsWith('vault') && c.id !== 'primordial');
+  // a bot of a given sex usually wears a skin made for that body (otherwise any skin, refitted by botOutfit)
+  if (sex && Math.random() < 0.6) { const own = skins.filter(c => c.outfit.topType !== 'mascot' && BUILDS[bodyFor(c.outfit)].sex === sex); if (own.length) skins = own; }
   const backs = Object.values(COSMETICS).filter(c => c.type === 'back'), gl = Object.values(COSMETICS).filter(c => c.type === 'glider');
   return { skin: pick(skins).id, back: Math.random() < 0.6 ? pick(backs).id : null, glider: pick(gl).id, wrap: null };
 }
@@ -8130,7 +8136,7 @@ function startMatch(modeId, opt = {}) {
   // bots fill the remaining places — clearly labelled as bots
   const total = CONFIG.maxParticipants, teams = makeTeams(total, mode.team);
   for (let i = 1; i < total; i++) {
-    const c = randomBotCosmetics(); const a = createActor({ name: BOT_NAMES[(i - 1) % BOT_NAMES.length] + (i > BOT_NAMES.length ? ' ' + Math.ceil(i / BOT_NAMES.length) : ''), team: teams[i], skinId: c.skin, bodyVar: true });
+    const sex = i % 2 ? 'f' : 'm', c = randomBotCosmetics(sex); const a = createActor({ name: BOT_NAMES[(i - 1) % BOT_NAMES.length] + (i > BOT_NAMES.length ? ' ' + Math.ceil(i / BOT_NAMES.length) : ''), team: teams[i], skinId: c.skin, bodyVar: true, bodySex: sex });
     cosmeticFor(a, c); if (a.back) setBack(a.rig, COSMETICS[a.back]); initBot(a, weighted(CONFIG.botDifficulty));
   }
   for (const a of ACTORS) { a.state = 'plane'; }
@@ -9513,7 +9519,7 @@ function lobbyCharacter(skinId, backId) {
 }
 function lobbyMates(n) {
   for (const m of LOBBY.mates) LOBBY.scene.remove(m.root); LOBBY.mates = [];
-  for (let i = 0; i < n; i++) { const c = randomBotCosmetics(); const r = buildCharacter(botOutfit(c.skin, i * 7 + 3)); r.root.position.set(i ? 2.9 : -2.9, 0.03, -1.6); r.root.scale.setScalar(0.92); r.root.rotation.y = i ? -0.3 : 0.3; LOBBY.scene.add(r.root); LOBBY.mates.push(r); }
+  for (let i = 0; i < n; i++) { const sx = i % 2 ? 'm' : 'f', c = randomBotCosmetics(sx); const r = buildCharacter(botOutfit(c.skin, i * 7 + 3, sx)); r.root.position.set(i ? 2.9 : -2.9, 0.03, -1.6); r.root.scale.setScalar(0.92); r.root.rotation.y = i ? -0.3 : 0.3; LOBBY.scene.add(r.root); LOBBY.mates.push(r); }
 }
 function renderLobby(dt) {
   if (LOBBY.rig) { animateRig(LOBBY.rig, { speed: 0, state: LOBBY.rig.anim.emote ? 'emote' : 'idle' }, dt); LOBBY.rig.root.rotation.y += LOBBY.spin * dt; if (LOBBY.rig.anim.emote && LOBBY.rig.anim.t - LOBBY.rig.anim.emoteT0 > 4) LOBBY.rig.anim.emote = null; }
