@@ -104,7 +104,7 @@ Xbox, PlayStation and other standard PC controllers work through the browser's G
   - Looks: Epic gets a glowing sight, Legendary polished orange trim, Mythic gilded trim with glowing gold inlays. Exotic gets a teal shell, glowing core and spinning cyan rings and fins, and gives off cyan energy in your hands.
   - **Where each rarity comes from** (all set in `CONFIG.loot`):
     - **Floor loot:** 60% Common/Uncommon (30 / 30), 30% Rare, 10% Epic, no Legendary.
-    - **Chests:** 50% Common/Uncommon (25 / 25), 30% Rare/Epic (15 / 15), 10% Legendary. The other 10% is Mythic.
+    - **Chests:** 59% Common/Uncommon (30 / 29), 30% Rare, 10% Epic, 1% Legendary.
     - **Legendary chests:** always an Exotic, plus a second weapon (60% Epic, 40% Legendary).
     - **Supply drops:** 20% Exotic, otherwise Epic / Legendary / Mythic.
     - **Merchants:** Rare to Mythic.
@@ -239,6 +239,7 @@ The art direction follows the FortDay reference: a colourful, slightly exaggerat
   - **Locker → Outfits → Body:** keep the skin's own body or choose **Male** or **Female**, any build and any of the eight faces. It applies to whichever skin you wear, in the lobby and in matches.
   - **Fair play:** body type and build are cosmetic only. Every body has the same hitbox, health, shield, speed, jump, stamina, damage and aim.
 - **Size:** every person (you, bots, bosses, merchants and training dummies) is twice the old size, about 3.8 m tall, set by `ACTOR_K` in `src/01-core.js`. Hitboxes, collision, eye and aim heights, melee reach, the camera, gliders, swimming depth and how close you need to be to pick things up all scale with it. People move 1.5x as fast to suit the size (walk about 10 m/s, sprint about 16 m/s) and swim much faster (about 14 m/s). Jump height is unchanged. Vehicles are twice the size too (bodies, collision and wheels), with 1.5x the top speed and acceleration, and they're probed front and back at their own width so they don't snag on trees beside the road. Spawns move a vehicle clear of rocks and walls. Chests (`CHEST_K`) and everything dropped on the ground (`PICK_K`) are twice as big.
+- **Bots and walls:** a bot that can't get past something chops through it with its harvesting tool (walls, built pieces, trees, rocks; it opens doors) and keeps the materials. Bots no longer mistake hopping on the spot for progress.
 - **Sprint dash:** sprint, jump, then press jump again in mid-air to dash forward (about 27 m). It costs 30 stamina, once per jump.
 - **Characters:**
   - a shaped torso, muscled limbs, rounded shoes, hands with thumbs, and a face with eyes, brows, nose, mouth and ears

@@ -41,7 +41,7 @@ const CONFIG = {
   // weapon rarity by loot source (weights, %). Every weapon can roll every rarity.
   loot: {
     floor: [['common', 30], ['uncommon', 30], ['rare', 30], ['epic', 10]],
-    chest: [['common', 25], ['uncommon', 25], ['rare', 15], ['epic', 15], ['legendary', 10], ['mythic', 10]],
+    chest: [['common', 30], ['uncommon', 29], ['rare', 30], ['epic', 10], ['legendary', 1]], // 59% Common/Uncommon, 30% Rare, 10% Epic, 1% Legendary
     legendaryChest: [['epic', 60], ['legendary', 40]], // the second weapon; the first is always Exotic
     drop: [['epic', 20], ['legendary', 45], ['mythic', 35]],
     merchant: [['rare', 40], ['epic', 35], ['legendary', 20], ['mythic', 5]],

@@ -173,8 +173,18 @@ function botUpdate(a, dt) {
   for (const p of PICKUPS) { if (!p.alive || p.vel) continue; if (dist2(a.pos.x, a.pos.z, p.pos.x, p.pos.z) < (2.4 * actorK(a)) ** 2 && Math.abs(p.pos.y - a.pos.y) < 2 * actorK(a) && botWantsPickup(a, p)) { if (!tryPickup(a, p, false) && p.kind === 'weapon') { const worst = a.slots.reduce((b, s, i) => slotScore(s) < slotScore(a.slots[b]) ? i : b, 0); a.mode = 'slot'; a.sel = worst; tryPickup(a, p, true); } break; } }
   // stuck handling: jump, then sidestep
   if (Math.hypot(wish.x, wish.z) > 0.5) {
-    if (a.pos.distanceTo(B.lastPos) < 0.05 * dt * 60) { B.stuckT += dt; if (B.stuckT > 0.3 && a.onGround) flags.jump = true; if (B.stuckT > 1.2) { const bad = B.goalPickup || B.goalChest; if (bad) (B.avoid = B.avoid || new Set()).add(bad); B.goalPickup = B.goalChest = null; B.state = 'roam'; B.goal = zoneGoal(a); B.stuckT = 0; } } else B.stuckT = 0;
+    if (Math.hypot(a.pos.x - B.lastPos.x, a.pos.z - B.lastPos.z) < 0.05 * dt * 60) { B.stuckT += dt; // (hopping on the spot doesn't count as progress) if (B.stuckT > 0.3 && a.onGround) flags.jump = true;
+      // still stuck after the jump: if what's in the way can be broken (a wall, a built piece, a tree or rock), chop through it with the harvesting tool
+      if (B.stuckT > 0.5 && !B.chop) { const k = actorK(a), wl = Math.hypot(wish.x, wish.z) || 1, dir = new THREE.Vector3(wish.x / wl, 0, wish.z / wl), o = new THREE.Vector3(a.pos.x, a.pos.y + 1.0 * k, a.pos.z), h = raycastWorld(o, dir, 0.42 * k + 3, {});
+        const ref = h && h.c && !h.c.indestructible ? h.c.ref : null;
+        if (ref && ref.door && !ref.open) { toggleDoor(ref, a); B.stuckT = 0; }
+        else if (ref && !ref.tower && !ref.vehicle && ref.alive !== false && (ref.hp == null || ref.hp > 0)) { B.chop = { ref, at: o.clone().addScaledVector(dir, h.t), t: 6, prev: { mode: a.mode, sel: a.sel } }; B.stuckT = 0; } }
+      if (B.stuckT > 1.2) { const bad = B.goalPickup || B.goalChest; if (bad) (B.avoid = B.avoid || new Set()).add(bad); B.goalPickup = B.goalChest = null; B.state = 'roam'; B.goal = zoneGoal(a); B.stuckT = 0; } } else B.stuckT = 0;
   }
+  if (B.chop) { const C = B.chop; C.t -= dt;
+    const done = C.ref.alive === false || (C.ref.hp != null && C.ref.hp <= 0) || C.t <= 0 || (B.target && B.target.alive && B.state === 'fight' && a.pos.distanceTo(B.target.pos) < 25);
+    if (done) { B.chop = null; if (C.prev.mode === 'slot' && a.slots[C.prev.sel]) switchSlot(a, C.prev.sel); else if (C.prev.mode !== 'tool') a.mode = C.prev.mode; }
+    else { wish = { x: 0, z: 0 }; flags.jump = false; a.yaw = turnTo(a.yaw, Math.atan2(-(C.at.x - a.pos.x), -(C.at.z - a.pos.z)), dt * 8); if (a.mode !== 'tool') a.mode = 'tool'; useHeld(a, { down: true, pressed: true }, C.at, false); B.stuckT = 0; } }
   B.lastPos.copy(a.pos);
   if (L.strafe > 0.5 && B.state === 'fight' && Math.random() < 0.002) flags.crouch = true;
   moveActor(a, wish, flags, dt);
