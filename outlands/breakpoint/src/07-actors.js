@@ -37,7 +37,9 @@ function refreshHeldModel(a) {
 const PR = 0.42; // player radius at size 1 (actors use PR * actorK)
 // an actor's size: the global character scale times its own (bosses are bigger); in a vehicle the body is drawn
 // at the old size so it fits the seat
-function actorK(a) { return (a.state === 'vehicle' ? 1 : ACTOR_K) * (a.sizeK || 1); }
+function actorK(a) { return ACTOR_K * (a.sizeK || 1); }
+// stride for the character scale: at 2x size people move 1.5x as fast (bosses' extra size doesn't add speed)
+function moveK(a) { return 1 + (ACTOR_K - 1) * 0.5; }
 // the ground you stand on matches the terrain as it is drawn up close (its finest mesh is a 3.125 m triangle grid)
 let HV_G = 200 / 64, HV_N = 2, HV_CACHE = null, HV_ON = false;
 function hvInit() { HV_G = TERRAIN.chunk / 64; HV_N = Math.round(WORLD.size / HV_G) + 2; HV_CACHE = new Float32Array(HV_N * HV_N).fill(NaN); HV_ON = true; }
@@ -91,12 +93,13 @@ function moveActor(a, wish, flags, dt) {
   if (wantsSprint && (a.sprinting ? a.stamina > 0 : a.stamina >= S.minToSprint)) { a.sprinting = true; a.stamina = Math.max(0, a.stamina - S.drain * dt); a.staminaDelay = S.regenDelay; if (a.stamina <= 0) a.sprinting = false; }
   else { a.sprinting = false; if (a.staminaDelay > 0) a.staminaDelay -= dt; else a.stamina = Math.min(S.max, a.stamina + S.regen * dt); }
   // slide: crouch while sprinting
-  if (flags.crouch && a.sprinting && a.onGround && !a.slide) { a.slide = true; a.slideT = 0.9; const f = M.slide / Math.max(0.01, wl); a.vel.x = wish.x * f; a.vel.z = wish.z * f; }
+  if (flags.crouch && a.sprinting && a.onGround && !a.slide) { a.slide = true; a.slideT = 0.9; const f = M.slide * moveK(a) / Math.max(0.01, wl); a.vel.x = wish.x * f; a.vel.z = wish.z * f; }
   if (a.slide) { a.slideT -= dt; if (a.slideT <= 0 || !a.onGround) a.slide = false; }
   a.crouch = !!flags.crouch && !a.sprinting;
   let speed = swimming ? M.swim : a.crouch ? M.crouch : a.sprinting ? M.sprint : a.ads ? M.ads : M.walk;
   if (a.state === 'downed') speed = 1.6;
   if (a.speedK) speed *= a.speedK; // Ragnar and Vexa are quicker than anyone
+  speed *= moveK(a); // bigger bodies cover ground faster (everyone the same size gets the same speed)
   if (a.healT > 0) speed = Math.min(speed, M.ads);
   speed *= slowMul; if (a.element && a.element.id === 'air') speed *= 1.12; // Air: lighter on your feet
   const accel = a.onGround || swimming ? 60 : a.element && a.element.id === 'air' ? 30 : 12; // and far better control in the air
@@ -293,14 +296,14 @@ function updateCameraInner(dt) {
   const ads = a === PLAYER && a.ads, w = heldWeapon(a);
   const scoped = ads && w && w.scope;
   const veh = a.vehicle;
-  const ck = actorK(a), tgtDist = veh ? 8.5 : (a.state === 'glide' ? 7.5 : a.state === 'fall' ? 6.5 : ads ? 1.7 : a.mode === 'build' ? 4.2 : a.emote ? 4.6 : a.swim ? 4.2 : 3.6) * ck;
+  const ck = actorK(a), tgtDist = veh ? 8.5 * VEH_K : (a.state === 'glide' ? 7.5 : a.state === 'fall' ? 6.5 : ads ? 1.7 : a.mode === 'build' ? 4.2 : a.emote ? 4.6 : a.swim ? 4.2 : 3.6) * ck;
   CAM.dist = lerp(CAM.dist, tgtDist, Math.min(1, dt * (CAM.dist < tgtDist ? 3 : 10))); // pulls back gently, closes in quickly
   const fovT = scoped ? g.fov / (w.scopeZoom || 4) : ads ? g.fov * 0.78 : a.sprinting ? g.fov * 1.06 : g.fov;
   CAM.fov = lerp(CAM.fov, fovT, Math.min(1, dt * 12)); camera.fov = CAM.fov; camera.updateProjectionMatrix();
   $('#scope').classList.toggle('hidden', !scoped || CAM.fov > g.fov * 0.6);
   const yaw = a.yaw, pitch = a.pitch, right = veh ? 0 : (ads ? 0.62 : 0.75) * ck;
   // eye height eases between standing, crouching and sliding; landings dip the camera a touch
-  CAM.crY = lerp(CAM.crY, veh ? 2.2 : (a.crouch || a.slide ? 1.2 : a.state === 'downed' ? 0.9 : a.state === 'glide' ? 2.2 : 1.7) * ck, Math.min(1, dt * 10));
+  CAM.crY = lerp(CAM.crY, veh ? 2.2 * VEH_K : (a.crouch || a.slide ? 1.2 : a.state === 'downed' ? 0.9 : a.state === 'glide' ? 2.2 : 1.7) * ck, Math.min(1, dt * 10));
   CAM.dipCur = lerp(CAM.dipCur, CAM.dip, Math.min(1, dt * 18)); CAM.dip = Math.max(0, CAM.dip - dt * 1.6);
   const tgt = _ao.set(a.pos.x, a.pos.y + CAM.crY - CAM.dipCur, a.pos.z);
   // follow with a short spring so bumps, steps and network-style jitter never shake the view

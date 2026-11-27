@@ -18,7 +18,9 @@ const VEH_TYPES = {
   motorboat: { name: 'Motorboat', max: 24, accel: 10, turn: 1.4, hp: 650, col: 0xc8a060, size: [2.4, 1.2, 5.4], seats: 4, boat: true },
 };
 const VEHICLES = [];
-for (const k in VEH_TYPES) VEH_TYPES[k].type = k;
+// vehicles are built at their original size and scaled to fit the bigger people: VEH_K for the model, T.dim for physics
+const VEH_K = ACTOR_K;
+for (const k in VEH_TYPES) { const T = VEH_TYPES[k]; T.type = k; T.dim = T.size.map(v => v * VEH_K); T.max *= 1.5; T.accel *= 1.5; }
 // side profiles (z forward, y up) extruded across the car's width
 const VEH_PROFILES = {
   sedan: [[-2.2, 0.35], [-2.25, 0.85], [-1.4, 0.95], [-0.9, 1.45], [0.6, 1.45], [1.15, 0.98], [2.15, 0.85], [2.2, 0.35]],
@@ -88,16 +90,24 @@ function vehicleMesh(T) {
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   g.rotation.order = 'YXZ'; scene.add(g); return g;
 }
+// the nearest spot where the (bigger) vehicle doesn't overlap a wall, tree or rock
+function vehicleClearSpot(T, x, z) {
+  const r = Math.max(T.dim[0], T.dim[2]) * 0.5, free = (px, pz) => { const g = T.boat ? waterAt(px, pz) : groundAt(px, pz, 999); return !queryColliders(px - r, pz - r, px + r, pz + r, []).some(c => c.on !== false && c.kind !== 'ramp' && c.y1 > g + 0.6 && c.y0 < g + T.dim[1] && Math.hypot(px - clamp(px, c.x0, c.x1), pz - clamp(pz, c.z0, c.z1)) < r); };
+  if (free(x, z)) return [x, z];
+  for (let d = 2; d <= 16; d += 2) for (let k = 0; k < 12; k++) { const an = k / 12 * Math.PI * 2, px = x + Math.cos(an) * d, pz = z + Math.sin(an) * d; if ((T.boat ? H(px, pz) < waterAt(px, pz) - 1 : H(px, pz) > waterAt(px, pz) + 0.3) && free(px, pz)) return [px, pz]; }
+  return [x, z];
+}
 function spawnVehicle(type, x, z, yaw = rand(0, 6.28)) {
-  const T = VEH_TYPES[type], v = { vehicle: true, type, T, pos: new THREE.Vector3(x, 0, z), yaw, speed: 0, hp: T.hp, maxHp: T.hp, alive: true, driver: null, mat: 'metal', mesh: vehicleMesh(T), collider: null };
+  [x, z] = vehicleClearSpot(VEH_TYPES[type], x, z);
+  const T = VEH_TYPES[type], v = { vehicle: true, type, T, pos: new THREE.Vector3(x, 0, z), yaw, speed: 0, hp: T.hp, maxHp: T.hp, alive: true, driver: null, mat: 'metal', mesh: vehicleMesh(T), collider: null }; v.mesh.scale.setScalar(VEH_K);
   v.pos.y = T.boat ? waterAt(x, z) : groundAt(x, z, 999); VEHICLES.push(v); vehicleCollider(v); return v;
 }
 function vehicleCollider(v) {
-  if (v.collider) removeCollider(v.collider); const r = Math.max(v.T.size[0], v.T.size[2]) * 0.38;
-  v.collider = boxCollider(v.pos.x - r, v.pos.y, v.pos.z - r, v.pos.x + r, v.pos.y + v.T.size[1], v.pos.z + r, v, { mat: 'metal' }); v.colPos = v.pos.clone();
+  if (v.collider) removeCollider(v.collider); const r = Math.max(v.T.dim[0], v.T.dim[2]) * 0.38;
+  v.collider = boxCollider(v.pos.x - r, v.pos.y, v.pos.z - r, v.pos.x + r, v.pos.y + v.T.dim[1], v.pos.z + r, v, { mat: 'metal' }); v.colPos = v.pos.clone();
 }
 function enterVehicle(a, v) { if (v.driver || !v.alive) return; v.driver = a; a.vehicle = v; a.state = 'vehicle'; a.mode = a.mode === 'build' ? 'tool' : a.mode; if (a === PLAYER) toast(`${v.T.name} — ${keyName('forward')}/${keyName('back')} drive · ${keyName('interact')} exit`); AUDIO.loop('engine', 'vehicles', 60, 0.2); }
-function exitVehicle(a) { if (a.vehicle) { a.vehicle.lastDriver = a; a.vehicle.exitT = MATCH ? MATCH.time : 0; } const v = a.vehicle; if (!v) return; v.driver = null; a.vehicle = null; if (a.state === 'vehicle') a.state = 'ground'; const side = new THREE.Vector3(Math.cos(v.yaw), 0, -Math.sin(v.yaw)).multiplyScalar(v.T.size[0] / 2 + 1); a.pos.copy(v.pos).add(side); a.pos.y = groundAt(a.pos.x, a.pos.z, v.pos.y + 3, null, v); a.vel.set(0, 0, 0); if (a === PLAYER) AUDIO.setLoop('engine', 0); }
+function exitVehicle(a) { if (a.vehicle) { a.vehicle.lastDriver = a; a.vehicle.exitT = MATCH ? MATCH.time : 0; } const v = a.vehicle; if (!v) return; v.driver = null; a.vehicle = null; if (a.state === 'vehicle') a.state = 'ground'; const side = new THREE.Vector3(Math.cos(v.yaw), 0, -Math.sin(v.yaw)).multiplyScalar(v.T.dim[0] / 2 + 1.2 * ACTOR_K); a.pos.copy(v.pos).add(side); a.pos.y = groundAt(a.pos.x, a.pos.z, v.pos.y + 3, null, v); a.vel.set(0, 0, 0); if (a === PLAYER) AUDIO.setLoop('engine', 0); }
 function destroyVehicle(v, src) {
   if (!v.alive) return; v.alive = false; removeCollider(v.collider); scene.remove(v.mesh);
   if (v.driver) { const d = v.driver; exitVehicle(d); }
@@ -116,8 +126,11 @@ function driveVehicle(v, input, dt) {
   if ((T.boat && !water) || (!T.boat && !T.hover && water)) { v.speed *= -0.2; return; }
   const offroadSlow = !T.offroad && !T.boat && !T.hover && Math.abs(H(nx + 2, nz) - H(nx - 2, nz)) > 2.5 && deckY - H(nx, nz) < 0.3 ? 0.97 : 1; v.speed *= offroadSlow;
   // collisions with the world: slide along walls instead of bouncing straight back
-  const r = Math.max(T.size[0], T.size[2]) * 0.4;
-  const hitAt = (px, pz) => { const list = queryColliders(px - r, pz - r, px + r, pz + r, _qc); for (const c of list) { if (c === v.collider || c.kind === 'ramp') continue; if (c.y1 < v.pos.y + 0.8 || c.y0 > v.pos.y + T.size[1]) continue; if (c.y1 - v.pos.y < 1.3 && Math.abs(v.speed) > 1 && c.y1 <= deckY + 1.3 && !c.passRay) continue; /* low ledges and kerbs: drive up them */ if (px + r > c.x0 && px - r < c.x1 && pz + r > c.z0 && pz - r < c.z1) return c; } return null; };
+  const r = Math.max(T.dim[0], T.dim[2]) * 0.4;
+  // the body is probed as two circles (front and back half) the width of the car, so a long car doesn't snag on things beside it
+  const hw = T.dim[0] * 0.5, off = Math.max(0, T.dim[2] * 0.5 - hw);
+  const hitAt = (px, pz) => { for (const s of off > 0 ? [off, -off] : [0]) { const c = hitCircle(px + fx * s, pz + fz * s, hw); if (c) return c; } return null; };
+  const hitCircle = (px, pz, r) => { const list = queryColliders(px - r, pz - r, px + r, pz + r, _qc); for (const c of list) { if (c === v.collider || c.kind === 'ramp') continue; if (c.y1 < v.pos.y + 0.8 * VEH_K || c.y0 > v.pos.y + T.dim[1]) continue; if (c.y1 - v.pos.y < 1.3 * VEH_K && Math.abs(v.speed) > 1 && c.y1 <= deckY + 1.3 * VEH_K && !c.passRay) continue; /* low ledges and kerbs: drive up them */ const qx = clamp(px, c.x0, c.x1), qz = clamp(pz, c.z0, c.z1); if ((px - qx) ** 2 + (pz - qz) ** 2 < r * r) return c; } return null; };
   const c = hitAt(nx, nz);
   if (c) {
     const sp = Math.abs(v.speed), ox = hitAt(nx, v.pos.z) ? null : [nx, v.pos.z], oz = hitAt(v.pos.x, nz) ? null : [v.pos.x, nz];
@@ -130,9 +143,9 @@ function driveVehicle(v, input, dt) {
     if (slide) { v.speed *= 0.86; nx = slide[0]; nz = slide[1]; } else { v.speed *= -0.25; return; }
   }
   v.pos.x = nx; v.pos.z = nz;
-  v.pos.y = T.boat || (T.hover && water) ? wlN + (T.hover ? 0.5 : 0) : groundAt(nx, nz, v.pos.y + 1.5, null, v) + (T.hover ? 0.6 : 0);
+  v.pos.y = T.boat || (T.hover && water) ? wlN + (T.hover ? 0.5 * VEH_K : 0) : groundAt(nx, nz, v.pos.y + 1.5 * VEH_K, null, v) + (T.hover ? 0.6 * VEH_K : 0);
   // run over players
-  if (Math.abs(v.speed) > 10) for (const a of ACTORS) { if (!a.alive || a === v.driver || a.state === 'vehicle' || a.state === 'plane' || (a === v.lastDriver && MATCH.time - v.exitT < 2.5)) continue; /* you can't be run over by the car you just jumped out of */ if (dist2(a.pos.x, a.pos.z, v.pos.x, v.pos.z) < 2.4 * 2.4 && Math.abs(a.pos.y - v.pos.y) < 2) { damageActor(a, Math.abs(v.speed) * 2, v.driver, { weapon: T.name, knock: new THREE.Vector3(fx * v.speed * 0.6, 8, fz * v.speed * 0.6) }); v.speed *= 0.7; } }
+  if (Math.abs(v.speed) > 10) for (const a of ACTORS) { if (!a.alive || a === v.driver || a.state === 'vehicle' || a.state === 'plane' || (a === v.lastDriver && MATCH.time - v.exitT < 2.5)) continue; /* you can't be run over by the car you just jumped out of */ if (dist2(a.pos.x, a.pos.z, v.pos.x, v.pos.z) < (2.4 * VEH_K) ** 2 && Math.abs(a.pos.y - v.pos.y) < 2 * VEH_K) { damageActor(a, Math.abs(v.speed) * 2, v.driver, { weapon: T.name, knock: new THREE.Vector3(fx * v.speed * 0.6, 8, fz * v.speed * 0.6) }); v.speed *= 0.7; } }
 }
 function updateVehicles(dt) {
   for (const v of VEHICLES) {
@@ -141,16 +154,16 @@ function updateVehicles(dt) {
     if (!v.driver) { v.speed *= Math.exp(-dt * 1.5); if (Math.abs(v.speed) > 0.3) driveVehicle(v, { x: 0, y: 0 }, dt); }
     const T = v.T; v.mesh.position.copy(v.pos); v.mesh.rotation.set(0, v.yaw + Math.PI, 0);
     // wheels roll with speed, front wheels steer, the body leans into turns and squats under acceleration
-    const U = v.mesh.userData; v.spin = (v.spin || 0) + v.speed * dt / 0.42; for (const wh of U.wheels) wh.rotation.x = -v.spin;
+    const U = v.mesh.userData; v.spin = (v.spin || 0) + v.speed * dt / (0.42 * VEH_K); for (const wh of U.wheels) wh.rotation.x = -v.spin;
     for (const wh of U.front) wh.rotation.y = -(v.steerIn || 0) * 0.45;
     const acc = (v.speed - (v.lastSpeed ?? v.speed)) / Math.max(dt, 1e-3); v.lastSpeed = v.speed;
     v.roll = lerp(v.roll || 0, -(v.steerIn || 0) * clamp(Math.abs(v.speed) / T.max, 0, 1) * (T.boat ? 0.18 : 0.08), Math.min(1, dt * 5)); v.squat = lerp(v.squat || 0, clamp(acc / 40, -0.08, 0.08), Math.min(1, dt * 5));
     if (U.body) { U.body.rotation.z = v.roll; U.body.rotation.x = -v.squat; }
-    if (!T.boat && !T.hover) { const fx = -Math.sin(v.yaw) * T.size[2] / 2, fz = -Math.cos(v.yaw) * T.size[2] / 2; const pitch = Math.atan2(H(v.pos.x + fx, v.pos.z + fz) - H(v.pos.x - fx, v.pos.z - fz), T.size[2]); v.mesh.rotation.x = -clamp(pitch, -0.5, 0.5); }
+    if (!T.boat && !T.hover) { const fx = -Math.sin(v.yaw) * T.dim[2] / 2, fz = -Math.cos(v.yaw) * T.dim[2] / 2; const pitch = Math.atan2(H(v.pos.x + fx, v.pos.z + fz) - H(v.pos.x - fx, v.pos.z - fz), T.dim[2]); v.mesh.rotation.x = -clamp(pitch, -0.5, 0.5); }
     else v.mesh.position.y += Math.sin(MATCH.time * 2 + v.pos.x) * 0.08;
     if (v.colPos.distanceTo(v.pos) > 0.8) vehicleCollider(v);
-    if (v.driver) { const d = v.driver; d.pos.copy(v.pos); d.pos.y += T.size[1] * 0.35; d.yaw = v.yaw; d.vel.set(-Math.sin(v.yaw) * v.speed, 0, -Math.cos(v.yaw) * v.speed); if (d === PLAYER) AUDIO.setLoop('engine', 0.15 + Math.abs(v.speed) / T.max * 0.25, 50 + Math.abs(v.speed) * 4); }
-    if (v.hp < v.maxHp * 0.3 && Math.random() < 0.3) FX.emit(v.pos.x, v.pos.y + T.size[1], v.pos.z, { col: 0x444444, speed: 0.5, vy: 2, life: 1.5, size: 0.8, grow: 1, solid: true });
+    if (v.driver) { const d = v.driver; d.pos.copy(v.pos); d.pos.y += T.dim[1] * 0.35; d.yaw = v.yaw; d.vel.set(-Math.sin(v.yaw) * v.speed, 0, -Math.cos(v.yaw) * v.speed); if (d === PLAYER) AUDIO.setLoop('engine', 0.15 + Math.abs(v.speed) / T.max * 0.25, 50 + Math.abs(v.speed) * 4); }
+    if (v.hp < v.maxHp * 0.3 && Math.random() < 0.3) FX.emit(v.pos.x, v.pos.y + T.dim[1], v.pos.z, { col: 0x444444, speed: 0.5, vy: 2, life: 1.5, size: 0.8, grow: 1, solid: true });
   }
 }
 function clearVehicles() { for (const v of VEHICLES) { removeCollider(v.collider); scene.remove(v.mesh); } VEHICLES.length = 0; }

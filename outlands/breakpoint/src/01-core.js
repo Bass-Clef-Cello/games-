@@ -4,7 +4,7 @@
 // here so gameplay code never hard-codes balance values.
 // ============================================================================
 // every person (players, bots, bosses, NPCs) is drawn and collides at twice the old size, and so are chests
-const ACTOR_K = 2, CHEST_K = 2;
+const ACTOR_K = 2, CHEST_K = 2, PICK_K = 2; // (dropped weapons, ammo, heals and materials too)
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -36,7 +36,7 @@ const utcWeekKey = (d = new Date()) => { const t = new Date(Date.UTC(d.getUTCFul
 const CONFIG = {
   maxParticipants: 100,
   stamina: { max: 100, drain: 14, regenDelay: 1.2, regen: 20, minToSprint: 20 },
-  move: { walk: 7.2, sprint: 10.8, crouch: 3.4, ads: 4.6, swim: 4.2, jump: 10.5, gravity: 28, slide: 15 },
+  move: { walk: 7.2, sprint: 10.8, crouch: 3.4, ads: 4.6, swim: 9.5, jump: 10.5, gravity: 28, slide: 15 },
   lootRarity: [['common', 45], ['uncommon', 28], ['rare', 16], ['epic', 8], ['legendary', 2.5], ['exotic', 0.5]], // (legacy; the tables below are used)
   // weapon rarity by loot source (weights, %). Every weapon can roll every rarity.
   loot: {

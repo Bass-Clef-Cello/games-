@@ -223,6 +223,9 @@ function updatePlayer(dt) {
     if (I.pressed('reload')) startReload(a);
   }
   a.ads = a.mode !== 'build' && I.down('aim') && a.onGround !== undefined && !a.emote;
+  // sprint, jump, then jump again in mid-air: a forward dash that costs extra stamina (once per jump)
+  if (a.onGround && a.state === 'ground') { a.dashUsed = false; a.sprintJump = false; if (I.pressed('jump') && a.sprinting && !a.crouch) a.sprintJump = true; }
+  else if (I.pressed('jump') && a.sprintJump && !a.dashUsed && !a.swim && a.state === 'ground' && !a.emote) sprintDash(a);
   moveActor(a, a.emote ? { x: 0, z: 0 } : wish, { jump: I.pressed('jump') && !a.emote, sprint, crouch }, dt);
   // aim & shoot
   const aim = computeAim(a);
@@ -242,6 +245,15 @@ function tryBuild(a) {
   const s = BUILD.targetFor(a, PC.buildType, PC.buildRot), ok = BUILD.canPlace(a, s, PC.buildMat);
   if (ok === 'ok') { a.mats[PC.buildMat] -= CONFIG.build.cost; BUILD.placeSpec(s, a, PC.buildMat); if (MATCH.infinite) a.mats[PC.buildMat] = 999; }
   else if (ok === 'mats' && PC.buildRepeat === 0) toast(`Not enough ${CONFIG.matName[PC.buildMat].toLowerCase()} — harvest with ${keyName('harvest')}`);
+}
+const DASH = { stamina: 30, speed: 2.0, lift: 5.5 };
+function sprintDash(a) {
+  if (a.stamina < DASH.stamina) { if (a === PLAYER) AUDIO.tone('ui', { f: 220, dur: 0.06, vol: 0.12, type: 'square' }); return; }
+  a.dashUsed = true; a.stamina -= DASH.stamina; a.staminaDelay = CONFIG.stamina.regenDelay;
+  const fx = -Math.sin(a.yaw), fz = -Math.cos(a.yaw), v = CONFIG.move.sprint * moveK(a) * DASH.speed;
+  a.vel.x = fx * v; a.vel.z = fz * v; a.vel.y = Math.max(a.vel.y, DASH.lift); a.knockT = 0.35; a.onGround = false;
+  const k = actorK(a); FX.burst(a.pos.x, a.pos.y + k, a.pos.z, 18, { col: 0xd8f0ff, speed: 3, vx: -fx * 6, vz: -fz * 6, life: 0.4, size: 0.35 });
+  AUDIO.noise('sfx', { dur: 0.25, vol: 0.35, f: 1800, fEnd: 500, type: 'bandpass', pos: a === PLAYER ? null : a.pos }); if (a === PLAYER) addShake(0.08);
 }
 function updateInteraction(a, dt) {
   const I = INPUT; let best = null, bd = 1e9, label = '';

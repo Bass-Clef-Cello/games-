@@ -245,7 +245,7 @@ const FLYING = [];
 function removePickup(p, to) { p.alive = false; if (p.mesh) { if (to && dist2(to.pos.x, to.pos.z, camera.position.x, camera.position.z) < 60 * 60) FLYING.push({ m: p.mesh, to, t: 0, from: p.mesh.position.clone() }); else scene.remove(p.mesh); p.mesh = null; } const i = PICKUPS.indexOf(p); if (i >= 0) PICKUPS.splice(i, 1); }
 function updateFlying(dt) { // picked-up items arc into the player and shrink away, with a small sparkle
   for (let i = FLYING.length - 1; i >= 0; i--) { const f = FLYING[i]; f.t += dt / 0.28; const k = Math.min(1, f.t), e = k * k;
-    f.m.position.lerpVectors(f.from, _v1.set(f.to.pos.x, f.to.pos.y + 1.2, f.to.pos.z), e); f.m.position.y += Math.sin(k * Math.PI) * 0.6; f.m.scale.setScalar(1 - e * 0.9);
+    f.m.position.lerpVectors(f.from, _v1.set(f.to.pos.x, f.to.pos.y + 1.2, f.to.pos.z), e); f.m.position.y += Math.sin(k * Math.PI) * 0.6; f.m.scale.setScalar((1 - e * 0.9) * PICK_K);
     if (k >= 1) { scene.remove(f.m); FX.burst(f.to.pos.x, f.to.pos.y + 1.2, f.to.pos.z, 6, { col: 0xfff2b0, speed: 1.6, life: 0.4, size: 0.18 }); FLYING.splice(i, 1); } }
 }
 function pickupLabel(p) {
@@ -271,7 +271,7 @@ function pickupMesh(p) {
   else if (p.kind === 'ammo') { const col = { light: 0x9ab4c8, medium: 0x7fd65a, heavy: 0x5a6aff, shells: 0xd83a3a, rockets: 0xff8a3a, bolts: 0xc8a070, cells: 0x3af0ff }[p.data.type]; g.add(part(geo('ammoBox', () => new THREE.BoxGeometry(0.42, 0.24, 0.26)), 0x3a4a3a)); const s = part(geo('ammoStripe', () => new THREE.BoxGeometry(0.43, 0.06, 0.27)), col, { emissive: col, ei: 0.4 }); g.add(s); }
   else if (p.kind === 'mats') { g.add(part(geo('matCube', () => new THREE.BoxGeometry(0.4, 0.4, 0.4)), MAT_COLORS[p.data.mat], { emissive: MAT_COLORS[p.data.mat], ei: 0.15 })); }
   else if (p.kind === 'artifact') return artifactMesh(p);
-  g.position.copy(p.pos); scene.add(g); return g;
+  g.position.copy(p.pos); g.scale.setScalar(PICK_K); scene.add(g); return g;
 }
 // chests: a gold-painted plank chest bound in dark iron with a golden glow leaking out, and the rare
 // Legendary chest: blue steel framed in silver with a glowing sigil lock and drifting blue wisps

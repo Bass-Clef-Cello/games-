@@ -137,7 +137,7 @@ const BUILDS = {
   fathletic: { name: 'Athletic', sex: 'f', kind: 'athletic', sh: 0.278,  chest: 0.182, waist: 0.14, hip: 0.206, arm: 0.9,  leg: 1.0,  bust: 0.026, pec: 0, glute: 0.034, tone: 0.9,  legK: 1.015, armK: 0.97, neck: 0.98, f: true },
   fstrong:   { name: 'Strong',   sex: 'f', kind: 'strong',   sh: 0.292, chest: 0.194,   waist: 0.152,  hip: 0.214, arm: 1.0,  leg: 1.06, bust: 0.032, pec: 0, glute: 0.036, tone: 0.95, legK: 1.0,   armK: 0.98, neck: 1.04, f: true, trap: 1.15, h: 0.985 },
   fbroad:    { name: 'Broad',    sex: 'f', kind: 'broad',    sh: 0.29, chest: 0.2, waist: 0.165, hip: 0.236, arm: 0.98, leg: 1.1,  bust: 0.04,  pec: 0, glute: 0.042, tone: 0.45, legK: 0.99,  armK: 0.97, neck: 1.02, f: true, belly: 0.012 },
-  fcurvy:    { name: 'Curvy',    sex: 'f', kind: 'curvy',    sh: 0.272, chest: 0.184,  waist: 0.134, hip: 0.234, arm: 0.86, leg: 1.04, bust: 0.06, pec: 0, glute: 0.05, tone: 0.45, legK: 1.0,   armK: 0.96, neck: 0.95, f: true },
+  fcurvy:    { name: 'Curvy',    sex: 'f', kind: 'curvy',    sh: 0.27, chest: 0.186, waist: 0.124, hip: 0.272, arm: 0.88, leg: 1.16, bust: 0.105, pec: 0, glute: 0.08, tone: 0.45, legK: 1.0,   armK: 0.96, neck: 0.95, f: true },
 };
 // older names still resolve
 Object.assign(BUILDS, { standard: BUILDS.maverage, fstandard: BUILDS.faverage, slim: BUILDS.mlean, athletic: BUILDS.mathletic, broad: BUILDS.mbroad, fslim: BUILDS.flean, fathletic2: BUILDS.fathletic });

@@ -175,22 +175,23 @@ table.stats td:last-child{text-align:right;font-weight:700}
 @media (max-width:820px){#menu header{padding:10px 12px;gap:8px}#nav{order:3;width:100%}.logo.sm{font-size:30px}#menu header .right{margin-left:auto}.side,.left{position:static;width:auto}#tabBody{padding:8px 12px}.logo{font-size:56px}.playbtn{font-size:40px}}
 
 /* ===================== Art direction v2: bright island adventure ===================== */
+/* (panels, buttons and HUD chrome now use the Vanguard's charcoal, olive, lime and violet) */
 :root{
-  --bg:#15181b; --panel:rgba(10,30,70,.84); --panel2:rgba(26,70,150,.92); --line:rgba(150,195,255,.22);
-  --ink:#f2f8ff; --dim:#a8c2ea; --amber:#ffb020; --teal:#3fd6ff; --blue:#2f86ff; --blue2:#6cc8ff;
+  --bg:#15181b; --panel:rgba(24,28,24,.84); --panel2:rgba(58,70,40,.92); --line:rgba(185,235,120,.22);
+  --ink:#f3f7ec; --dim:#b9c6a6; --amber:#ffb020; --teal:#9dff2a; --blue:#4f8a12; --blue2:#b4f060;
   --head:'Barlow Condensed','Arial Narrow',Impact,system-ui,sans-serif; --body:'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif;
   --ease:cubic-bezier(.2,.8,.2,1);
 }
 html,body{background:var(--bg)}
 h1,h2,h3,.head{font-family:var(--head);font-weight:800;font-style:italic;letter-spacing:.01em;text-transform:uppercase}
 .btn{border-radius:10px;transition:transform .15s var(--ease),background .2s,border-color .2s,filter .2s;background:rgba(255,255,255,.06)}
-.btn:hover{transform:translateY(-2px);border-color:rgba(150,195,255,.5)}
+.btn:hover{transform:translateY(-2px);border-color:rgba(185,235,120,.5)}
 .btn:active{transform:translateY(1px)}
 .btn.primary{background:linear-gradient(180deg,#ffd24a,#ff9a1f);color:#2a1400;box-shadow:0 4px 0 #b35a00,0 8px 18px rgba(255,150,30,.3)}
 .btn.primary:active{box-shadow:0 1px 0 #b35a00}
 .chip{background:var(--panel);border-color:var(--line);backdrop-filter:blur(6px)}
 #loading{background:radial-gradient(120% 90% at 50% 110%,#4e5a34 0%,#262b22 50%,#15181b 100%)}
-.logo{font-family:var(--head);font-weight:900;font-style:italic;letter-spacing:.01em;text-shadow:0 4px 0 #0b2a6e}
+.logo{font-family:var(--head);font-weight:900;font-style:italic;letter-spacing:.01em;text-shadow:0 4px 0 #1c2414}
 .logo.sm{font-size:34px}
 #menu header .right .chip{font-size:13px;padding:5px 10px}
 .logo span{color:var(--amber);letter-spacing:.35em;font-style:italic}
@@ -215,10 +216,10 @@ h1,h2,h3,.head{font-family:var(--head);font-weight:800;font-style:italic;letter-
 .playbtn::after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-18deg);animation:shine 3.4s ease-in-out infinite;pointer-events:none}
 @keyframes shine{0%,55%{left:-40%}85%,100%{left:120%}}
 .mode button{border-radius:12px;background:rgba(255,255,255,.04);transition:transform .15s var(--ease),border-color .15s,background .2s}
-.mode button:hover{transform:translateY(-2px);border-color:rgba(150,195,255,.5)}
+.mode button:hover{transform:translateY(-2px);border-color:rgba(185,235,120,.5)}
 .mode button.on{border-color:var(--amber);background:rgba(255,176,32,.14)}
 .mode b{font-family:var(--head);font-style:italic;font-weight:800;font-size:21px}
-.notice{border-left-color:var(--blue2);background:rgba(47,134,255,.12);border-radius:8px}
+.notice{border-left-color:var(--blue2);background:rgba(150,230,50,.12);border-radius:8px}
 .prog{height:8px;border-radius:6px;background:rgba(255,255,255,.12)}
 .prog i{background:linear-gradient(90deg,var(--blue),var(--blue2))}
 .tier{background:rgba(255,255,255,.04);border-radius:12px;transition:transform .15s var(--ease)}
@@ -228,44 +229,44 @@ h1,h2,h3,.head{font-family:var(--head);font-weight:800;font-style:italic;letter-
 #mini{border-radius:16px;border:3px solid rgba(255,255,255,.85);box-shadow:0 6px 18px rgba(0,0,0,.35)}
 #locName{font-family:var(--head);font-style:italic;font-weight:800;font-size:26px;text-transform:uppercase;text-shadow:0 2px 0 rgba(0,20,60,.7)}
 #stormInfo{font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.8)}
-#hudTR .chip{font-family:var(--head);font-weight:800;font-style:italic;font-size:22px;padding:3px 14px;background:rgba(10,30,70,.75)}
-#feed div{background:rgba(10,30,70,.72);border-radius:8px;padding:4px 10px;backdrop-filter:blur(4px);animation:feedIn .25s var(--ease)}
+#hudTR .chip{font-family:var(--head);font-weight:800;font-style:italic;font-size:22px;padding:3px 14px;background:rgba(24,28,24,.75)}
+#feed div{background:rgba(24,28,24,.72);border-radius:8px;padding:4px 10px;backdrop-filter:blur(4px);animation:feedIn .25s var(--ease)}
 @keyframes feedIn{from{opacity:0;transform:translateX(16px)}}
 #feed .me{color:#ffd24a;box-shadow:inset 3px 0 0 var(--amber)}
-.vbar{height:18px;border-radius:6px;background:rgba(6,20,46,.65);box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.vbar{height:18px;border-radius:6px;background:rgba(16,19,18,.65);box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .vbar i{transition:width .2s var(--ease);background-image:repeating-linear-gradient(90deg,transparent 0 calc(25% - 2px),rgba(0,0,0,.25) calc(25% - 2px) 25%)!important}
 #shBar i{background-color:#3aa8ff}#hpBar i{background-color:#5be06c}
 .vbar b{font-family:var(--head);font-style:italic;font-weight:800;font-size:15px;letter-spacing:.03em}
 #stBar{height:6px}#stBar i{background:#ffd24a;background-image:none!important}
-.slot{border-radius:12px;background:linear-gradient(170deg,color-mix(in srgb,var(--rc,#334) 45%,rgba(6,20,46,.8)),rgba(6,20,46,.8));border-width:2px;transition:transform .15s var(--ease),box-shadow .15s}
+.slot{border-radius:12px;background:linear-gradient(170deg,color-mix(in srgb,var(--rc,#334) 45%,rgba(16,19,18,.8)),rgba(16,19,18,.8));border-width:2px;transition:transform .15s var(--ease),box-shadow .15s}
 .slot.sel{transform:translateY(-8px) scale(1.06);border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.25),0 8px 18px rgba(0,0,0,.35)}
 .slot .nm{font-weight:700}
 #ammo{font-family:var(--head);font-style:italic;font-weight:900;font-size:52px;text-shadow:0 3px 0 rgba(0,20,60,.7)}
-#mats div{background:rgba(10,30,70,.75);border-radius:9px}
+#mats div{background:rgba(24,28,24,.75);border-radius:9px}
 #announce{font-family:var(--head);font-style:italic;font-weight:900;font-size:52px;text-transform:uppercase;text-shadow:0 4px 0 rgba(0,20,60,.8),0 0 24px rgba(0,0,0,.35);transition:opacity .35s}
 #announce small{font-family:var(--body);font-style:normal;font-weight:600;text-transform:none;text-shadow:0 1px 3px #000}
-#prompt{background:rgba(10,30,70,.82);border:1px solid var(--line);border-radius:10px;backdrop-filter:blur(4px)}
+#prompt{background:rgba(24,28,24,.82);border:1px solid var(--line);border-radius:10px;backdrop-filter:blur(4px)}
 .kbd{background:#fff;color:#0a1e46;border:none;border-radius:6px;font-weight:800}
-.ab{border-radius:12px;background:rgba(6,20,46,.75)}
+.ab{border-radius:12px;background:rgba(16,19,18,.75)}
 #overlay{background:rgba(4,12,30,.62)}
 #overlay .box{animation:paneIn .35s var(--ease)}
-.toast{background:rgba(10,30,70,.92);border-left-color:var(--blue2);border-radius:10px;font-weight:700}
-#modeTag{background:rgba(10,30,70,.6);border-radius:8px}
-#trainPanel{background:rgba(10,30,70,.85)}
+.toast{background:rgba(24,28,24,.92);border-left-color:var(--blue2);border-radius:10px;font-weight:700}
+#modeTag{background:rgba(24,28,24,.6);border-radius:8px}
+#trainPanel{background:rgba(24,28,24,.85)}
 
 /* ===================== Lobby v3 (stage layout) ===================== */
 #menu header{padding:12px 16px}
 .logo.sm{font-size:36px}.logo.sm span{display:none}
 #nav{padding:4px;gap:2px}
 .tab{font-size:14px;padding:9px 16px}
-.tab.on{background:#1f4fb8;box-shadow:none}
+.tab.on{background:linear-gradient(180deg,#9ad83a,#4f8a12);color:#fff;box-shadow:0 2px 0 #2e520a}
 .tab.gold{color:#ffd24a}
 #menu header .right{gap:10px}
-#menu header .right .chip{font-size:15px;padding:9px 16px;border-radius:12px;font-weight:700;background:rgba(10,30,70,.86)}
-.lvbar{display:inline-block;width:110px;height:6px;border-radius:4px;background:rgba(255,255,255,.15);margin-left:10px;vertical-align:middle;overflow:hidden}.lvbar i{display:block;height:100%;background:#6cc8ff}
+#menu header .right .chip{font-size:15px;padding:9px 16px;border-radius:12px;font-weight:700;background:rgba(24,28,24,.86)}
+.lvbar{display:inline-block;width:110px;height:6px;border-radius:4px;background:rgba(255,255,255,.15);margin-left:10px;vertical-align:middle;overflow:hidden}.lvbar i{display:block;height:100%;background:#b4f060}
 .coin{display:inline-block;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,#f4b81c 55%,#b9790a);margin-right:8px;vertical-align:-2px;box-shadow:0 0 6px rgba(255,200,60,.5)}
 .chip.cr{color:#ffe07a}
-.setb{cursor:pointer;border:1px solid var(--line);color:var(--ink)}.setb.on{background:#1f4fb8!important}
+.setb{cursor:pointer;border:1px solid var(--line);color:var(--ink)}.setb.on{background:#4f8a12!important}
 .gear{display:inline-block;width:14px;height:14px;border-radius:50%;border:3px dotted #fff;margin-right:8px;vertical-align:-2px}
 .lb-col{position:absolute;right:16px;top:122px;bottom:16px;width:min(400px,94vw);display:flex;flex-direction:column;gap:10px}
 .tut{display:flex;gap:12px;align-items:center;text-align:left;background:linear-gradient(90deg,rgba(60,50,20,.85),rgba(20,30,60,.85));border:1px solid #c9a23a;border-radius:12px;padding:10px 14px;cursor:pointer;transition:transform .15s var(--ease)}
@@ -278,27 +279,27 @@ h1,h2,h3,.head{font-family:var(--head);font-weight:800;font-style:italic;letter-
 .pl-body{padding:0 12px 12px;overflow:auto}
 .pl-row{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.05);border-radius:10px;padding:10px 12px;margin-top:6px;font-size:14px}
 .pl-row .muted{margin-left:auto;font-size:12px}.pl-row .botTag{margin-left:auto}
-.pl-row.me{background:rgba(47,134,255,.16)}
-.dot{width:9px;height:9px;border-radius:50%;background:#5a6a8a;flex:none}.dot.on{background:#5be06c;box-shadow:0 0 6px #5be06c}.dot.bot{background:#6cc8ff}
+.pl-row.me{background:rgba(150,230,50,.16)}
+.dot{width:9px;height:9px;border-radius:50%;background:#5a6a8a;flex:none}.dot.on{background:#5be06c;box-shadow:0 0 6px #5be06c}.dot.bot{background:#b4f060}
 .chev{width:12px;height:12px;border-right:3px solid #8fd0ff;border-bottom:3px solid #8fd0ff;transform:rotate(45deg);margin-top:6px;transition:transform .2s}.chev.up{transform:rotate(-135deg);margin-top:12px}
 .mode-row{display:grid;grid-template-columns:1fr 112px;gap:10px}
 .modecard{position:relative;text-align:left;padding:12px 16px;cursor:pointer;color:var(--ink)}.modecard .chev{position:absolute;right:16px;top:20px}
 .mc-name{font-family:var(--head);font-style:italic;font-weight:900;font-size:24px;text-transform:uppercase;line-height:1.05}
 .bz{padding:6px;display:flex;flex-direction:column;gap:6px;justify-content:center}
 .bz button{border:0;border-radius:9px;padding:8px 4px;font-family:var(--head);font-style:italic;font-weight:900;font-size:14px;background:transparent;color:var(--dim);cursor:pointer}
-.bz button.on{background:linear-gradient(180deg,#6cc8ff,#2f86ff);color:#fff;box-shadow:0 3px 0 #144bb0}
+.bz button.on{background:linear-gradient(180deg,#b4f060,#4f8a12);color:#fff;box-shadow:0 3px 0 #2e520a}
 .mode-pop{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;animation:paneIn .25s var(--ease)}
-.mp{text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);cursor:pointer}.mp.on{border-color:#6cc8ff;background:rgba(47,134,255,.18)}
+.mp{text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);cursor:pointer}.mp.on{border-color:#b4f060;background:rgba(150,230,50,.18)}
 .mp b{display:block;font-family:var(--head);font-style:italic;font-weight:900;font-size:18px;text-transform:uppercase}.mp small{color:var(--dim)}
-.play2{border:0;border-radius:16px;padding:12px 10px 10px;cursor:pointer;color:#fff;background:linear-gradient(180deg,#7ad0ff,#2f86ff);box-shadow:0 6px 0 #144bb0,0 12px 30px rgba(47,134,255,.4);position:relative;overflow:hidden;transition:transform .15s var(--ease),filter .15s}
-.play2:hover{transform:translateY(-2px);filter:brightness(1.07)}.play2:active{transform:translateY(3px);box-shadow:0 2px 0 #144bb0}
+.play2{border:0;border-radius:16px;padding:12px 10px 10px;cursor:pointer;color:#fff;background:linear-gradient(180deg,#9ad83a,#4f8a12);box-shadow:0 6px 0 #2e520a,0 12px 30px rgba(150,230,50,.4);position:relative;overflow:hidden;transition:transform .15s var(--ease),filter .15s}
+.play2:hover{transform:translateY(-2px);filter:brightness(1.07)}.play2:active{transform:translateY(3px);box-shadow:0 2px 0 #2e520a}
 .play2 b{display:block;font-family:var(--head);font-style:italic;font-weight:900;font-size:48px;line-height:.9}.play2 small{font-weight:700;color:#e6f1ff}
 .play2::after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.4),transparent);transform:skewX(-18deg);animation:shine 3.4s ease-in-out infinite}
 #lobbyUI{position:fixed;inset:0;pointer-events:none;z-index:9}
-#namePlate{position:absolute;transform:translate(-50%,-50%);background:rgba(10,30,70,.85);border:1px solid var(--line);border-radius:999px;padding:7px 44px;font-family:var(--head);font-style:italic;font-weight:900;font-size:20px;letter-spacing:.03em;white-space:nowrap}
+#namePlate{position:absolute;transform:translate(-50%,-50%);background:rgba(24,28,24,.85);border:1px solid var(--line);border-radius:999px;padding:7px 44px;font-family:var(--head);font-style:italic;font-weight:900;font-size:20px;letter-spacing:.03em;white-space:nowrap}
 .invite{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;background:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;color:#fff}
 .invite span{width:66px;height:66px;border-radius:50%;border:2px dashed rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:300;transition:transform .15s var(--ease),border-color .15s}
-.invite:hover span{transform:scale(1.08);border-color:#6cc8ff;border-style:solid}
+.invite:hover span{transform:scale(1.08);border-color:#b4f060;border-style:solid}
 .invite b{font-family:var(--head);font-style:italic;font-weight:900;font-size:14px;letter-spacing:.04em;text-shadow:0 1px 3px #000}
 #buildTag{position:fixed;left:10px;bottom:6px;font-size:11px;color:rgba(200,215,255,.35)}
 @media (max-width:820px){.setl{display:none}#menu header .right .chip{padding:8px 12px;font-size:14px}.lvbar{width:60px}.lb-col{position:static;width:auto;margin-top:58vh}#namePlate{font-size:16px;padding:5px 24px}.invite{display:none}}
@@ -343,6 +344,7 @@ h1,h2,h3,.head{font-family:var(--head);font-weight:800;font-style:italic;letter-
 #bossBar .bbTrack{height:9px;margin-top:4px;background:rgba(0,0,0,.55);border:1px solid rgba(58,255,138,.4);border-radius:5px;overflow:hidden}#bossBar .bbSh{height:100%;background:linear-gradient(90deg,#2a7bff,#5ad0ff);transition:width .15s}#bossBar .bbHp{height:100%;background:linear-gradient(90deg,#1f8a4a,#3aff8a);transition:width .15s}
 #bossBar.mini .bbName{color:#ff9a32;text-shadow:0 0 10px rgba(255,154,50,.6)}#bossBar.mini .bbName span{color:#ffd8a8}#bossBar.mini .bbTrack{border-color:rgba(255,154,50,.5)}#bossBar.mini .bbHp{background:linear-gradient(90deg,#c8601a,#ff9a32)}
 .bodyPick{margin:6px 0 10px;padding:10px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid var(--line);display:flex;flex-direction:column;gap:6px}.bodyPick .row{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.bodyPick .row .muted{width:46px}
+#nav .btn.primary,.subtabs .btn.primary{background:linear-gradient(180deg,#9ad83a,#4f8a12);color:#fff;box-shadow:0 3px 0 #2e520a}.pane{border-color:rgba(122,61,255,.28)}
 #bossBar .bbInfo{font-size:12px;color:#cfe;margin-top:3px;text-shadow:0 1px 2px #000}#bossBar.p2 .bbName{color:#7affb0;animation:bbp .6s infinite alternate}@keyframes bbp{to{text-shadow:0 0 18px #3aff8a,0 0 4px #b07aff}}
 .acard.unk img{filter:brightness(0) opacity(.55)} .acard.unk b{opacity:.7} .acard.exotic{box-shadow:0 0 14px rgba(31,232,255,.35)}
 @media (max-width:820px){#inv .invBox,.insp{grid-template-columns:1fr} #pickCard{left:50%;transform:translateX(-50%);top:auto;bottom:150px}}
@@ -391,7 +393,7 @@ h1,h2,h3,.head{font-family:var(--head);font-weight:800;font-style:italic;letter-
 .pc-card h4{font-family:var(--head);font-size:20px;letter-spacing:.04em;margin:2px 0 8px;}
 .pc-row{display:flex;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);} .pc-row:last-child{border-bottom:0;}
 .pc-row label{flex:1;min-width:0;font-size:14px;color:#dbe3f5;} .pc-row .pv{min-width:56px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;}
-.pc-row input[type=range]{flex:1.4;min-width:90px;appearance:none;-webkit-appearance:none;height:6px;border-radius:3px;background:linear-gradient(90deg,#2f86ff 0,#6cc8ff var(--p,50%),rgba(255,255,255,.14) var(--p,50%));}
+.pc-row input[type=range]{flex:1.4;min-width:90px;appearance:none;-webkit-appearance:none;height:6px;border-radius:3px;background:linear-gradient(90deg,#4f8a12 0,#b4f060 var(--p,50%),rgba(255,255,255,.14) var(--p,50%));}
 .pc-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 0 8px rgba(108,200,255,.9);}
 .pc-row input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:0;}
 .pc-row select{background:#151c30;color:#eef3ff;border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:5px 8px;}
@@ -460,7 +462,7 @@ h1,h2,h3,.head{font-family:var(--head);font-weight:800;font-style:italic;letter-
 // here so gameplay code never hard-codes balance values.
 // ============================================================================
 // every person (players, bots, bosses, NPCs) is drawn and collides at twice the old size, and so are chests
-const ACTOR_K = 2, CHEST_K = 2;
+const ACTOR_K = 2, CHEST_K = 2, PICK_K = 2; // (dropped weapons, ammo, heals and materials too)
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -492,7 +494,7 @@ const utcWeekKey = (d = new Date()) => { const t = new Date(Date.UTC(d.getUTCFul
 const CONFIG = {
   maxParticipants: 100,
   stamina: { max: 100, drain: 14, regenDelay: 1.2, regen: 20, minToSprint: 20 },
-  move: { walk: 7.2, sprint: 10.8, crouch: 3.4, ads: 4.6, swim: 4.2, jump: 10.5, gravity: 28, slide: 15 },
+  move: { walk: 7.2, sprint: 10.8, crouch: 3.4, ads: 4.6, swim: 9.5, jump: 10.5, gravity: 28, slide: 15 },
   lootRarity: [['common', 45], ['uncommon', 28], ['rare', 16], ['epic', 8], ['legendary', 2.5], ['exotic', 0.5]], // (legacy; the tables below are used)
   // weapon rarity by loot source (weights, %). Every weapon can roll every rarity.
   loot: {
@@ -3791,7 +3793,7 @@ const BUILDS = {
   fathletic: { name: 'Athletic', sex: 'f', kind: 'athletic', sh: 0.278,  chest: 0.182, waist: 0.14, hip: 0.206, arm: 0.9,  leg: 1.0,  bust: 0.026, pec: 0, glute: 0.034, tone: 0.9,  legK: 1.015, armK: 0.97, neck: 0.98, f: true },
   fstrong:   { name: 'Strong',   sex: 'f', kind: 'strong',   sh: 0.292, chest: 0.194,   waist: 0.152,  hip: 0.214, arm: 1.0,  leg: 1.06, bust: 0.032, pec: 0, glute: 0.036, tone: 0.95, legK: 1.0,   armK: 0.98, neck: 1.04, f: true, trap: 1.15, h: 0.985 },
   fbroad:    { name: 'Broad',    sex: 'f', kind: 'broad',    sh: 0.29, chest: 0.2, waist: 0.165, hip: 0.236, arm: 0.98, leg: 1.1,  bust: 0.04,  pec: 0, glute: 0.042, tone: 0.45, legK: 0.99,  armK: 0.97, neck: 1.02, f: true, belly: 0.012 },
-  fcurvy:    { name: 'Curvy',    sex: 'f', kind: 'curvy',    sh: 0.272, chest: 0.184,  waist: 0.134, hip: 0.234, arm: 0.86, leg: 1.04, bust: 0.06, pec: 0, glute: 0.05, tone: 0.45, legK: 1.0,   armK: 0.96, neck: 0.95, f: true },
+  fcurvy:    { name: 'Curvy',    sex: 'f', kind: 'curvy',    sh: 0.27, chest: 0.186, waist: 0.124, hip: 0.272, arm: 0.88, leg: 1.16, bust: 0.105, pec: 0, glute: 0.08, tone: 0.45, legK: 1.0,   armK: 0.96, neck: 0.95, f: true },
 };
 // older names still resolve
 Object.assign(BUILDS, { standard: BUILDS.maverage, fstandard: BUILDS.faverage, slim: BUILDS.mlean, athletic: BUILDS.mathletic, broad: BUILDS.mbroad, fslim: BUILDS.flean, fathletic2: BUILDS.fathletic });
@@ -5449,7 +5451,7 @@ const FLYING = [];
 function removePickup(p, to) { p.alive = false; if (p.mesh) { if (to && dist2(to.pos.x, to.pos.z, camera.position.x, camera.position.z) < 60 * 60) FLYING.push({ m: p.mesh, to, t: 0, from: p.mesh.position.clone() }); else scene.remove(p.mesh); p.mesh = null; } const i = PICKUPS.indexOf(p); if (i >= 0) PICKUPS.splice(i, 1); }
 function updateFlying(dt) { // picked-up items arc into the player and shrink away, with a small sparkle
   for (let i = FLYING.length - 1; i >= 0; i--) { const f = FLYING[i]; f.t += dt / 0.28; const k = Math.min(1, f.t), e = k * k;
-    f.m.position.lerpVectors(f.from, _v1.set(f.to.pos.x, f.to.pos.y + 1.2, f.to.pos.z), e); f.m.position.y += Math.sin(k * Math.PI) * 0.6; f.m.scale.setScalar(1 - e * 0.9);
+    f.m.position.lerpVectors(f.from, _v1.set(f.to.pos.x, f.to.pos.y + 1.2, f.to.pos.z), e); f.m.position.y += Math.sin(k * Math.PI) * 0.6; f.m.scale.setScalar((1 - e * 0.9) * PICK_K);
     if (k >= 1) { scene.remove(f.m); FX.burst(f.to.pos.x, f.to.pos.y + 1.2, f.to.pos.z, 6, { col: 0xfff2b0, speed: 1.6, life: 0.4, size: 0.18 }); FLYING.splice(i, 1); } }
 }
 function pickupLabel(p) {
@@ -5475,7 +5477,7 @@ function pickupMesh(p) {
   else if (p.kind === 'ammo') { const col = { light: 0x9ab4c8, medium: 0x7fd65a, heavy: 0x5a6aff, shells: 0xd83a3a, rockets: 0xff8a3a, bolts: 0xc8a070, cells: 0x3af0ff }[p.data.type]; g.add(part(geo('ammoBox', () => new THREE.BoxGeometry(0.42, 0.24, 0.26)), 0x3a4a3a)); const s = part(geo('ammoStripe', () => new THREE.BoxGeometry(0.43, 0.06, 0.27)), col, { emissive: col, ei: 0.4 }); g.add(s); }
   else if (p.kind === 'mats') { g.add(part(geo('matCube', () => new THREE.BoxGeometry(0.4, 0.4, 0.4)), MAT_COLORS[p.data.mat], { emissive: MAT_COLORS[p.data.mat], ei: 0.15 })); }
   else if (p.kind === 'artifact') return artifactMesh(p);
-  g.position.copy(p.pos); scene.add(g); return g;
+  g.position.copy(p.pos); g.scale.setScalar(PICK_K); scene.add(g); return g;
 }
 // chests: a gold-painted plank chest bound in dark iron with a golden glow leaking out, and the rare
 // Legendary chest: blue steel framed in silver with a glowing sigil lock and drifting blue wisps
@@ -5812,7 +5814,9 @@ function refreshHeldModel(a) {
 const PR = 0.42; // player radius at size 1 (actors use PR * actorK)
 // an actor's size: the global character scale times its own (bosses are bigger); in a vehicle the body is drawn
 // at the old size so it fits the seat
-function actorK(a) { return (a.state === 'vehicle' ? 1 : ACTOR_K) * (a.sizeK || 1); }
+function actorK(a) { return ACTOR_K * (a.sizeK || 1); }
+// stride for the character scale: at 2x size people move 1.5x as fast (bosses' extra size doesn't add speed)
+function moveK(a) { return 1 + (ACTOR_K - 1) * 0.5; }
 // the ground you stand on matches the terrain as it is drawn up close (its finest mesh is a 3.125 m triangle grid)
 let HV_G = 200 / 64, HV_N = 2, HV_CACHE = null, HV_ON = false;
 function hvInit() { HV_G = TERRAIN.chunk / 64; HV_N = Math.round(WORLD.size / HV_G) + 2; HV_CACHE = new Float32Array(HV_N * HV_N).fill(NaN); HV_ON = true; }
@@ -5866,12 +5870,13 @@ function moveActor(a, wish, flags, dt) {
   if (wantsSprint && (a.sprinting ? a.stamina > 0 : a.stamina >= S.minToSprint)) { a.sprinting = true; a.stamina = Math.max(0, a.stamina - S.drain * dt); a.staminaDelay = S.regenDelay; if (a.stamina <= 0) a.sprinting = false; }
   else { a.sprinting = false; if (a.staminaDelay > 0) a.staminaDelay -= dt; else a.stamina = Math.min(S.max, a.stamina + S.regen * dt); }
   // slide: crouch while sprinting
-  if (flags.crouch && a.sprinting && a.onGround && !a.slide) { a.slide = true; a.slideT = 0.9; const f = M.slide / Math.max(0.01, wl); a.vel.x = wish.x * f; a.vel.z = wish.z * f; }
+  if (flags.crouch && a.sprinting && a.onGround && !a.slide) { a.slide = true; a.slideT = 0.9; const f = M.slide * moveK(a) / Math.max(0.01, wl); a.vel.x = wish.x * f; a.vel.z = wish.z * f; }
   if (a.slide) { a.slideT -= dt; if (a.slideT <= 0 || !a.onGround) a.slide = false; }
   a.crouch = !!flags.crouch && !a.sprinting;
   let speed = swimming ? M.swim : a.crouch ? M.crouch : a.sprinting ? M.sprint : a.ads ? M.ads : M.walk;
   if (a.state === 'downed') speed = 1.6;
   if (a.speedK) speed *= a.speedK; // Ragnar and Vexa are quicker than anyone
+  speed *= moveK(a); // bigger bodies cover ground faster (everyone the same size gets the same speed)
   if (a.healT > 0) speed = Math.min(speed, M.ads);
   speed *= slowMul; if (a.element && a.element.id === 'air') speed *= 1.12; // Air: lighter on your feet
   const accel = a.onGround || swimming ? 60 : a.element && a.element.id === 'air' ? 30 : 12; // and far better control in the air
@@ -6068,14 +6073,14 @@ function updateCameraInner(dt) {
   const ads = a === PLAYER && a.ads, w = heldWeapon(a);
   const scoped = ads && w && w.scope;
   const veh = a.vehicle;
-  const ck = actorK(a), tgtDist = veh ? 8.5 : (a.state === 'glide' ? 7.5 : a.state === 'fall' ? 6.5 : ads ? 1.7 : a.mode === 'build' ? 4.2 : a.emote ? 4.6 : a.swim ? 4.2 : 3.6) * ck;
+  const ck = actorK(a), tgtDist = veh ? 8.5 * VEH_K : (a.state === 'glide' ? 7.5 : a.state === 'fall' ? 6.5 : ads ? 1.7 : a.mode === 'build' ? 4.2 : a.emote ? 4.6 : a.swim ? 4.2 : 3.6) * ck;
   CAM.dist = lerp(CAM.dist, tgtDist, Math.min(1, dt * (CAM.dist < tgtDist ? 3 : 10))); // pulls back gently, closes in quickly
   const fovT = scoped ? g.fov / (w.scopeZoom || 4) : ads ? g.fov * 0.78 : a.sprinting ? g.fov * 1.06 : g.fov;
   CAM.fov = lerp(CAM.fov, fovT, Math.min(1, dt * 12)); camera.fov = CAM.fov; camera.updateProjectionMatrix();
   $('#scope').classList.toggle('hidden', !scoped || CAM.fov > g.fov * 0.6);
   const yaw = a.yaw, pitch = a.pitch, right = veh ? 0 : (ads ? 0.62 : 0.75) * ck;
   // eye height eases between standing, crouching and sliding; landings dip the camera a touch
-  CAM.crY = lerp(CAM.crY, veh ? 2.2 : (a.crouch || a.slide ? 1.2 : a.state === 'downed' ? 0.9 : a.state === 'glide' ? 2.2 : 1.7) * ck, Math.min(1, dt * 10));
+  CAM.crY = lerp(CAM.crY, veh ? 2.2 * VEH_K : (a.crouch || a.slide ? 1.2 : a.state === 'downed' ? 0.9 : a.state === 'glide' ? 2.2 : 1.7) * ck, Math.min(1, dt * 10));
   CAM.dipCur = lerp(CAM.dipCur, CAM.dip, Math.min(1, dt * 18)); CAM.dip = Math.max(0, CAM.dip - dt * 1.6);
   const tgt = _ao.set(a.pos.x, a.pos.y + CAM.crY - CAM.dipCur, a.pos.z);
   // follow with a short spring so bumps, steps and network-style jitter never shake the view
@@ -7565,7 +7570,9 @@ const VEH_TYPES = {
   motorboat: { name: 'Motorboat', max: 24, accel: 10, turn: 1.4, hp: 650, col: 0xc8a060, size: [2.4, 1.2, 5.4], seats: 4, boat: true },
 };
 const VEHICLES = [];
-for (const k in VEH_TYPES) VEH_TYPES[k].type = k;
+// vehicles are built at their original size and scaled to fit the bigger people: VEH_K for the model, T.dim for physics
+const VEH_K = ACTOR_K;
+for (const k in VEH_TYPES) { const T = VEH_TYPES[k]; T.type = k; T.dim = T.size.map(v => v * VEH_K); T.max *= 1.5; T.accel *= 1.5; }
 // side profiles (z forward, y up) extruded across the car's width
 const VEH_PROFILES = {
   sedan: [[-2.2, 0.35], [-2.25, 0.85], [-1.4, 0.95], [-0.9, 1.45], [0.6, 1.45], [1.15, 0.98], [2.15, 0.85], [2.2, 0.35]],
@@ -7635,16 +7642,24 @@ function vehicleMesh(T) {
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   g.rotation.order = 'YXZ'; scene.add(g); return g;
 }
+// the nearest spot where the (bigger) vehicle doesn't overlap a wall, tree or rock
+function vehicleClearSpot(T, x, z) {
+  const r = Math.max(T.dim[0], T.dim[2]) * 0.5, free = (px, pz) => { const g = T.boat ? waterAt(px, pz) : groundAt(px, pz, 999); return !queryColliders(px - r, pz - r, px + r, pz + r, []).some(c => c.on !== false && c.kind !== 'ramp' && c.y1 > g + 0.6 && c.y0 < g + T.dim[1] && Math.hypot(px - clamp(px, c.x0, c.x1), pz - clamp(pz, c.z0, c.z1)) < r); };
+  if (free(x, z)) return [x, z];
+  for (let d = 2; d <= 16; d += 2) for (let k = 0; k < 12; k++) { const an = k / 12 * Math.PI * 2, px = x + Math.cos(an) * d, pz = z + Math.sin(an) * d; if ((T.boat ? H(px, pz) < waterAt(px, pz) - 1 : H(px, pz) > waterAt(px, pz) + 0.3) && free(px, pz)) return [px, pz]; }
+  return [x, z];
+}
 function spawnVehicle(type, x, z, yaw = rand(0, 6.28)) {
-  const T = VEH_TYPES[type], v = { vehicle: true, type, T, pos: new THREE.Vector3(x, 0, z), yaw, speed: 0, hp: T.hp, maxHp: T.hp, alive: true, driver: null, mat: 'metal', mesh: vehicleMesh(T), collider: null };
+  [x, z] = vehicleClearSpot(VEH_TYPES[type], x, z);
+  const T = VEH_TYPES[type], v = { vehicle: true, type, T, pos: new THREE.Vector3(x, 0, z), yaw, speed: 0, hp: T.hp, maxHp: T.hp, alive: true, driver: null, mat: 'metal', mesh: vehicleMesh(T), collider: null }; v.mesh.scale.setScalar(VEH_K);
   v.pos.y = T.boat ? waterAt(x, z) : groundAt(x, z, 999); VEHICLES.push(v); vehicleCollider(v); return v;
 }
 function vehicleCollider(v) {
-  if (v.collider) removeCollider(v.collider); const r = Math.max(v.T.size[0], v.T.size[2]) * 0.38;
-  v.collider = boxCollider(v.pos.x - r, v.pos.y, v.pos.z - r, v.pos.x + r, v.pos.y + v.T.size[1], v.pos.z + r, v, { mat: 'metal' }); v.colPos = v.pos.clone();
+  if (v.collider) removeCollider(v.collider); const r = Math.max(v.T.dim[0], v.T.dim[2]) * 0.38;
+  v.collider = boxCollider(v.pos.x - r, v.pos.y, v.pos.z - r, v.pos.x + r, v.pos.y + v.T.dim[1], v.pos.z + r, v, { mat: 'metal' }); v.colPos = v.pos.clone();
 }
 function enterVehicle(a, v) { if (v.driver || !v.alive) return; v.driver = a; a.vehicle = v; a.state = 'vehicle'; a.mode = a.mode === 'build' ? 'tool' : a.mode; if (a === PLAYER) toast(`${v.T.name} — ${keyName('forward')}/${keyName('back')} drive · ${keyName('interact')} exit`); AUDIO.loop('engine', 'vehicles', 60, 0.2); }
-function exitVehicle(a) { if (a.vehicle) { a.vehicle.lastDriver = a; a.vehicle.exitT = MATCH ? MATCH.time : 0; } const v = a.vehicle; if (!v) return; v.driver = null; a.vehicle = null; if (a.state === 'vehicle') a.state = 'ground'; const side = new THREE.Vector3(Math.cos(v.yaw), 0, -Math.sin(v.yaw)).multiplyScalar(v.T.size[0] / 2 + 1); a.pos.copy(v.pos).add(side); a.pos.y = groundAt(a.pos.x, a.pos.z, v.pos.y + 3, null, v); a.vel.set(0, 0, 0); if (a === PLAYER) AUDIO.setLoop('engine', 0); }
+function exitVehicle(a) { if (a.vehicle) { a.vehicle.lastDriver = a; a.vehicle.exitT = MATCH ? MATCH.time : 0; } const v = a.vehicle; if (!v) return; v.driver = null; a.vehicle = null; if (a.state === 'vehicle') a.state = 'ground'; const side = new THREE.Vector3(Math.cos(v.yaw), 0, -Math.sin(v.yaw)).multiplyScalar(v.T.dim[0] / 2 + 1.2 * ACTOR_K); a.pos.copy(v.pos).add(side); a.pos.y = groundAt(a.pos.x, a.pos.z, v.pos.y + 3, null, v); a.vel.set(0, 0, 0); if (a === PLAYER) AUDIO.setLoop('engine', 0); }
 function destroyVehicle(v, src) {
   if (!v.alive) return; v.alive = false; removeCollider(v.collider); scene.remove(v.mesh);
   if (v.driver) { const d = v.driver; exitVehicle(d); }
@@ -7663,8 +7678,11 @@ function driveVehicle(v, input, dt) {
   if ((T.boat && !water) || (!T.boat && !T.hover && water)) { v.speed *= -0.2; return; }
   const offroadSlow = !T.offroad && !T.boat && !T.hover && Math.abs(H(nx + 2, nz) - H(nx - 2, nz)) > 2.5 && deckY - H(nx, nz) < 0.3 ? 0.97 : 1; v.speed *= offroadSlow;
   // collisions with the world: slide along walls instead of bouncing straight back
-  const r = Math.max(T.size[0], T.size[2]) * 0.4;
-  const hitAt = (px, pz) => { const list = queryColliders(px - r, pz - r, px + r, pz + r, _qc); for (const c of list) { if (c === v.collider || c.kind === 'ramp') continue; if (c.y1 < v.pos.y + 0.8 || c.y0 > v.pos.y + T.size[1]) continue; if (c.y1 - v.pos.y < 1.3 && Math.abs(v.speed) > 1 && c.y1 <= deckY + 1.3 && !c.passRay) continue; /* low ledges and kerbs: drive up them */ if (px + r > c.x0 && px - r < c.x1 && pz + r > c.z0 && pz - r < c.z1) return c; } return null; };
+  const r = Math.max(T.dim[0], T.dim[2]) * 0.4;
+  // the body is probed as two circles (front and back half) the width of the car, so a long car doesn't snag on things beside it
+  const hw = T.dim[0] * 0.5, off = Math.max(0, T.dim[2] * 0.5 - hw);
+  const hitAt = (px, pz) => { for (const s of off > 0 ? [off, -off] : [0]) { const c = hitCircle(px + fx * s, pz + fz * s, hw); if (c) return c; } return null; };
+  const hitCircle = (px, pz, r) => { const list = queryColliders(px - r, pz - r, px + r, pz + r, _qc); for (const c of list) { if (c === v.collider || c.kind === 'ramp') continue; if (c.y1 < v.pos.y + 0.8 * VEH_K || c.y0 > v.pos.y + T.dim[1]) continue; if (c.y1 - v.pos.y < 1.3 * VEH_K && Math.abs(v.speed) > 1 && c.y1 <= deckY + 1.3 * VEH_K && !c.passRay) continue; /* low ledges and kerbs: drive up them */ const qx = clamp(px, c.x0, c.x1), qz = clamp(pz, c.z0, c.z1); if ((px - qx) ** 2 + (pz - qz) ** 2 < r * r) return c; } return null; };
   const c = hitAt(nx, nz);
   if (c) {
     const sp = Math.abs(v.speed), ox = hitAt(nx, v.pos.z) ? null : [nx, v.pos.z], oz = hitAt(v.pos.x, nz) ? null : [v.pos.x, nz];
@@ -7677,9 +7695,9 @@ function driveVehicle(v, input, dt) {
     if (slide) { v.speed *= 0.86; nx = slide[0]; nz = slide[1]; } else { v.speed *= -0.25; return; }
   }
   v.pos.x = nx; v.pos.z = nz;
-  v.pos.y = T.boat || (T.hover && water) ? wlN + (T.hover ? 0.5 : 0) : groundAt(nx, nz, v.pos.y + 1.5, null, v) + (T.hover ? 0.6 : 0);
+  v.pos.y = T.boat || (T.hover && water) ? wlN + (T.hover ? 0.5 * VEH_K : 0) : groundAt(nx, nz, v.pos.y + 1.5 * VEH_K, null, v) + (T.hover ? 0.6 * VEH_K : 0);
   // run over players
-  if (Math.abs(v.speed) > 10) for (const a of ACTORS) { if (!a.alive || a === v.driver || a.state === 'vehicle' || a.state === 'plane' || (a === v.lastDriver && MATCH.time - v.exitT < 2.5)) continue; /* you can't be run over by the car you just jumped out of */ if (dist2(a.pos.x, a.pos.z, v.pos.x, v.pos.z) < 2.4 * 2.4 && Math.abs(a.pos.y - v.pos.y) < 2) { damageActor(a, Math.abs(v.speed) * 2, v.driver, { weapon: T.name, knock: new THREE.Vector3(fx * v.speed * 0.6, 8, fz * v.speed * 0.6) }); v.speed *= 0.7; } }
+  if (Math.abs(v.speed) > 10) for (const a of ACTORS) { if (!a.alive || a === v.driver || a.state === 'vehicle' || a.state === 'plane' || (a === v.lastDriver && MATCH.time - v.exitT < 2.5)) continue; /* you can't be run over by the car you just jumped out of */ if (dist2(a.pos.x, a.pos.z, v.pos.x, v.pos.z) < (2.4 * VEH_K) ** 2 && Math.abs(a.pos.y - v.pos.y) < 2 * VEH_K) { damageActor(a, Math.abs(v.speed) * 2, v.driver, { weapon: T.name, knock: new THREE.Vector3(fx * v.speed * 0.6, 8, fz * v.speed * 0.6) }); v.speed *= 0.7; } }
 }
 function updateVehicles(dt) {
   for (const v of VEHICLES) {
@@ -7688,16 +7706,16 @@ function updateVehicles(dt) {
     if (!v.driver) { v.speed *= Math.exp(-dt * 1.5); if (Math.abs(v.speed) > 0.3) driveVehicle(v, { x: 0, y: 0 }, dt); }
     const T = v.T; v.mesh.position.copy(v.pos); v.mesh.rotation.set(0, v.yaw + Math.PI, 0);
     // wheels roll with speed, front wheels steer, the body leans into turns and squats under acceleration
-    const U = v.mesh.userData; v.spin = (v.spin || 0) + v.speed * dt / 0.42; for (const wh of U.wheels) wh.rotation.x = -v.spin;
+    const U = v.mesh.userData; v.spin = (v.spin || 0) + v.speed * dt / (0.42 * VEH_K); for (const wh of U.wheels) wh.rotation.x = -v.spin;
     for (const wh of U.front) wh.rotation.y = -(v.steerIn || 0) * 0.45;
     const acc = (v.speed - (v.lastSpeed ?? v.speed)) / Math.max(dt, 1e-3); v.lastSpeed = v.speed;
     v.roll = lerp(v.roll || 0, -(v.steerIn || 0) * clamp(Math.abs(v.speed) / T.max, 0, 1) * (T.boat ? 0.18 : 0.08), Math.min(1, dt * 5)); v.squat = lerp(v.squat || 0, clamp(acc / 40, -0.08, 0.08), Math.min(1, dt * 5));
     if (U.body) { U.body.rotation.z = v.roll; U.body.rotation.x = -v.squat; }
-    if (!T.boat && !T.hover) { const fx = -Math.sin(v.yaw) * T.size[2] / 2, fz = -Math.cos(v.yaw) * T.size[2] / 2; const pitch = Math.atan2(H(v.pos.x + fx, v.pos.z + fz) - H(v.pos.x - fx, v.pos.z - fz), T.size[2]); v.mesh.rotation.x = -clamp(pitch, -0.5, 0.5); }
+    if (!T.boat && !T.hover) { const fx = -Math.sin(v.yaw) * T.dim[2] / 2, fz = -Math.cos(v.yaw) * T.dim[2] / 2; const pitch = Math.atan2(H(v.pos.x + fx, v.pos.z + fz) - H(v.pos.x - fx, v.pos.z - fz), T.dim[2]); v.mesh.rotation.x = -clamp(pitch, -0.5, 0.5); }
     else v.mesh.position.y += Math.sin(MATCH.time * 2 + v.pos.x) * 0.08;
     if (v.colPos.distanceTo(v.pos) > 0.8) vehicleCollider(v);
-    if (v.driver) { const d = v.driver; d.pos.copy(v.pos); d.pos.y += T.size[1] * 0.35; d.yaw = v.yaw; d.vel.set(-Math.sin(v.yaw) * v.speed, 0, -Math.cos(v.yaw) * v.speed); if (d === PLAYER) AUDIO.setLoop('engine', 0.15 + Math.abs(v.speed) / T.max * 0.25, 50 + Math.abs(v.speed) * 4); }
-    if (v.hp < v.maxHp * 0.3 && Math.random() < 0.3) FX.emit(v.pos.x, v.pos.y + T.size[1], v.pos.z, { col: 0x444444, speed: 0.5, vy: 2, life: 1.5, size: 0.8, grow: 1, solid: true });
+    if (v.driver) { const d = v.driver; d.pos.copy(v.pos); d.pos.y += T.dim[1] * 0.35; d.yaw = v.yaw; d.vel.set(-Math.sin(v.yaw) * v.speed, 0, -Math.cos(v.yaw) * v.speed); if (d === PLAYER) AUDIO.setLoop('engine', 0.15 + Math.abs(v.speed) / T.max * 0.25, 50 + Math.abs(v.speed) * 4); }
+    if (v.hp < v.maxHp * 0.3 && Math.random() < 0.3) FX.emit(v.pos.x, v.pos.y + T.dim[1], v.pos.z, { col: 0x444444, speed: 0.5, vy: 2, life: 1.5, size: 0.8, grow: 1, solid: true });
   }
 }
 function clearVehicles() { for (const v of VEHICLES) { removeCollider(v.collider); scene.remove(v.mesh); } VEHICLES.length = 0; }
@@ -8314,6 +8332,9 @@ function updatePlayer(dt) {
     if (I.pressed('reload')) startReload(a);
   }
   a.ads = a.mode !== 'build' && I.down('aim') && a.onGround !== undefined && !a.emote;
+  // sprint, jump, then jump again in mid-air: a forward dash that costs extra stamina (once per jump)
+  if (a.onGround && a.state === 'ground') { a.dashUsed = false; a.sprintJump = false; if (I.pressed('jump') && a.sprinting && !a.crouch) a.sprintJump = true; }
+  else if (I.pressed('jump') && a.sprintJump && !a.dashUsed && !a.swim && a.state === 'ground' && !a.emote) sprintDash(a);
   moveActor(a, a.emote ? { x: 0, z: 0 } : wish, { jump: I.pressed('jump') && !a.emote, sprint, crouch }, dt);
   // aim & shoot
   const aim = computeAim(a);
@@ -8333,6 +8354,15 @@ function tryBuild(a) {
   const s = BUILD.targetFor(a, PC.buildType, PC.buildRot), ok = BUILD.canPlace(a, s, PC.buildMat);
   if (ok === 'ok') { a.mats[PC.buildMat] -= CONFIG.build.cost; BUILD.placeSpec(s, a, PC.buildMat); if (MATCH.infinite) a.mats[PC.buildMat] = 999; }
   else if (ok === 'mats' && PC.buildRepeat === 0) toast(`Not enough ${CONFIG.matName[PC.buildMat].toLowerCase()} — harvest with ${keyName('harvest')}`);
+}
+const DASH = { stamina: 30, speed: 2.0, lift: 5.5 };
+function sprintDash(a) {
+  if (a.stamina < DASH.stamina) { if (a === PLAYER) AUDIO.tone('ui', { f: 220, dur: 0.06, vol: 0.12, type: 'square' }); return; }
+  a.dashUsed = true; a.stamina -= DASH.stamina; a.staminaDelay = CONFIG.stamina.regenDelay;
+  const fx = -Math.sin(a.yaw), fz = -Math.cos(a.yaw), v = CONFIG.move.sprint * moveK(a) * DASH.speed;
+  a.vel.x = fx * v; a.vel.z = fz * v; a.vel.y = Math.max(a.vel.y, DASH.lift); a.knockT = 0.35; a.onGround = false;
+  const k = actorK(a); FX.burst(a.pos.x, a.pos.y + k, a.pos.z, 18, { col: 0xd8f0ff, speed: 3, vx: -fx * 6, vz: -fz * 6, life: 0.4, size: 0.35 });
+  AUDIO.noise('sfx', { dur: 0.25, vol: 0.35, f: 1800, fEnd: 500, type: 'bandpass', pos: a === PLAYER ? null : a.pos }); if (a === PLAYER) addShake(0.08);
 }
 function updateInteraction(a, dt) {
   const I = INPUT; let best = null, bd = 1e9, label = '';
