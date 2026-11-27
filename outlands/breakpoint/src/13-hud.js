@@ -26,7 +26,7 @@ function updateHUD(dt) {
   $('#stBar i').style.width = (a.stamina / CONFIG.stamina.max * 100) + '%'; $('#stBar').style.opacity = a.stamina < CONFIG.stamina.max ? 1 : 0.25;
   // counts
   $('#aliveChip').textContent = `👤 ${MATCH.training ? '—' : matchAliveCount()}`; $('#elimChip').textContent = `✖ ${a.stats.elims}`;
-  const poi = nearestPOI(a.pos.x, a.pos.z); $('#locName').textContent = a.state === 'plane' ? 'The Vanguard' : poi ? poi.name : 'The Frontier';
+  const poi = nearestPOI(a.pos.x, a.pos.z); $('#locName').textContent = a.state === 'plane' ? 'The Vanguard' : poi ? poi.name : 'The Frontier'; $('#locName').style.color = a.state !== 'plane' && poi && poi.mini ? MINI_COL : '';
   const z = MATCH.zone; let si = '';
   if (MATCH.training) si = 'Training — no storm';
   else if (MATCH.phase === 'plane') si = `Rear door opens in ${fmtTime((MATCH.plane.doorsAt - MATCH.plane.t) * MATCH.plane.dur)}`;
@@ -76,6 +76,11 @@ function drawMarkers(g, S, scale, big) {
   const reveal = MATCH.revealArtifactsUntil > MATCH.time;
   for (const A of ARTS) { if (A.state === 'dormant' && !big) continue; const p = A.holder ? A.holder.pos : A.pickup ? A.pickup.pos : null; if (!p) continue; if (A.holder && !reveal && A.holder !== PLAYER) continue; const [x, y] = m(p.x, p.z); g.font = `${big ? 18 : 12}px sans-serif`; g.globalAlpha = A.state === 'dormant' ? 0.45 : 1; g.fillText(ELEMENTS[A.el].icon, x - 7, y + 5); g.globalAlpha = 1; }
   if (MATCH.boss && MATCH.boss.alive) { const [x, y] = m(MATCH.boss.pos.x, MATCH.boss.pos.z); g.font = `${big ? 18 : 12}px sans-serif`; g.fillText('👑', x - 7, y + 5); }
+  // mini-boss locations (orange) and their bosses
+  for (const p of POIS) { if (!p.mini) continue; const b = MINIS_BY_POI[p.name], [x, y] = m(p.x, p.z);
+    if (!big && PLAYER && Math.hypot(p.x - PLAYER.pos.x, p.z - PLAYER.pos.z) < 160 * Math.sqrt(WS) * 0.75) { g.font = 'italic 800 10px Barlow, sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.8)'; g.strokeText(p.name.toUpperCase(), x, y - 10); g.fillStyle = MINI_COL; g.fillText(p.name.toUpperCase(), x, y - 10); g.textAlign = 'left'; }
+    if (b && b.alive) { const [bx, by] = m(b.pos.x, b.pos.z); g.fillStyle = MINI_COL; g.strokeStyle = '#000'; g.lineWidth = 1.5; g.beginPath(); g.arc(bx, by, big ? 7 : 5, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#1a0e00'; g.font = `800 ${big ? 10 : 8}px sans-serif`; g.textAlign = 'center'; g.fillText('☠', bx, by + (big ? 4 : 3)); g.textAlign = 'left'; } }
+  for (const v of VOLTAR.list) if (v.alive) { const [bx, by] = m(v.pos.x, v.pos.z); g.fillStyle = '#3aff8a'; g.beginPath(); g.arc(bx, by, big ? 8 : 6, 0, 7); g.fill(); g.fillStyle = '#062a12'; g.font = `800 ${big ? 11 : 9}px sans-serif`; g.textAlign = 'center'; g.fillText('⚙', bx, by + (big ? 4 : 3)); g.textAlign = 'left'; }
   if (MATCH.quest) { const [x, y] = m(MATCH.quest.x, MATCH.quest.z); g.strokeStyle = '#ffd24a'; g.beginPath(); g.arc(x, y, 6, 0, 7); g.stroke(); }
   for (const p of PINGS) { const [x, y] = m(p.pos.x, p.pos.z); g.fillStyle = '#ffb020'; g.beginPath(); g.moveTo(x, y + 6); g.lineTo(x - 5, y - 4); g.lineTo(x + 5, y - 4); g.fill(); }
   for (const t of ACTORS) if (t !== PLAYER && t.alive && t.team === PLAYER.team && !t.dummy) { const [x, y] = m(t.pos.x, t.pos.z); g.fillStyle = '#2ee6c5'; g.beginPath(); g.arc(x, y, big ? 5 : 3.5, 0, 7); g.fill(); }
@@ -91,10 +96,10 @@ function drawMinimap() {
 function drawBigMap() {
   const c = $('#bigCanvas'), g = c.getContext('2d'), S = c.width; g.drawImage(MAP_IMG, 0, 0, S, S);
   g.font = '700 15px Barlow, sans-serif'; g.textAlign = 'center';
-  for (const p of POIS) { if (p.event && MATCH.event !== p.event) continue; const [x, y] = worldToMap(p.x, p.z, S); g.fillStyle = 'rgba(0,0,0,.55)'; const w = g.measureText(p.name).width + 10; g.fillRect(x - w / 2, y - 10, w, 18); g.fillStyle = p.event ? '#ffb020' : '#fff'; g.fillText(p.name, x, y + 4); }
+  for (const p of POIS) { if (p.event && MATCH.event !== p.event) continue; const [x, y0] = worldToMap(p.x, p.z, S), y = p.mini ? y0 + 17 : y0; g.font = p.mini ? 'italic 800 13px Barlow, sans-serif' : '700 15px Barlow, sans-serif'; const label = p.mini ? p.name.toUpperCase() : p.name; g.fillStyle = 'rgba(0,0,0,.55)'; const w = g.measureText(label).width + 10; g.fillRect(x - w / 2, y - 10, w, 18); g.fillStyle = p.mini ? MINI_COL : p.event ? '#ffb020' : '#fff'; g.fillText(label, x, y + 4); }
   for (const id in WORLD.shrines) { const p = WORLD.shrines[id][0]; const [x, y] = worldToMap(p.x, p.z, S); g.strokeStyle = ELEMENTS[id].css; g.globalAlpha = 0.5; g.beginPath(); g.arc(x, y, 24, 0, 7); g.stroke(); g.globalAlpha = 1; }
   g.textAlign = 'left'; drawMarkers(g, S, S / WORLD.size, true);
-  g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(10, S - 34, 520, 26); g.fillStyle = '#fff'; g.font = '600 13px Barlow, sans-serif'; g.fillText(`${keyName('map')} / Esc close · click to place a marker · ◯ elemental regions · 👑 boss · ✈ Vanguard route`, 18, S - 16);
+  g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(10, S - 34, 520, 26); g.fillStyle = '#fff'; g.font = '600 13px Barlow, sans-serif'; g.fillText(`${keyName('map')} / Esc close · click to place a marker · ◯ elemental regions · 👑 boss · ☠ mini-boss · ⚙ Voltar · ✈ Vanguard route`, 18, S - 16);
 }
 function toggleMap() {
   const m = $('#bigmap'); const show = m.classList.contains('hidden'); m.classList.toggle('hidden', !show);
@@ -133,7 +138,7 @@ function renderTrainPanel() {
   p.innerHTML = `<h3>Training</h3><p class="muted" style="margin:4px 0">Click a button (press Esc to free the mouse first). Nothing here counts toward progression.</p>
   <div class="muted" style="margin-top:6px">Elemental power</div>${Object.values(ELEMENTS).map(e => `<button class="btn small" data-el="${e.id}">${e.icon} ${e.name}</button>`).join(' ')}
   <button class="btn small" data-act="charge">Fill Super charge</button><button class="btn small" data-act="cd">Reset cooldowns</button>
-  <div class="muted" style="margin-top:6px">Bosses</div><button class="btn small" data-act="voltar">⚙ Spawn Voltar (Mechanical Enforcer)</button>
+  <div class="muted" style="margin-top:6px">Bosses</div><button class="btn small" data-act="voltar">⚙ Spawn Voltar (Mechanical Enforcer)</button>${Object.entries(MINIS).map(([id, C]) => `<button class="btn small" data-mini="${id}" style="border-color:${MINI_COL}">Spawn ${esc(C.name)}</button>`).join('')}
   <div class="muted" style="margin-top:6px">Dummies: health ${MATCH.dummyHp} · shield ${MATCH.dummyShield}</div>
   <div class="row"><button class="btn small" data-hp="-25">HP −</button><button class="btn small" data-hp="25">HP +</button><button class="btn small" data-sh="-25">Shield −</button><button class="btn small" data-sh="25">Shield +</button></div>
   <button class="btn small" data-act="heal">Restore my health &amp; shield</button><button class="btn small" data-act="leave">Leave training</button>`;
@@ -142,6 +147,7 @@ function renderTrainPanel() {
   p.querySelectorAll('[data-sh]').forEach(b => b.onclick = () => { MATCH.dummyShield = clamp(MATCH.dummyShield + +b.dataset.sh, 0, 100); applyDummies(); });
   p.querySelector('[data-act=charge]').onclick = () => { PLAYER.superCharge = CONFIG.superElims; PLAYER.superCd = 0; };
   p.querySelector('[data-act=voltar]').onclick = () => voltarTrainingSpawn();
+  p.querySelectorAll('[data-mini]').forEach(b => b.onclick = () => miniTrainingSpawn(b.dataset.mini));
   p.querySelector('[data-act=cd]').onclick = () => { PLAYER.abCd = [0, 0, 0]; PLAYER.superCd = 0; };
   p.querySelector('[data-act=heal]').onclick = () => { PLAYER.hp = 100; PLAYER.shield = 100; };
   p.querySelector('[data-act=leave]').onclick = () => leaveMatch();

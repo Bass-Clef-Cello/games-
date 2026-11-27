@@ -35,7 +35,7 @@ function scaleWorld(k) {
   WORLD.size *= k; WORLD.half *= k; WORLD.islandR *= k;
   WORLD.lootSpots.forEach(v3); WORLD.chestSpots.forEach(v3); WORLD.vehicleSpots.forEach(xz); WORLD.boatSpots.forEach(xz);
   for (const id in WORLD.shrines) WORLD.shrines[id].forEach(v3); for (const id in WORLD.bossSpots) v3(WORLD.bossSpots[id]);
-  v3(WORLD.trainingSpot); v3(WORLD.spire);
+  v3(WORLD.trainingSpot); v3(WORLD.spire); for (const id in WORLD.miniSpots) v3(WORLD.miniSpots[id]); WORLD.miniFires.forEach(v3); for (const w of WORLD.miniWater) for (let i = 0; i < 5; i++) w[i] *= k;
   WORLD.footprints.forEach(f => { for (let i = 0; i < 4; i++) f[i] *= k; }); WORLD.roads.forEach(r => { for (let i = 0; i < 4; i++) r[i] *= k; });
   for (const B of BRIDGES) { xz(B.a); xz(B.b); }
   for (const W of WATERFALLS) { W.x *= k; W.z *= k; W.top *= k; W.bot *= k; W.w *= k; v3(W.spray); }

@@ -92,6 +92,7 @@ function moveActor(a, wish, flags, dt) {
   a.crouch = !!flags.crouch && !a.sprinting;
   let speed = swimming ? M.swim : a.crouch ? M.crouch : a.sprinting ? M.sprint : a.ads ? M.ads : M.walk;
   if (a.state === 'downed') speed = 1.6;
+  if (a.speedK) speed *= a.speedK; // Ragnar and Vexa are quicker than anyone
   if (a.healT > 0) speed = Math.min(speed, M.ads);
   speed *= slowMul; if (a.element && a.element.id === 'air') speed *= 1.12; // Air: lighter on your feet
   const accel = a.onGround || swimming ? 60 : a.element && a.element.id === 'air' ? 30 : 12; // and far better control in the air

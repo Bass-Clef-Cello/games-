@@ -202,7 +202,7 @@ function voltarOnCircle(z) {
   MATCH.voltarDone = true; voltarSummon(meridianCentre());
 }
 function voltarTrainingSpawn() {
-  if (!MATCH || !PLAYER) return; for (const v of VOLTAR.list) if (v.alive) { v.alive = false; scene.remove(v.model); }
+  if (!MATCH || !PLAYER || VOLTAR.pending.length) return; for (const v of VOLTAR.list) if (v.alive) { v.alive = false; scene.remove(v.model); }
   VOLTAR.list = VOLTAR.list.filter(v => v.alive);
   const f = new THREE.Vector3(-Math.sin(PLAYER.yaw), 0, -Math.cos(PLAYER.yaw)); let at = null;
   for (const d of [26, 20, 14, 9]) { const x = PLAYER.pos.x + f.x * d, z = PLAYER.pos.z + f.z * d, g = groundAt(x, z, PLAYER.pos.y + 3); if (Math.abs(g - PLAYER.pos.y) < 4) { at = new THREE.Vector3(x, g, z); break; } }
@@ -253,8 +253,8 @@ botUpdate = function (a, dt) {
   if (a.dashT > 0) { voltarDash(a, dt); return; }
   if (a.gearWind > 0) { a.gearWind -= dt; a.vel.x *= 0.8; a.vel.z *= 0.8; if (a.gearWind <= 0) voltarGearFire(a); }
   _vUpdate0(a, dt);
-  const B = a.bot, T = B.target; if (!T || !T.alive || B.reactT > 0 || !MATCH) return;
   for (const k in a.vcd) a.vcd[k] -= dt;
+  const B = a.bot, T = B.target; if (!T || !T.alive || B.reactT > 0 || !MATCH) return;
   const d = a.pos.distanceTo(T.pos), sees = (a.vSeeT = (a.vSeeT || 0) - dt) > 0 ? a.vSees : (a.vSeeT = 0.25, a.vSees = visibleTo(a, T, 120));
   // keeps firing while he swings round to a new angle
   if (B.state === 'flank' && sees) { const w = heldWeapon(a), aimP = botAim(a, T, w); a.yaw = Math.atan2(-(aimP.x - a.pos.x), -(aimP.z - a.pos.z)); if (w) botShoot(a, T, aimP, w, d); }
@@ -334,7 +334,7 @@ function updateVoltar(dt) {
     }
     // servo shield plates spin up, then retract
     if (a.servoT > 0) { a.servoT -= dt; const s = V.servo; s.scale.setScalar(Math.min(1, s.scale.x + dt * 5)); s.rotation.y += dt * 3.2 * k; if (a.servoT <= 0) s.visible = false; }
-    if (a.invuln > 0) a.invuln -= dt;
+    if (a.dmgLog.length > 40) a.dmgLog = a.dmgLog.filter(e => now - e.t < 2);
   }
   VOLTAR.list = VOLTAR.list.filter(a => a.alive || a.deathT == null || now - a.deathT < 1);
   updateBossBar();

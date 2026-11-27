@@ -159,7 +159,11 @@ const WEAPON_LIST = [
   ['singularity', 'Singularity Cannon', 'special', { dmg: 90, rate: 0.8, mag: 2, reload: 3.2, ammo: 'cells', proj: { speed: 60, aoe: 5, grav: 0, struct: 2.5, kind: 'void' }, exotic: { fx: 'gravity', col: 0x8a4aff, ability: 'Gravity Pulse', desc: 'The impact collapses into a gravity well that drags enemies within 9 m toward its centre for 0.6 s. The pull is gentle and never deals damage itself.' } }],
   ['tempest', 'Tempest Launcher', 'special', { dmg: 75, rate: 0.9, mag: 3, reload: 3.0, proj: { speed: 75, aoe: 5, grav: 6, struct: 2, kind: 'tempest' }, exotic: { fx: 'storm', col: 0x3af0ff, ability: 'Storm Detonation', desc: 'The impact leaves a 5 m storm field for 3 s: 6 damage a second and a 30% slow to enemies inside.' } }],
   ['cinderfang', 'Cinderfang', 'melee', { dmg: 40, rate: 2.2, exotic: { fx: 'ember', col: 0xff6a1a, ability: 'Searing Edge', desc: 'Hits set the target ablaze for 3 s (4 damage a second). It refreshes rather than stacks.' } }],
-  ['gearstorm', 'Gearstorm-9', 'ar', { dmg: 23, rate: 4, mag: 30, reload: 2.5, spread: 0.024, noLoot: true, boss: 'Voltar', exotic: { fx: 'calibrate', col: 0x3aff8a, ability: 'Precision Calibration', desc: 'Each consecutive hit calibrates the targeting servos: -15% spread and recoil per hit (max 4, -60%). Two misses in a row reset it. Only dropped by Voltar, the Mechanical Enforcer.' } }],
+  ['ar42', 'Tactical AR-42', 'ar', { dmg: 22, rate: 6, mag: 30, reload: 2.3, spread: 0.022, noLoot: true, boss: 'Commander Hale', bossAt: 'Ironwatch Outpost' }],
+  ['frostcleaver', 'Frostcleaver', 'melee', { dmg: 40, rate: 0.85, range: 3.9, knock: 5, noLoot: true, boss: 'Ragnar', bossAt: 'Frostfang Keep' }],
+  ['relicburst', 'Relic Burst Rifle', 'ar', { dmg: 21, rate: 11, burst: 3, burstCd: 0.42, auto: false, mag: 24, reload: 2.4, spread: 0.014, ads: 0.004, noLoot: true, boss: 'Morrow', bossAt: 'Gloamwatch Ruins' }],
+  ['marshfang', 'Marshfang', 'special', { dmg: 32, rate: 2.2, mag: 6, reload: 2.6, ammo: 'bolts', auto: true, proj: { speed: 115, aoe: 0, grav: 6, struct: 1, kind: 'bolt' }, noLoot: true, boss: 'Vexa', bossAt: 'Mirefang Camp' }],
+  ['gearstorm', 'Gearstorm-9', 'ar', { dmg: 23, rate: 4, mag: 30, reload: 2.5, spread: 0.024, noLoot: true, boss: 'Voltar, the Mechanical Enforcer', bossAt: 'Meridian City after the first storm circle', exotic: { fx: 'calibrate', col: 0x3aff8a, ability: 'Precision Calibration', desc: 'Each consecutive hit calibrates the targeting servos: -15% spread and recoil per hit (max 4, -60%). Two misses in a row reset it. Only dropped by Voltar, the Mechanical Enforcer.' } }],
   // default harvesting tool
   ['harvester', 'Harvesting Tool', 'melee', { dmg: 12, rate: CONFIG.harvest.rate, tool: true, noLoot: true, pvpRate: 1.2 }],
 ];
@@ -280,6 +284,10 @@ const BOT_LEVELS = {
   ok: { name: 'OK', aggro: 0.4, acc: 0.5, react: 0.7, detect: 100, cone: 0.1, build: 0.25, strafe: 0.55, heal: 0.75, loot: 0.9, think: 0.25 },
   good: { name: 'Good', aggro: 0.55, acc: 0.68, react: 0.45, detect: 130, cone: 0.0, build: 0.5, strafe: 0.75, heal: 0.9, loot: 1, think: 0.2 },
   elite: { name: 'Really Good', aggro: 0.7, acc: 0.9, react: 0.25, detect: 160, cone: -0.1, build: 0.8, strafe: 0.9, heal: 1, loot: 1, think: 0.15 },
+  hale: { name: 'Commander Hale', aggro: 1, acc: 0.65, react: 0.45, detect: 130, cone: -0.2, build: 0, strafe: 0.6, heal: 0, loot: 0, think: 0.2 },
+  ragnar: { name: 'Ragnar', aggro: 1, acc: 0.8, react: 0.35, detect: 120, cone: -0.2, build: 0, strafe: 0.3, heal: 0, loot: 0, think: 0.18 },
+  morrow: { name: 'Morrow', aggro: 1, acc: 0.7, react: 0.5, detect: 140, cone: -0.2, build: 0, strafe: 0.5, heal: 0, loot: 0, think: 0.2 },
+  vexa: { name: 'Vexa', aggro: 1, acc: 0.6, react: 0.45, detect: 120, cone: -0.2, build: 0, strafe: 0.9, heal: 0, loot: 0, think: 0.2 },
   voltar: { name: 'Voltar', aggro: 1, acc: 0.65, react: 0.7, detect: 150, cone: -0.2, build: 0, strafe: 0.65, heal: 0, loot: 0, think: 0.2 },
   boss: { name: 'Boss', aggro: 1, acc: 0.75, react: 0.3, detect: 150, cone: -0.2, build: 0, strafe: 0.6, heal: 0, loot: 0, think: 0.18 },
 };
@@ -553,6 +561,11 @@ const POIS = [
   // seasonal-only locations (decorated only during their events)
   { name: 'Haunted Manor', x: -320, z: 70, r: 26, theme: 'manor', event: 'halloween' },
   { name: 'Northstar Village', x: -40, z: -300, r: 28, theme: 'northstar', event: 'christmas' },
+  // mini-boss locations: small, own architecture, orange on the map
+  { name: 'Ironwatch Outpost', x: 452, z: -28, r: 24, fr: 50, theme: 'ironwatch', mini: 'hale' },
+  { name: 'Frostfang Keep', x: 296, z: -820, r: 24, fr: 50, theme: 'frostfang', mini: 'ragnar' },
+  { name: 'Gloamwatch Ruins', x: 236, z: 200, r: 24, fr: 50, theme: 'gloamwatch', mini: 'morrow' },
+  { name: 'Mirefang Camp', x: -868, z: -112, r: 24, fr: 50, theme: 'mirefang', mini: 'vexa' },
 ];
 
 // Game modes

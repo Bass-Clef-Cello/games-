@@ -275,7 +275,7 @@ function damageActor(t, amount, src, info = {}) {
   if (!t.alive || amount <= 0 || t.invuln > 0) return 0;
   if (src && src !== t && src.team === t.team && t.team != null) return 0;
   if (MATCH && MATCH.phase !== 'live' && !MATCH.training) return 0;
-  amount = elementalDefense(t, amount, src, info); amount = wardAbsorb(t, amount); if (t.voltar) { amount = voltarDefense(t, amount); t.dmgLog.push({ t: MATCH.time, n: amount }); } if (amount <= 0) return 0;
+  amount = elementalDefense(t, amount, src, info); amount = wardAbsorb(t, amount); if (t.voltar) amount = voltarDefense(t, amount); if (t.dmgLog) t.dmgLog.push({ t: MATCH.time, n: amount }); if (amount <= 0) return 0;
   amount = Math.round(amount);
   let dealt = 0;
   if (t.state === 'downed') { t.downHp -= amount; dealt = amount; if (t.downHp <= 0) eliminate(t, src, info); }

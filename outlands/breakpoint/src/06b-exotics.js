@@ -8,8 +8,9 @@ const STAT_SCALE = { dmg: 200, rate: 15, acc: 100, range: 700, stab: 100, reload
 function weaponStats(item) {
   const w = WEAPONS[item.wid], raw = weaponDamage(item), body = Math.round(raw), pellets = w.pellets || 1, P = w.proj; // the game rounds every hit to a whole number
   const headMul = P ? (P.aoe ? 1 : 1.5) : w.head || 1;
-  const perShot = body * pellets, burst = perShot * w.rate;
-  const sustained = w.mag > 0 ? perShot * w.mag / (w.mag / w.rate + w.reload) : burst;
+  const rate = w.burst ? w.burst / ((w.burst - 1) / w.rate + w.burstCd) : w.rate; // burst rifles: bursts per second, not shots within a burst
+  const perShot = body * pellets, burst = perShot * rate;
+  const sustained = w.mag > 0 ? perShot * w.mag / (w.mag / rate + w.reload) : burst;
   const acc = w.cat === 'melee' ? 100 : Math.round(clamp(100 - w.ads * 1500, 0, 100)), hip = w.cat === 'melee' ? 100 : Math.round(clamp(100 - w.spread * 800, 0, 100));
   const stab = Math.round(clamp(100 - (w.recoil || 0) * 1200, 0, 100));
   return {

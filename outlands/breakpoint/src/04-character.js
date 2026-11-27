@@ -104,6 +104,7 @@ function buildWeaponModel(w, rarity, wrap) {
       break; }
     case 'melee': {
       if (w.tool) { m(geo('tHandle', () => G.cyl(0.025, 0.025, 0.7)), 0, 0, 0.25, 0x6a4a2a, {}).rotation.x = Math.PI / 2; m(geo('tHead', () => G.box(0.42, 0.07, 0.07)), 0, 0, 0.58, wrap && wrap.col != null ? wrap.col : 0x8a96a2, bodyMat).rotation.y = Math.PI / 2; }
+      else if (w.id === 'frostcleaver') { m(geo('fcHandle', () => G.cyl(0.03, 0.035, 1.1)), 0, 0, 0.35, 0x4a3420, {}).rotation.x = Math.PI / 2; for (const s of [-1, 1]) { const h = m(geo('fcHead', () => { const g = new THREE.CylinderGeometry(0.26, 0.26, 0.03, 12, 1, false, -0.9, 1.8); g.rotateX(Math.PI / 2); g.rotateY(Math.PI / 2); return g; }), s * 0.02, 0, 0.82, 0xb8c4cc, { metal: 0.85, rough: 0.25 }); h.rotation.z = s > 0 ? 0 : Math.PI; } m(geo('fcEdge', () => G.box(0.012, 0.5, 0.04)), 0, 0, 0.82, 0x9fe8ff, { emissive: 0x6ad8ff, ei: 1.2 }); m(geo('fcCap', () => G.box(0.07, 0.07, 0.07)), 0, 0, 0.92, 0x6a6e74, {}); }
       else if (w.id === 'hammer') { m(geo('hHandle', () => G.cyl(0.03, 0.03, 0.8)), 0, 0, 0.3).rotation.x = Math.PI / 2; m(geo('hHead', () => G.box(0.18, 0.18, 0.32)), 0, 0, 0.7, rc, {}); }
       else { m(geo('blade', () => G.box(0.02, 0.06, 0.55)), 0, 0, 0.32, w.id === 'eblade' ? 0x3af0ff : 0xc8d0d8, w.id === 'eblade' ? { emissive: 0x3af0ff, ei: 1.5 } : { metal: 0.8, rough: 0.2 }); m(geo('hilt', () => G.box(0.05, 0.05, 0.14)), 0, 0, 0, 0x222222, {}); }
       break; }

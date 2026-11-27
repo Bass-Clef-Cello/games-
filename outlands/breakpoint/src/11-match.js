@@ -54,9 +54,10 @@ function startMatch(modeId, opt = {}) {
   // the Vanguard's flight path
   const ang = rand(0, Math.PI * 2), off = rand(-380, 380) * WS, dir = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)), side = new THREE.Vector3(-dir.z, 0, dir.x);
   const start = side.clone().multiplyScalar(off).addScaledVector(dir, -1250 * WS), end = side.clone().multiplyScalar(off).addScaledVector(dir, 1250 * WS);
-  MATCH.plane = { start: start.setY(530), end: end.setY(530), pos: start.clone(), t: 0, dur: 40, doorsAt: 0.1, dropBy: 0.93, dir };
+  MATCH.plane = { start: start.setY(1060), end: end.setY(1060), pos: start.clone(), t: 0, dur: 40, doorsAt: 0.1, dropBy: 0.93, dir };
   VANGUARD.visible = true; VANGUARD.position.copy(start); VANGUARD.lookAt(end); VANGUARD.rotateY(Math.PI);
   MATCH.zone = { cur: { x: 0, z: 0, r: ZONE_R0 }, from: null, next: null, phase: -1, timer: 0, state: 'idle', acc: new Map() };
+  if (mode.br) spawnMinis(); // the four mini-bosses are waiting at their locations from the start
   AUDIO.loop('plane', 'vehicles', 55, 0.3, 'sawtooth'); AUDIO.setLoop('plane', 0.12);
   PLAYER.yaw = Math.atan2(-dir.x, -dir.z) + Math.PI;
   enterHUD();
@@ -318,7 +319,7 @@ function finishMatch(victory, place) {
 function leaveMatch() { endMatchCleanup(); MATCH = null; showMenu(); }
 function endMatchCleanup() {
   tutorialCleanup(); if (PLAYER && PLAYER.editing) editEnd(PLAYER, false); elevPanel(null); commsPanel(false); lobbyMatchmake(false);
-  clearVoltar(); for (const a of [...ACTORS]) removeActor(a); PLAYER = null; CAM.specTarget = null;
+  clearVoltar(); clearMinis(); for (const a of [...ACTORS]) removeActor(a); PLAYER = null; CAM.specTarget = null;
   for (const p of [...PROJ]) { scene.remove(p.mesh); } PROJ.length = 0; WAVES.length = 0; VORTICES.length = 0;
   for (const s of SUPERS) scene.remove(s.warn, s.fill); SUPERS.length = 0; for (const p of SUPER_PROPS) scene.remove(p.mesh); SUPER_PROPS.length = 0;
   for (const p of PINGS) scene.remove(p.m); PINGS.length = 0; ARTS.length = 0;
@@ -331,7 +332,7 @@ function updateMatch(dt) {
   if (!MATCH || MATCH.paused) return;
   MATCH.time += dt;
   if (MATCH.plane) updatePlane(dt);
-  updateElevators(dt); updateVoltar(dt);
+  updateElevators(dt); updateVoltar(dt); updateMinis(dt);
   if (!MATCH.awakened && MATCH.liveAt != null && MATCH.time - MATCH.liveAt >= (MATCH.mode.chaos ? 10 : CONFIG.elementAwakenDelay)) { MATCH.awakened = true; awakenArtifacts(); }
   updatePlayer(dt);
   for (const a of ACTORS) {

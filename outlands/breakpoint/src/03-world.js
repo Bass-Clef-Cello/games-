@@ -146,7 +146,7 @@ const _tc = new THREE.Color(), _tc2 = new THREE.Color();
 let terrainMesh, terrainBaseColors;
 function buildTerrainMesh() {
   // roads: connect each location to its two nearest neighbours
-  const main = POIS.filter(p => !p.event);
+  const main = POIS.filter(p => !p.event && !p.mini);
   for (const p of main) {
     const near = main.filter(q => q !== p).sort((a, b) => dist2(p.x, p.z, a.x, a.z) - dist2(p.x, p.z, b.x, b.z)).slice(0, 2);
     for (const q of near) { if (WORLD.roads.some(r => r[0] === q.x && r[1] === q.z && r[2] === p.x)) continue; let wet = 0; for (let k = 1; k < 20; k++) if (H(lerp(p.x, q.x, k / 20), lerp(p.z, q.z, k / 20)) < 0.5) wet++; if (wet <= 1) WORLD.roads.push([p.x, p.z, q.x, q.z]); }

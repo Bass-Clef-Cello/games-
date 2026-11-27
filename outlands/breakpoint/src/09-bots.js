@@ -46,7 +46,7 @@ function engageRange(a) { // how far this bot will start a fight, given what it 
 function bestWeaponSlot(a, d) {
   let best = -1, bs = -1;
   a.slots.forEach((it, i) => {
-    if (!it || it.kind !== 'weapon') return; const w = WEAPONS[it.wid]; if (w.cat === 'melee') return;
+    if (!it || it.kind !== 'weapon') return; const w = WEAPONS[it.wid]; if (w.cat === 'melee') { if (a.meleeMain && bs < 0) { bs = 0; best = i; } return; }
     if (it.mag <= 0 && a.ammo[w.ammo] <= 0) return;
     const pref = { shotgun: d < 12 ? 5 : d < 25 ? 1 : 0, smg: d < 30 ? 4 : d < 60 ? 2 : 0, ar: d < 150 ? 3.5 : 2, sniper: d > 70 ? 5 : d > 30 ? 2 : 0.5, pistol: d < 40 ? 2.5 : 1, special: d > 10 && d < 80 ? 3 : 0.5 }[w.cat] || 1;
     const s = pref + RARITY[it.rarity].order * 0.3; if (s > bs) { bs = s; best = i; }
