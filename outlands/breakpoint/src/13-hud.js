@@ -63,10 +63,14 @@ function updateHUD(dt) {
     eb.innerHTML = ab + `<div id="superBox"><div class="lbl">${keyName('super')} · ${esc(e.super.name)} ${a.superCd > 0 ? `· cooldown ${Math.ceil(a.superCd)}s` : ready ? '· READY!' : `· ${a.superCharge}/${CONFIG.superElims} elims`}</div><div class="vbar"><i style="width:${charge * 100}%"></i></div></div>`;
   } else eb.classList.add('hidden');
   $('#cross').style.display = a.mode === 'build' || a.state !== 'ground' ? 'none' : '';
+  { const w = heldWeapon(a), it = heldItem(a), cr = $('#cross'), sp = a.mode === 'slot' && it && it.kind === 'weapon' ? weaponSpread(a, w, it, a.ads) : 0;
+    const px = Math.tan(sp) / Math.tan(camera.fov * Math.PI / 360) * (innerHeight / 2); HUDX.cross = lerp(HUDX.cross ?? px, px, 0.35);
+    cr.style.setProperty('--g', Math.max(3, HUDX.cross).toFixed(1) + 'px'); cr.classList.toggle('sg', !!(w && w.cat === 'shotgun' && a.mode === 'slot')); cr.classList.toggle('scoped', !!(a.ads && w && w.scope)); }
   drawMinimap();
   if (!$('#bigmap').classList.contains('hidden')) drawBigMap();
   if ($('#trainPanel').dataset.dirty === '1') renderTrainPanel();
 }
+const HUDX = {};
 function drawMarkers(g, S, scale, big) {
   const m = (x, z) => worldToMap(x, z, S);
   const z = MATCH.zone;

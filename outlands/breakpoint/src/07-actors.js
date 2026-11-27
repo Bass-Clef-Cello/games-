@@ -165,6 +165,20 @@ function tickActorTimers(a, dt) {
 }
 function canHeal(a, it) { const h = HEALS[it.hid]; return (h.hp && a.hp < (h.hpCap ?? 100)) || (h.sh && a.shield < (h.shCap ?? 100)); }
 // trigger: {down, pressed}; aim: world point
+// how far a shot can stray from the crosshair (radians, the radius of the cone): hip or aimed, moving, airborne, crouched
+function weaponSpread(a, w, it, ads) {
+  if (!w || w.cat === 'melee') return 0; const moving = Math.hypot(a.vel.x, a.vel.z) > 1;
+  return exoticSpreadMult(a, it) * (ads ? w.ads : w.spread) * (moving ? 1.35 : 1) * (a.onGround ? 1 : 1.8) * (a.crouch ? 0.8 : 1);
+}
+// shots from a person go down the crosshair line (from level with their chest), so what's under the crosshair is what
+// gets hit, even when the gun's barrel is beside a corner; the tracer is still drawn from the barrel
+const _cf = new THREE.Vector3(), _co = new THREE.Vector3(), _cch = new THREE.Vector3();
+function crosshairOrigin(a, muzzle) {
+  camera.getWorldDirection(_cf); const k = actorK(a), chest = _cch.set(a.pos.x, a.pos.y + 1.3 * k, a.pos.z);
+  const t = Math.max(0, _cch.clone().sub(camera.position).dot(_cf)); _co.copy(camera.position).addScaledVector(_cf, t);
+  const gap = _co.distanceTo(chest); if (gap > 0.05) { const d = _co.clone().sub(chest).divideScalar(gap); if (raycastWorld(chest, d, gap, { coarse: true })) return null; } // never through a wall you're pressed against
+  return { o: _co.clone(), d: _cf.clone() };
+}
 function useHeld(a, trigger, aim, ads) {
   if (a.state !== 'ground' || a.emote) return;
   if (a.mode === 'element') { if (trigger.down) castM1(a, aim); return; }
@@ -180,10 +194,10 @@ function useHeld(a, trigger, aim, ads) {
   a.healT = 0;
   const m = muzzlePos(a, _mz); const dir = _ad.subVectors(aim, m).normalize();
   const moving = Math.hypot(a.vel.x, a.vel.z) > 1;
-  let spread = exoticSpreadMult(a, it) * (ads ? w.ads : w.spread) * (moving ? 1.35 : 1) * (a.onGround ? 1 : 1.8) * (a.crouch ? 0.8 : 1);
+  const spread = weaponSpread(a, w, it, ads);
   if (w.proj) {
     fireWeaponProjectile(a, it, m, dir);
-  } else { const hit = fireHitscan(a, it, m, dir, spread); if (hit) a.stats.hits++; }
+  } else { const X = a === PLAYER && !a.vehicle ? crosshairOrigin(a, m) : null; const hit = X ? fireHitscan(a, it, X.o, X.d, spread, undefined, m) : fireHitscan(a, it, m, dir, spread); if (hit) a.stats.hits++; }
   a.stats.shots++; it.mag--; a.fireCd = 1 / w.rate; a.kick = Math.min(1, a.kick + (w.cat === 'sniper' || w.cat === 'shotgun' ? 1 : 0.35));
   AUDIO.shot(w, a === PLAYER ? null : a.pos);
   FX.emit(m.x, m.y, m.z, { col: 0xffd080, speed: 0.5, life: 0.06, size: 0.9 });

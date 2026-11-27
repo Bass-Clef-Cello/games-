@@ -170,6 +170,7 @@ const WEAPON_LIST = [
   ['harvester', 'Harvesting Tool', 'melee', { dmg: 12, rate: CONFIG.harvest.rate, tool: true, noLoot: true, pvpRate: 1.2 }],
 ];
 const WEAPONS = {};
+const SHOTGUN_CONE = 1.55; // shotguns spread their pellets over a far wider circle than other guns
 const RECOIL = { ar: 0.012, smg: 0.008, shotgun: 0.05, sniper: 0.06, pistol: 0.018, special: 0.03, melee: 0 };
 const CAT_DESC = { ar: 'A dependable automatic rifle for mid-range fights.', smg: 'Very fast fire, strongest up close.', shotgun: 'Fires a spread of pellets: devastating at close range, weak far away.', sniper: 'Slow, powerful shots. Aim down sights for perfect accuracy.', pistol: 'A light sidearm with a quick reload.', special: 'An unusual weapon with its own projectile.', melee: 'Close-quarters weapon. Swings chain into a combo.' };
 for (const [id, name, cat, o] of WEAPON_LIST) {
@@ -177,6 +178,7 @@ for (const [id, name, cat, o] of WEAPON_LIST) {
   WEAPONS[id] = Object.assign({ id, name, cat, icon: t.icon, structMult: 1, knock: 0, recoil: RECOIL[cat], desc: CAT_DESC[cat] }, t, o, { label: t.label });
   if (o.exotic) Object.assign(WEAPONS[id], { tracer: o.exotic.col, desc: o.exotic.desc }); // named Exotics: found at every rarity, their ability always works
 }
+for (const w of Object.values(WEAPONS)) if (w.cat === 'shotgun') { w.spread *= SHOTGUN_CONE; w.ads *= SHOTGUN_CONE; }
 const EXOTIC_IDS = Object.keys(WEAPONS).filter(id => WEAPONS[id].exotic);
 // where each exotic can turn up (shown in the Armory)
 const EXOTIC_SOURCES = 'Any rarity from chests and floor loot; Exotic rarity from Legendary chests (always one), supply drops and the seasonal bosses.';

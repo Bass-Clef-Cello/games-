@@ -139,12 +139,16 @@ function rayActors(o, d, maxT, shooter, ignoreSet) {
 // ---------------------------------------------------------------------------
 // Firing
 // ---------------------------------------------------------------------------
-function fireHitscan(shooter, item, origin, dir, spread, aimedHit) {
+const _su = new THREE.Vector3(), _sv = new THREE.Vector3(), _UP = new THREE.Vector3(0, 1, 0);
+function fireHitscan(shooter, item, origin, dir, spread, aimedHit, visFrom) {
   const w = WEAPONS[item.wid], dmg = weaponDamage(item) * exoticShotMult(shooter, item), pellets = w.pellets || 1, xHits = new Map(); let xEnd = null;
   let anyHit = false;
   for (let i = 0; i < pellets; i++) {
     const d = _v1.copy(dir);
-    if (spread > 0) { d.x += rand(-spread, spread); d.y += rand(-spread, spread) * 0.8; d.z += rand(-spread, spread); d.normalize(); }
+    if (spread > 0) { // a point in a disc of radius `spread` across the line of fire
+      _su.crossVectors(dir, Math.abs(dir.y) > 0.95 ? _v3.set(1, 0, 0) : _UP).normalize(); _sv.crossVectors(_su, dir).normalize();
+      let ang, rr; if (pellets > 1) { const ring = i === 0 ? 0 : i % 2 ? 0.55 : 1; ang = i / pellets * Math.PI * 2 + rand(-0.25, 0.25); rr = ring * rand(0.8, 1.0); } else { ang = rand(0, Math.PI * 2); rr = Math.sqrt(Math.random()) * Math.random() ** 0.35; }
+      d.addScaledVector(_su, Math.cos(ang) * rr * spread).addScaledVector(_sv, Math.sin(ang) * rr * spread).normalize(); }
     if (aimedHit === false && i === 0) { /* bot deliberate miss already encoded in dir */ }
     const range = w.range;
     const panes = [], wh = raycastWorld(origin, d, range, { skip: c => c.ref && c.ref.owner === shooter && c.ref.building, panes });
@@ -153,7 +157,7 @@ function fireHitscan(shooter, item, origin, dir, spread, aimedHit) {
     if (an) { hurtAnimal(an.an, dmg, shooter); FX.tracer(_v3.copy(origin).addScaledVector(d, 0.6), _v2.copy(origin).addScaledVector(d, an.t), 0xffe0a0); continue; }
     const endT = ah ? ah.t : wh ? wh.t : range;
     const end = _v2.copy(origin).addScaledVector(d, endT);
-    if (i < 3) FX.tracer(_v3.copy(origin).addScaledVector(d, 0.6), end, w.beam ? 0x6af0ff : w.tracer || w.tint || 0xffe0a0, w.beam ? 0.12 : 0.07);
+    if (i < 3) FX.tracer(visFrom ? _v3.copy(visFrom) : _v3.copy(origin).addScaledVector(d, 0.6), end, w.beam ? 0x6af0ff : w.tracer || w.tint || 0xffe0a0, w.beam ? 0.12 : 0.07);
     const fall = clamp(1 - Math.max(0, endT - range * 0.5) / (range * 0.5) * 0.4, 0.6, 1);
     if (ah) {
       anyHit = true; xHits.set(ah.a, (xHits.get(ah.a) || 0) + 1); xEnd = end.clone(); const head = ah.head; const amt = dmg * fall * (head ? w.head : 1);
