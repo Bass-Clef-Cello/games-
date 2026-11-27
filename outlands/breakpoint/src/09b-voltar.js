@@ -132,7 +132,7 @@ exoticAfterShot = function (a, item, hits, end) {
 
 // --- size: hitboxes and collision height grow with him ------------------------------------------------------
 const _vHit0 = hitSpheres;
-hitSpheres = function (a) { const s = _vHit0(a); if (!a.sizeK) return s; const k = a.sizeK; return s.map(([y, r, h]) => [y * k, r * k, h]); };
+hitSpheres = function (a) { const s = _vHit0(a), k = actorK(a); if (k === 1) return s; return s.map(([y, r, h]) => [y * k, r * k, h]); };
 // his drops are the rewards below, not whatever he was carrying
 const _vDrop0 = dropAll;
 dropAll = function (a) { if (a.voltar) { a.slots.fill(null); for (const k in a.ammo) a.ammo[k] = 0; for (const k in a.mats) a.mats[k] = 0; } return _vDrop0(a); };
@@ -182,7 +182,7 @@ function voltarStrike(at) {
 }
 function spawnVoltar(at, training) {
   const a = createActor({ name: 'Voltar', isBot: true, isBoss: true, team: 901, skinId: 'recruit' });
-  scene.remove(a.model); a.rig = buildVoltarModel(a); a.model = a.rig.root; a.model.scale.setScalar(0.01); scene.add(a.model);
+  scene.remove(a.model); a.rig = buildVoltarModel(a); a.model = a.rig.root; a.model.scale.setScalar(0.01); a.growK = 0.01; scene.add(a.model);
   a.voltar = true; a.sizeK = VOLTAR_CFG.size; a.guardR = VOLTAR_CFG.guardR; a.growT = 0;
   a.pos.copy(at); a.state = 'ground'; a.hp = VOLTAR_CFG.hp; a.hpMax = VOLTAR_CFG.hp; a.shield = VOLTAR_CFG.shield; a.shieldMax = VOLTAR_CFG.shield; a.home = at.clone();
   a.slots[0] = { kind: 'weapon', wid: 'gearstorm', rarity: 'exotic', mag: WEAPONS.gearstorm.mag };
@@ -249,7 +249,7 @@ botThink = function (a) {
 const _vUpdate0 = botUpdate;
 botUpdate = function (a, dt) {
   if (!a.voltar) return _vUpdate0(a, dt);
-  if (a.growT < 1) { a.growT = Math.min(1, a.growT + dt * 1.8); a.model.scale.setScalar(VOLTAR_CFG.size * (0.2 + 0.8 * a.growT)); if (a.growT < 1) return; }
+  if (a.growT < 1) { a.growT = Math.min(1, a.growT + dt * 1.8); a.growK = 0.2 + 0.8 * a.growT; if (a.growT < 1) return; }
   if (a.dashT > 0) { voltarDash(a, dt); return; }
   if (a.gearWind > 0) { a.gearWind -= dt; a.vel.x *= 0.8; a.vel.z *= 0.8; if (a.gearWind <= 0) voltarGearFire(a); }
   _vUpdate0(a, dt);
@@ -274,7 +274,7 @@ function voltarChargeFx(a) {
 }
 function voltarGearFire(a) {
   const T = a.gearT; if (!T || !T.alive || !a.alive) return; const G = VOLTAR_CFG.gear, from = voltarHand(a);
-  const d = from.distanceTo(T.pos), tt = d / G.speed, aim = new THREE.Vector3(T.pos.x + T.vel.x * tt, T.pos.y + 1.1 + T.vel.y * tt * 0.3, T.pos.z + T.vel.z * tt);
+  const d = from.distanceTo(T.pos), tt = d / G.speed, aim = new THREE.Vector3(T.pos.x + T.vel.x * tt, T.pos.y + 1.1 * actorK(T) + T.vel.y * tt * 0.3, T.pos.z + T.vel.z * tt);
   const target = maybeMiss(a, T, aim, d, 80), dir = target.sub(from).normalize();
   const p = spawnProjectile({ owner: a, pos: from, vel: dir.multiplyScalar(G.speed), grav: 0, dmg: G.dmg, aoe: G.aoe, struct: 1.5, kind: 'gear', knock: 6, name: 'Gear Burst', life: 2.5 });
   p.mesh.lookAt(from.clone().add(p.vel)); p.spin = true;

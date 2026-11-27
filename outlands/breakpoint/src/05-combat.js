@@ -246,7 +246,7 @@ function explode(pos, radius, dmg, src, o = {}) {
   // players
   for (const a of ACTORS) {
     if (!a.alive || a === o.skip || a.state === 'plane') continue;
-    const d = _v1.set(a.pos.x - pos.x, a.pos.y + 1 - pos.y, a.pos.z - pos.z), dl = d.length(); if (dl > radius) continue;
+    const d = _v1.set(a.pos.x - pos.x, a.pos.y + actorK(a) - pos.y, a.pos.z - pos.z), dl = Math.max(0, d.length() - 0.42 * (actorK(a) - 1)); if (dl > radius) continue;
     if (src && a.team === src.team && a !== src) continue;
     if (a === src && !o.selfHit) continue;
     // walls between the blast and the target absorb it
@@ -283,7 +283,7 @@ function damageActor(t, amount, src, info = {}) {
     const sh = Math.min(t.shield, amount); t.shield -= sh; const rest = amount - sh; const hp = Math.min(t.hp, rest); t.hp -= hp; dealt = sh + hp;
     if (sh > 0 && t.shield <= 0 && src === PLAYER) AUDIO.shieldBreak();
     if (src === PLAYER || t === PLAYER) { /* feedback below */ }
-    if (src === PLAYER && t !== PLAYER) { damageNumber(_v1.copy(t.pos).setY(t.pos.y + 1.9), amount, info.head ? 'hd' : sh > rest ? 'sh' : ''); hitMarker(info.head); }
+    if (src === PLAYER && t !== PLAYER) { damageNumber(_v1.copy(t.pos).setY(t.pos.y + 1.9 * actorK(t)), amount, info.head ? 'hd' : sh > rest ? 'sh' : ''); hitMarker(info.head); }
     if (t === PLAYER) { hurtFlash(amount); if (SET.data.pad.vibration) padRumble(0.3, 120); }
     if (t.hp <= 0) {
       if (MATCH && MATCH.mode.team > 1 && t.state !== 'vehicle' && MATCH.teamAliveCount(t.team, t) > 0 && !t.isBoss && !t.dummy) downActor(t, src);

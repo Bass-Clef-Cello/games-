@@ -240,7 +240,7 @@ function spawnNPCs(ev) {
   if (ev === 'christmas') defs.push({ kind: 'seasonal', name: 'Toymaker Hollis', poi: 'Northstar Village', off: [6, -6], outfit: COSMETICS.toymaker.outfit });
   for (const d of defs) {
     const p = POIS.find(q => q.name === d.poi); if (!p) continue;
-    const x = p.x + d.off[0], z = p.z + d.off[1]; const rig = buildCharacter(d.outfit); const pos = new THREE.Vector3(x, groundAt(x, z, 999), z); rig.root.position.copy(pos); scene.add(rig.root);
+    const x = p.x + d.off[0], z = p.z + d.off[1]; const rig = buildCharacter(d.outfit); const pos = new THREE.Vector3(x, groundAt(x, z, 999), z); rig.root.position.copy(pos); rig.root.scale.setScalar(ACTOR_K); scene.add(rig.root);
     NPCS.push({ def: d, rig, pos, used: new Set(), trades: 0, yaw: rand(0, 6.28) });
   }
 }

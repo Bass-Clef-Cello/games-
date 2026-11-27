@@ -306,7 +306,7 @@ function chestMesh(ch) {
   const pool = new THREE.Mesh(geo('chPool', () => { const q = new THREE.CircleGeometry(1, 24); q.rotateX(-Math.PI / 2); return q; }), new THREE.MeshBasicMaterial({ map: haloTex(), color: glowCol, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })); pool.scale.setScalar(L ? 2.4 : 1.8); pool.position.y = 0.03; g.add(pool);
   g.userData = { lid, glow: halo, seam, pool, legendary: L };
   if (ch.opened) { lid.rotation.x = -1.6; halo.visible = false; seam.visible = false; pool.visible = false; }
-  g.position.copy(ch.pos); g.rotation.y = ch.rot || 0; scene.add(g); return g;
+  g.position.copy(ch.pos); g.rotation.y = ch.rot || 0; g.scale.setScalar(CHEST_K); scene.add(g); return g;
 }
 function giftMesh(ch) {
   const g = new THREE.Group();
@@ -316,7 +316,7 @@ function giftMesh(ch) {
   const lm = part(geo('chestL', () => { const q = new THREE.BoxGeometry(1.22, 0.24, 0.77); q.translate(0, 0.12, 0.37); return q; }), 0xffd24a, { metal: 0.4, rough: 0.4 }); lid.add(lm);
   const glow = new THREE.Mesh(geo('chestGlow', () => new THREE.SphereGeometry(0.9, 10, 8)), new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.15, blending: THREE.AdditiveBlending, depthWrite: false })); glow.position.y = 0.5; g.add(glow);
   g.userData = { lid, glow }; if (ch.opened) { lid.rotation.x = -1.6; glow.visible = false; }
-  g.position.copy(ch.pos); g.rotation.y = ch.rot || 0; scene.add(g); return g;
+  g.position.copy(ch.pos); g.rotation.y = ch.rot || 0; g.scale.setScalar(CHEST_K); scene.add(g); return g;
 }
 let _lootTick = 0;
 function updateLootVisuals(dt, t) {

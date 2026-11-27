@@ -192,7 +192,7 @@ function ragnarRushStart(a, T) {
   a.yaw = Math.atan2(-dx, -dz); a.pose = 'roar';
   AUDIO.noise('sfx', { dur: 0.8, vol: 0.55, f: 420, fEnd: 160, type: 'lowpass', pos: a.pos }); AUDIO.tone('sfx', { f: 110, fEnd: 70, dur: 0.75, vol: 0.35, type: 'sawtooth', pos: a.pos });
   const lane = new THREE.Mesh(geo('mLane', () => { const g = new THREE.PlaneGeometry(2.2, 1); g.rotateX(-Math.PI / 2); g.translate(0, 0, -0.5); return g; }), new THREE.MeshBasicMaterial({ color: 0xff2a1a, transparent: true, opacity: 0.35, depthWrite: false }));
-  lane.scale.z = Math.min(l + 3, 34); lane.position.set(a.pos.x, a.pos.y + 0.1, a.pos.z); lane.rotation.y = a.yaw; scene.add(lane); a.rush.lane = lane;
+  lane.scale.z = Math.min(l + 3, 34); lane.scale.x = ACTOR_K; lane.position.set(a.pos.x, a.pos.y + 0.1, a.pos.z); lane.rotation.y = a.yaw; scene.add(lane); a.rush.lane = lane;
   if (T === PLAYER) toast('Ragnar is winding up a BERSERKER RUSH — get out of his path!');
 }
 function ragnarRush(a, dt) {
@@ -202,16 +202,16 @@ function ragnarRush(a, dt) {
   if (r.ph === 'charge') {
     a.vel.x = r.dir.x * 24; a.vel.z = r.dir.z * 24; a.knockT = 0.05; moveActor(a, { x: 0, z: 0 }, {}, dt);
     if (Math.random() < 0.7) FX.emit(a.pos.x, a.pos.y + 0.2, a.pos.z, { col: 0xf2f6fa, speed: 1.5, vy: 1.5, life: 0.5, size: 0.5, solid: true });
-    const hitSomeone = ACTORS.some(o => o.alive && o !== a && o.team !== a.team && o.state !== 'plane' && o.pos.distanceTo(a.pos) < 2.6);
+    const hitSomeone = ACTORS.some(o => o.alive && o !== a && o.team !== a.team && o.state !== 'plane' && o.pos.distanceTo(a.pos) < 2.6 * ACTOR_K);
     const moved = a.pos.distanceTo(r.prev || r.start); r.prev = a.pos.clone();
     if (r.t <= 0 || hitSomeone || (moved < 0.05 && a.pos.distanceTo(r.start) > 0.5)) { r.ph = 'windup'; r.t = 0.55; a.pose = 'raise'; a.vel.x *= 0.1; a.vel.z *= 0.1;
-      r.at = a.pos.clone().addScaledVector(r.dir, 1.6); r.at.y = groundAt(r.at.x, r.at.z, a.pos.y + 2);
+      r.at = a.pos.clone().addScaledVector(r.dir, 1.6 * ACTOR_K); r.at.y = groundAt(r.at.x, r.at.z, a.pos.y + 2);
       r.ring = new THREE.Mesh(geo('mStrike', () => { const g = new THREE.RingGeometry(2.9, 3.4, 30); g.rotateX(-Math.PI / 2); return g; }), new THREE.MeshBasicMaterial({ color: 0xff2a1a, transparent: true, opacity: 0.7, depthWrite: false }));
-      r.ring.position.copy(r.at).setY(r.at.y + 0.08); scene.add(r.ring); AUDIO.tone('sfx', { f: 300, fEnd: 600, dur: 0.5, vol: 0.2, type: 'triangle', pos: a.pos }); }
+      r.ring.position.copy(r.at).setY(r.at.y + 0.08); r.ring.scale.setScalar(ACTOR_K); scene.add(r.ring); AUDIO.tone('sfx', { f: 300, fEnd: 600, dur: 0.5, vol: 0.2, type: 'triangle', pos: a.pos }); }
     return; }
   if (r.ph === 'windup') { moveActor(a, { x: 0, z: 0 }, {}, dt); r.ring.material.opacity = 0.4 + 0.4 * Math.sin(r.t * 40);
     if (r.t <= 0) { r.ph = 'recover'; r.t = 0.8; a.pose = 'slam'; scene.remove(r.ring);
-      for (const o of ACTORS) { if (!o.alive || o === a || o.team === a.team || o.state === 'plane') continue; const dd = Math.hypot(o.pos.x - r.at.x, o.pos.z - r.at.z); if (dd > 3.2 || Math.abs(o.pos.y - r.at.y) > 2.2) continue;
+      for (const o of ACTORS) { if (!o.alive || o === a || o.team === a.team || o.state === 'plane') continue; const dd = Math.hypot(o.pos.x - r.at.x, o.pos.z - r.at.z); if (dd > 3.2 * ACTOR_K || Math.abs(o.pos.y - r.at.y) > 2.2 * ACTOR_K) continue;
         damageActor(o, 60, a, { weapon: 'Berserker Rush', kind: 'melee', knock: new THREE.Vector3(r.dir.x * 11, 5, r.dir.z * 11), from: a.pos.clone() }); }
       shockRing(r.at.clone().setY(r.at.y + 0.15), 4.5, 0x9fe8ff, 0.6, 2); FX.burst(r.at.x, r.at.y + 0.3, r.at.z, 40, { col: pick([0xdff6ff, 0x9fe8ff, 0xffffff]), speed: 7, vy: 4, life: 0.7, size: 0.3, grav: 12 });
       FX.burst(r.at.x, r.at.y + 0.3, r.at.z, 20, { col: 0xe8eef2, speed: 4, vy: 2, life: 1, size: 0.9, grow: 2, solid: true }); AUDIO.boom(r.at, 0.9); if (PLAYER && PLAYER.alive) addShake(clamp(0.5 - PLAYER.pos.distanceTo(r.at) / 40, 0, 0.5)); }
@@ -227,7 +227,7 @@ function morrowDecoys(a, T) {
   FX.burst(a.pos.x, a.pos.y + 1.2, a.pos.z, 40, { col: pick([0x8a1a2a, 0xd8b04a, 0x2a2628]), speed: 4, vy: 1, life: 0.9, size: 0.6, grow: 1.5, solid: true });
   AUDIO.tone('sfx', { f: 520, fEnd: 180, dur: 0.6, vol: 0.2, type: 'sine', pos: a.pos }); AUDIO.noise('sfx', { dur: 0.5, vol: 0.2, f: 900, type: 'bandpass', pos: a.pos });
   for (const s of [-1, 1]) {
-    const R = buildCharacter(MINIS.morrow.outfit); miniDress('morrow', R); R.root.scale.setScalar(MINIS.morrow.size); R.root.position.copy(a.pos).addScaledVector(new THREE.Vector3(-fz * s, 0, fx * s), 1.2); scene.add(R.root);
+    const R = buildCharacter(MINIS.morrow.outfit); miniDress('morrow', R); R.root.scale.setScalar(MINIS.morrow.size * ACTOR_K); R.root.position.copy(a.pos).addScaledVector(new THREE.Vector3(-fz * s, 0, fx * s), 1.2); scene.add(R.root);
     const dir = new THREE.Vector3(-fz * s - fx * 0.4, 0, fx * s - fz * 0.4).normalize();
     MINI.decoys.push({ R, dir, t: 5, yaw: Math.atan2(-dir.x, -dir.z), owner: a });
   }
@@ -240,7 +240,7 @@ function updateDecoys(dt) {
     if (Math.abs(g - P.y) < 1.2 && !queryColliders(nx - 0.4, nz - 0.4, nx + 0.4, nz + 0.4, []).some(c => c.on !== false && c.y1 > g + 0.5 && c.y0 < g + 1.8)) { P.x = nx; P.z = nz; P.y = g; } else D.dir.set(-D.dir.z, 0, D.dir.x);
     D.R.root.rotation.y = Math.atan2(-D.dir.x, -D.dir.z) + Math.PI; animateRig(D.R, { speed: 5.5, state: 'run' }, dt);
     if (Math.random() < 0.08) FX.emit(P.x, P.y + rand(0.5, 2), P.z, { col: 0xd8b04a, speed: 0.3, vy: 0.6, life: 0.6, size: 0.12 });
-    const near = PLAYER && PLAYER.pos.distanceTo(P) < 2.5;
+    const near = PLAYER && PLAYER.pos.distanceTo(P) < 2.5 * ACTOR_K;
     if (D.t <= 0 || near || !D.owner.alive) { FX.burst(P.x, P.y + 1.1, P.z, 30, { col: pick([0x8a1a2a, 0xd8b04a, 0x3a3236]), speed: 3, vy: 1, life: 0.8, size: 0.7, grow: 1.5, solid: true }); scene.remove(D.R.root); MINI.decoys.splice(i, 1); }
   }
 }
@@ -256,16 +256,16 @@ function vexaSnare(a, T) {
   for (let i = 0; i < 12; i++) { const an = i / 12 * Math.PI * 2, t = new THREE.Mesh(geo('mThorn', () => new THREE.ConeGeometry(0.07, 0.55, 5)), getMat(i % 2 ? 0x3a4a22 : 0x5a3e24, { rough: 0.9 })); t.position.set(Math.cos(an) * 1.1, 0.2, Math.sin(an) * 1.1); t.rotation.set(Math.sin(an) * 0.8, 0, -Math.cos(an) * 0.8); m.add(t); }
   const ring = new THREE.Mesh(geo('mSnareR', () => { const g = new THREE.RingGeometry(1.0, 1.5, 24); g.rotateX(-Math.PI / 2); return g; }), new THREE.MeshBasicMaterial({ color: 0x6aff3a, transparent: true, opacity: 0.25, depthWrite: false })); ring.position.y = 0.05; m.add(ring);
   m.position.copy(from); scene.add(m);
-  MINI.snares.push({ owner: a, m, from, to, fly: 0.5, life: 14, armed: false, r: 1.5, snap: 0 });
+  m.scale.setScalar(ACTOR_K); MINI.snares.push({ owner: a, m, from, to, fly: 0.5, life: 14, armed: false, r: 1.5 * ACTOR_K, snap: 0 });
   AUDIO.noise('sfx', { dur: 0.25, vol: 0.2, f: 1500, type: 'bandpass', pos: a.pos });
 }
 function updateSnares(dt) {
   for (let i = MINI.snares.length - 1; i >= 0; i--) { const S = MINI.snares[i];
     if (S.fly > 0) { S.fly -= dt; const k = 1 - Math.max(0, S.fly) / 0.5; S.m.position.lerpVectors(S.from, S.to, k); S.m.position.y += Math.sin(k * Math.PI) * 3; if (S.fly <= 0) { S.m.position.copy(S.to); S.armed = true; FX.burst(S.to.x, S.to.y + 0.2, S.to.z, 10, { col: 0x5a6a2e, speed: 2, life: 0.4, size: 0.2, solid: true }); } continue; }
-    if (S.snap > 0) { S.snap -= dt; S.m.scale.setScalar(1 - (0.6 - S.snap) * 0.8); if (S.snap <= 0) { scene.remove(S.m); MINI.snares.splice(i, 1); } continue; }
+    if (S.snap > 0) { S.snap -= dt; S.m.scale.setScalar((1 - (0.6 - S.snap) * 0.8) * ACTOR_K); if (S.snap <= 0) { scene.remove(S.m); MINI.snares.splice(i, 1); } continue; }
     S.life -= dt; if (S.life <= 0 || !S.owner.alive && S.life > 2) { if (S.life <= 0) { scene.remove(S.m); MINI.snares.splice(i, 1); continue; } S.life = 2; }
     S.m.children[S.m.children.length - 1].material.opacity = 0.18 + 0.1 * Math.sin(MATCH.time * 4);
-    for (const o of ACTORS) { if (!o.alive || o.team === S.owner.team || o.state !== 'ground' || o.dummy) continue; if (Math.hypot(o.pos.x - S.to.x, o.pos.z - S.to.z) > S.r || Math.abs(o.pos.y - S.to.y) > 1.5) continue;
+    for (const o of ACTORS) { if (!o.alive || o.team === S.owner.team || o.state !== 'ground' || o.dummy) continue; if (Math.hypot(o.pos.x - S.to.x, o.pos.z - S.to.z) > S.r || Math.abs(o.pos.y - S.to.y) > 1.5 * ACTOR_K) continue;
       damageActor(o, 10, S.owner, { weapon: 'Thorn Snare', kind: 'trap', slow: 0.6 }); S.snap = 0.6;
       FX.burst(S.to.x, S.to.y + 0.4, S.to.z, 24, { col: pick([0x3a4a22, 0x6aff3a, 0x5a3e24]), speed: 4, vy: 2, life: 0.5, size: 0.2, solid: true }); AUDIO.noise('sfx', { dur: 0.2, vol: 0.4, f: 3000, fEnd: 800, type: 'bandpass', pos: S.to });
       if (o === PLAYER) toast('Caught in a Thorn Snare — slowed for 2 s'); break; }

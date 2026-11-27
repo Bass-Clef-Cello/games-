@@ -244,7 +244,7 @@ function tryBuild(a) {
 function updateInteraction(a, dt) {
   const I = INPUT; let best = null, bd = 1e9, label = '';
   const fx = -Math.sin(a.yaw), fz = -Math.cos(a.yaw);
-  const consider = (pos, range, obj, text) => { const dx = pos.x - a.pos.x, dz = pos.z - a.pos.z, dy = pos.y - a.pos.y, d = Math.hypot(dx, dz); if (d > range || Math.abs(dy) > 2.6) return; const facing = (dx * fx + dz * fz) / (d || 1); const score = d - facing * 1.2; if (score < bd) { bd = score; best = obj; label = text; } };
+  const ik = actorK(a), consider = (pos, range, obj, text) => { const dx = pos.x - a.pos.x, dz = pos.z - a.pos.z, dy = pos.y - a.pos.y, d = Math.hypot(dx, dz); if (d > range * ik || Math.abs(dy) > 2.6 * ik) return; const facing = (dx * fx + dz * fz) / (d || 1); const score = d - facing * 1.2; if (score < bd) { bd = score; best = obj; label = text; } };
   for (const p of PICKUPS) if (p.alive && !p.vel) consider(p.pos, 2.6, p, (p.kind === 'artifact' && p.data.dormant ? 'Dormant · ' : '') + pickupLabel(p));
   for (const c of CHESTS) if (!c.opened) consider(c.pos, 2.6, c, c.gift ? 'Open gift' : c.legendary ? '<span style="color:#7ac8ff">Open Legendary chest</span>' : 'Open chest');
   for (const d of WORLD.doors) if (d.alive) consider(d.pos, 2.4, d, d.open ? 'Close door' : 'Open door');

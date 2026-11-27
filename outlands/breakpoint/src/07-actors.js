@@ -34,7 +34,10 @@ function refreshHeldModel(a) {
 // ---------------------------------------------------------------------------
 // Surfaces & collision
 // ---------------------------------------------------------------------------
-const PR = 0.42; // player radius
+const PR = 0.42; // player radius at size 1 (actors use PR * actorK)
+// an actor's size: the global character scale times its own (bosses are bigger); in a vehicle the body is drawn
+// at the old size so it fits the seat
+function actorK(a) { return (a.state === 'vehicle' ? 1 : ACTOR_K) * (a.sizeK || 1); }
 // the ground you stand on matches the terrain as it is drawn up close (its finest mesh is a 3.125 m triangle grid)
 let HV_G = 200 / 64, HV_N = 2, HV_CACHE = null, HV_ON = false;
 function hvInit() { HV_G = TERRAIN.chunk / 64; HV_N = Math.round(WORLD.size / HV_G) + 2; HV_CACHE = new Float32Array(HV_N * HV_N).fill(NaN); HV_ON = true; }
@@ -55,11 +58,12 @@ function groundAt(x, z, maxY, out, ignore) {
 }
 const _gOut = {};
 function collideActor(a, height) {
+  const k = actorK(a), PR = 0.42 * k; // (shadows the size-1 radius)
   const foot = a.pos.y, head = foot + height; let blockedTop = null;
   const list = queryColliders(a.pos.x - PR - 1, a.pos.z - PR - 1, a.pos.x + PR + 1, a.pos.z + PR + 1, _qc);
   for (const c of list) {
     if (c.kind === 'ramp') continue;
-    if (c.y1 <= foot + 0.55 || c.y0 >= head) continue;
+    if (c.y1 <= foot + 0.55 * k || c.y0 >= head) continue;
     const cx = clamp(a.pos.x, c.x0, c.x1), cz = clamp(a.pos.z, c.z0, c.z1);
     let dx = a.pos.x - cx, dz = a.pos.z - cz; const d2 = dx * dx + dz * dz;
     if (d2 >= PR * PR) continue;
@@ -68,12 +72,12 @@ function collideActor(a, height) {
       const opts = [[a.pos.x - c.x0 + PR, -1, 0], [c.x1 - a.pos.x + PR, 1, 0], [a.pos.z - c.z0 + PR, 0, -1], [c.z1 - a.pos.z + PR, 0, 1]].sort((p, q) => p[0] - q[0]);
       a.pos.x += opts[0][1] * opts[0][0]; a.pos.z += opts[0][2] * opts[0][0];
     }
-    if (c.y1 - foot < 2.3 && c.y1 - foot > 0.55) blockedTop = Math.max(blockedTop ?? -1e9, c.y1);
-    if (a.vel.y > 0 && c.y0 > foot + 1 && c.y0 < head + 0.2) a.vel.y = 0;
+    if (c.y1 - foot < 2.3 * k && c.y1 - foot > 0.55 * k) blockedTop = Math.max(blockedTop ?? -1e9, c.y1);
+    if (a.vel.y > 0 && c.y0 > foot + k && c.y0 < head + 0.2) a.vel.y = 0;
   }
   return blockedTop;
 }
-function isWater(a) { const wl = waterAt(a.pos.x, a.pos.z); a.wl = wl; return H(a.pos.x, a.pos.z) < wl - 1.4 && a.pos.y < wl - 0.6; }
+function isWater(a) { const wl = waterAt(a.pos.x, a.pos.z); a.wl = wl; return H(a.pos.x, a.pos.z) < wl - 1.4 * actorK(a) && a.pos.y < wl - 0.6; } // a bigger person wades deeper water
 
 // wish: {x, z} world-space direction scaled 0..1; flags: {jump, sprint, crouch}
 function moveActor(a, wish, flags, dt) {
@@ -104,15 +108,15 @@ function moveActor(a, wish, flags, dt) {
   } else if (a.slide) { a.vel.x *= Math.exp(-dt * 1.1); a.vel.z *= Math.exp(-dt * 1.1); }
   if (a.knockT > 0) a.knockT -= dt; if (a.windDash > 0) a.windDash -= dt;
   // vertical
-  if (swimming) { a.state = a.state === 'ground' ? 'ground' : a.state; a.swim = true; const target = (a.wl ?? WORLD.water) - 1.35; a.vel.y += (target - a.pos.y) * 6 * dt - a.vel.y * 3 * dt; if (flags.jump) a.vel.y = 3; }
+  if (swimming) { a.state = a.state === 'ground' ? 'ground' : a.state; a.swim = true; const target = (a.wl ?? WORLD.water) - 1.35 * actorK(a); a.vel.y += (target - a.pos.y) * 6 * dt - a.vel.y * 3 * dt; if (flags.jump) a.vel.y = 3; }
   else { a.swim = false; a.vel.y -= M.gravity * dt * (a.windDash > 0 ? 0.35 : 1); if (flags.jump && a.onGround && a.state === 'ground' && !a.crouch) { a.vel.y = M.jump; a.onGround = false; } }
   if (a.vel.y < a.fallVy) a.fallVy = a.vel.y;
   const ox = a.pos.x, oz = a.pos.z;
   a.pos.x += a.vel.x * dt; a.pos.z += a.vel.z * dt; a.pos.y += a.vel.y * dt;
-  const height = (a.state === 'downed' ? 0.8 : a.crouch || a.slide ? 1.25 : 1.9) * (a.sizeK || 1);
+  const height = (a.state === 'downed' ? 0.8 : a.crouch || a.slide ? 1.25 : 1.9) * actorK(a);
   const blockedTop = collideActor(a, height);
   // mantle onto ledges (climbing)
-  if (blockedTop != null && wl > 0.5 && (flags.jump || !a.onGround) && blockedTop - a.pos.y < 2.3 && a.state === 'ground' && !swimming) {
+  if (blockedTop != null && wl > 0.5 && (flags.jump || !a.onGround) && blockedTop - a.pos.y < 2.3 * actorK(a) && a.state === 'ground' && !swimming) {
     a.pos.y = blockedTop + 0.02; a.vel.y = 2; a.pos.x += wish.x * 0.35; a.pos.z += wish.z * 0.35; a.mantleT = 0.3;
   }
   const g = groundAt(a.pos.x, a.pos.z, a.pos.y + 0.6, _gOut); a.groundRef = _gOut.ref;
@@ -133,7 +137,7 @@ function moveActor(a, wish, flags, dt) {
 const _mz = new THREE.Vector3(), _ad = new THREE.Vector3();
 function muzzlePos(a, out) { // forward (-sin, -cos), right (cos, -sin)
   const fx = -Math.sin(a.yaw), fz = -Math.cos(a.yaw), rx = Math.cos(a.yaw), rz = -Math.sin(a.yaw);
-  return out.set(a.pos.x + rx * 0.35 + fx * 0.6, a.pos.y + (a.crouch ? 1.05 : 1.45), a.pos.z + rz * 0.35 + fz * 0.6);
+  const k = actorK(a); return out.set(a.pos.x + (rx * 0.35 + fx * 0.6) * k, a.pos.y + (a.crouch ? 1.05 : 1.45) * k, a.pos.z + (rz * 0.35 + fz * 0.6) * k);
 }
 function startReload(a) {
   const it = heldItem(a); if (!it || it.kind !== 'weapon') return false; const w = WEAPONS[it.wid];
@@ -187,14 +191,14 @@ function meleeSwing(a, w, aim) {
   if (a.swingT > 0) return; a.swingT = 1 / w.rate; startSwing(a, w); a.meleePending = { w, aim: aim.clone(), t: SWING.strike * Math.min(1, a.swingDur / SWING.dur) }; // the hit lands on the strike frame
 }
 function meleeStrike(a, w, aim) { // the moment the swing connects
-  const o = _v1.set(a.pos.x, a.pos.y + 1.3, a.pos.z), d = _v2.subVectors(aim, o).normalize();
-  const range = (w.range || 3.4) + 0.4;
+  const mk = actorK(a), o = _v1.set(a.pos.x, a.pos.y + 1.3 * mk, a.pos.z), d = _v2.subVectors(aim, o).normalize();
+  const range = ((w.range || 3.4) + 0.4) * mk;
   {
     // players in a short cone first
     let best = null, bd = range;
-    for (const t of ACTORS) { if (!t.alive || t === a || t.team === a.team || t.state === 'plane') continue; const dx = t.pos.x - a.pos.x, dz = t.pos.z - a.pos.z, dy = t.pos.y - a.pos.y, dl = Math.hypot(dx, dz); if (dl > bd || Math.abs(dy) > 2) continue; const dot = (dx * d.x + dz * d.z) / (dl || 1); if (dot < 0.6) continue; best = t; bd = dl; }
+    for (const t of ACTORS) { if (!t.alive || t === a || t.team === a.team || t.state === 'plane') continue; const dx = t.pos.x - a.pos.x, dz = t.pos.z - a.pos.z, dy = t.pos.y - a.pos.y, dl = Math.hypot(dx, dz); if (dl > bd || Math.abs(dy) > 2 * mk) continue; const dot = (dx * d.x + dz * d.z) / (dl || 1); if (dot < 0.6) continue; best = t; bd = dl; }
     if (best) { if (w.pvpRate) a.swingT = Math.max(a.swingT, 1 / w.pvpRate); damageActor(best, w.dmg, a, { weapon: w.name, burn: w.exotic && w.exotic.fx === 'ember' ? 4 : undefined, kind: 'melee', knock: w.knock ? new THREE.Vector3(d.x * w.knock, 3, d.z * w.knock) : null }); meleeImpact(a, best.pos.clone().setY(best.pos.y + 1.2), 'actor', w); return; }
-    const o2 = new THREE.Vector3(a.pos.x, a.pos.y + 1.3, a.pos.z);
+    const o2 = new THREE.Vector3(a.pos.x, a.pos.y + 1.3 * mk, a.pos.z);
     const wh = raycastWorld(o2, d, range, { coarse: true });
     if (wh && wh.c && wh.c.ref) { const hp = o2.clone().addScaledVector(d, wh.t); damageRef(wh.c.ref, (w.tool ? CONFIG.harvest.structDmg : w.dmg * (w.structMult || 1)) * (wh.c.ref.tower && !wh.c.ref.pane ? 0.35 : 1), a, !!w.tool, hp); meleeImpact(a, hp, wh.c.ref.mat || 'stone', w); }
     else if (wh) meleeImpact(a, o2.clone().addScaledVector(d, wh.t), wh.c && wh.c.mat || 'dirt', w);
@@ -217,11 +221,11 @@ function syncModel(a, dt) {
   if (!m.visible) { if (a.gliderMesh) a.gliderMesh.visible = false; return; }
   const cd2 = dist2(a.pos.x, a.pos.z, camera.position.x, camera.position.z); if (a !== PLAYER && cd2 > 190 * 190) { m.visible = false; return; }
   const sh = cd2 < 45 * 45; if (a.castsShadow !== sh) { a.castsShadow = sh; m.traverse(o => { if (o.isMesh) o.castShadow = sh; }); }
-  m.position.copy(a.pos);
+  m.position.copy(a.pos); m.scale.setScalar(actorK(a) * (a.growK ?? 1));
   // body turns smoothly toward where the player faces (never snaps), and remembers how fast it is turning
   a.visYaw = a.visYaw == null ? a.yaw : turnTo(a.visYaw, a.yaw, dt * (a === PLAYER ? 22 : 10)); m.rotation.y = a.visYaw + Math.PI;
   const dyaw = angDiff(a.prevYaw ?? a.yaw, a.yaw); a.prevYaw = a.yaw; a.turnRate = lerp(a.turnRate || 0, dt > 0 ? dyaw / dt : 0, Math.min(1, dt * 6));
-  if (!a.alive) { m.rotation.z = Math.min(1.5, (MATCH.time - a.deathT) * 3); m.position.y -= Math.min(0.6, (MATCH.time - a.deathT) * 0.2); return; }
+  if (!a.alive) { m.rotation.z = Math.min(1.5, (MATCH.time - a.deathT) * 3); m.position.y -= Math.min(0.6 * actorK(a), (MATCH.time - a.deathT) * 0.2 * actorK(a)); return; }
   m.rotation.z = 0;
   const sp = Math.hypot(a.vel.x, a.vel.z);
   let st = a.state === 'downed' ? 'downed' : a.state === 'vehicle' ? 'drive' : a.state === 'glide' ? 'glide' : a.state === 'fall' ? 'fall' : a.swim ? 'swim' : !a.onGround ? 'air' : sp > 0.6 ? (a.sprinting ? 'sprint' : a.crouch ? 'crouch' : 'run') : 'idle';
@@ -241,7 +245,7 @@ function syncModel(a, dt) {
     if (!a.gliderMesh) { a.gliderMesh = buildGlider(COSMETICS[a.glider]); scene.add(a.gliderMesh); }
     const g = a.gliderMesh, e = a.glideT, open = e >= 1 ? 1 : 1 - Math.cos(e * Math.PI * 2.5) * Math.exp(-e * 5); g.visible = true;
     g.position.copy(a.pos); g.rotation.set(Math.sin(MATCH.time * 2.1) * 0.03, a.visYaw, clamp(-a.turnRate * 0.12, -0.35, 0.35) + Math.sin(MATCH.time * 1.7) * 0.03);
-    g.scale.set(open, 0.3 + 0.7 * Math.min(1, e * 2), open); m.rotation.z = clamp(-a.turnRate * 0.1, -0.3, 0.3);
+    const gk = actorK(a); g.scale.set(open * gk, (0.3 + 0.7 * Math.min(1, e * 2)) * gk, open * gk); m.rotation.z = clamp(-a.turnRate * 0.1, -0.3, 0.3);
     g.children.forEach((c, i) => { if (c.userData.wing) c.rotation.z = c.userData.wing * (0.12 + Math.sin(MATCH.time * 3 + i) * 0.03); });
   } else if (a.gliderMesh) a.gliderMesh.visible = false;
   if (a.state === 'fall') m.rotation.z = clamp(-a.turnRate * 0.12, -0.4, 0.4);
@@ -284,19 +288,19 @@ function updateCameraInner(dt) {
     camera.position.lerp(_cp, Math.min(1, dt * 6)); camera.lookAt(v.pos.x, v.pos.y, v.pos.z); camera.fov = g.fov; camera.updateProjectionMatrix(); return;
   }
   if (!a.alive && a === PLAYER) { // orbit the elimination spot
-    CAM.orbit += dt * 0.3; camera.position.set(a.pos.x + Math.sin(CAM.orbit) * 9, a.pos.y + 5, a.pos.z + Math.cos(CAM.orbit) * 9); camera.lookAt(a.pos.x, a.pos.y + 1, a.pos.z); return;
+    CAM.orbit += dt * 0.3; const ok = actorK(a); camera.position.set(a.pos.x + Math.sin(CAM.orbit) * 9 * ok, a.pos.y + 5 * ok, a.pos.z + Math.cos(CAM.orbit) * 9 * ok); camera.lookAt(a.pos.x, a.pos.y + ok, a.pos.z); return;
   }
   const ads = a === PLAYER && a.ads, w = heldWeapon(a);
   const scoped = ads && w && w.scope;
   const veh = a.vehicle;
-  const tgtDist = veh ? 8.5 : a.state === 'glide' ? 7.5 : a.state === 'fall' ? 6.5 : ads ? 1.7 : a.mode === 'build' ? 4.2 : a.emote ? 4.6 : a.swim ? 4.2 : 3.6;
+  const ck = actorK(a), tgtDist = veh ? 8.5 : (a.state === 'glide' ? 7.5 : a.state === 'fall' ? 6.5 : ads ? 1.7 : a.mode === 'build' ? 4.2 : a.emote ? 4.6 : a.swim ? 4.2 : 3.6) * ck;
   CAM.dist = lerp(CAM.dist, tgtDist, Math.min(1, dt * (CAM.dist < tgtDist ? 3 : 10))); // pulls back gently, closes in quickly
   const fovT = scoped ? g.fov / (w.scopeZoom || 4) : ads ? g.fov * 0.78 : a.sprinting ? g.fov * 1.06 : g.fov;
   CAM.fov = lerp(CAM.fov, fovT, Math.min(1, dt * 12)); camera.fov = CAM.fov; camera.updateProjectionMatrix();
   $('#scope').classList.toggle('hidden', !scoped || CAM.fov > g.fov * 0.6);
-  const yaw = a.yaw, pitch = a.pitch, right = veh ? 0 : ads ? 0.62 : 0.75;
+  const yaw = a.yaw, pitch = a.pitch, right = veh ? 0 : (ads ? 0.62 : 0.75) * ck;
   // eye height eases between standing, crouching and sliding; landings dip the camera a touch
-  CAM.crY = lerp(CAM.crY, a.crouch || a.slide ? 1.2 : a.state === 'downed' ? 0.9 : veh ? 2.2 : a.state === 'glide' ? 2.2 : 1.7, Math.min(1, dt * 10));
+  CAM.crY = lerp(CAM.crY, veh ? 2.2 : (a.crouch || a.slide ? 1.2 : a.state === 'downed' ? 0.9 : a.state === 'glide' ? 2.2 : 1.7) * ck, Math.min(1, dt * 10));
   CAM.dipCur = lerp(CAM.dipCur, CAM.dip, Math.min(1, dt * 18)); CAM.dip = Math.max(0, CAM.dip - dt * 1.6);
   const tgt = _ao.set(a.pos.x, a.pos.y + CAM.crY - CAM.dipCur, a.pos.z);
   // follow with a short spring so bumps, steps and network-style jitter never shake the view
@@ -321,6 +325,6 @@ function computeAim(a) {
   const ah = rayActors(_ao, _adir, wh ? wh.t : 900, a);
   const t = ah ? ah.t : wh ? wh.t : 900; AIM.copy(_ao).addScaledVector(_adir, t);
   // don't aim at things between the camera and the player's chest
-  const toAim = _v3.subVectors(AIM, a.pos); if (toAim.dot(_adir) < 1) AIM.copy(_ao).addScaledVector(_adir, 40);
+  const toAim = _v3.subVectors(AIM, a.pos); if (toAim.dot(_adir) < actorK(a)) AIM.copy(_ao).addScaledVector(_adir, 40);
   return AIM;
 }

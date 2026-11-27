@@ -239,7 +239,7 @@ function spawnBoss(ev) {
   const B = BOSSES[ev], at = WORLD.bossSpots[ev]; if (!B || !at) return null;
   const a = createActor({ name: B.name, isBot: true, isBoss: true, team: 900, skinId: 'recruit' });
   scene.remove(a.model); a.rig = buildCharacter(B.outfit); a.model = a.rig.root; a.model.scale.setScalar(1.25); scene.add(a.model);
-  a.pos.copy(at); a.state = 'ground'; a.hp = 100; a.shield = 1000; a.shieldMax = 1000; a.home = at.clone(); a.event = ev;
+  a.sizeK = 1.25; a.pos.copy(at); a.state = 'ground'; a.hp = 100; a.shield = 1000; a.shieldMax = 1000; a.home = at.clone(); a.event = ev;
   a.slots[0] = { kind: 'weapon', wid: B.weapon, rarity: 'legendary', mag: WEAPONS[B.weapon].mag }; a.mode = 'slot'; a.sel = 0;
   a.ammo[WEAPONS[B.weapon].ammo] = 999;
   initBot(a, 'boss'); return a;

@@ -128,7 +128,7 @@ Xbox, PlayStation and other standard PC controllers work through the browser's G
   - **Elemental Mythicals:** a section at the bottom lists all seven elemental artifacts (Inferno Core, Ancient Heartstone, Tempest Crown, Tidal Heart, Spectral Core, Aurora Core, Storm Coil). Claiming one in a real match records it, with the date and how many times; claimed cards list the element's primary attack, abilities and Supremacy. Playground picks don't count.
 - **Melee:** every swing has a wind-up, a strike and a follow-through, and the hit lands on the strike. Quick swings chain into a forehand, backhand and overhead combo, and the harvesting tool and hammer alternate overhead and side swings. A glowing arc follows the weapon's head in each weapon's colour. Hits throw sparks (metal), chips (stone), splinters (wood) or a red burst (players), with a shock ring, a thud and a little camera shake.
 - **Healing and shields:** small and full med kits, **Minis** (+25 shield, always found in packs of 3) and **Shield Pots** (+50 shield), and a field stim. Duos and squads have downed states and revives.
-- **Building:** wood, brick and metal walls, floors, ramps and roofs on a 4.6 m grid, so a wall is about twice a player's height.
+- **Building:** wood, brick and metal walls, floors, ramps and roofs on a 4.6 m grid, a little taller than a player.
   - **Pieces sit on top of the ground.** A new structure starts at the highest ground under its first piece, so walls no longer sink into slopes. Anything you build next to or on top of it shares its grid and keeps connecting.
   - **Hold to build:** a new piece goes down the instant your aim moves to a new grid cell, otherwise at a steady quick beat. Build while running and jumping. The preview glides between cells.
   - Each material has its own look, construction, hit effects and sound. Wood planks spring up. Brick rises course by course from the ground in a puff of dust. Metal panels unfold sideways in a shower of sparks. Hits throw splinters, brick chips and dust, or sparks.
@@ -229,6 +229,7 @@ The art direction follows the FortDay reference: a colourful, slightly exaggerat
   - corner trim, eaves and foundations; window frames and sills; doorsteps and panelled doors
   - awnings and signs (neon at Neon Harbor), and rooftop clutter
   - skyscrapers with glass curtain walls, mullions, corner columns, parapets, rooftop plant rooms and antennas
+- **Size:** every person (you, bots, bosses, merchants and training dummies) is twice the old size, about 3.8 m tall, set by `ACTOR_K` in `src/01-core.js`. Hitboxes, collision, eye and aim heights, melee reach, the camera, gliders, swimming depth and how close you need to be to pick things up all scale with it. Movement speed and jump height are unchanged. In a vehicle the driver is drawn at the old size so they fit the seat. Chests are also twice as big (`CHEST_K`).
 - **Characters:**
   - a shaped torso, muscled limbs, rounded shoes, hands with thumbs, and a face with eyes, brows, nose, mouth and ears
   - the same rig and hitbox for every outfit

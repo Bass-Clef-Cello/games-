@@ -3,6 +3,8 @@
 // Every tunable number (prices, probabilities, weapon stats, event dates) lives
 // here so gameplay code never hard-codes balance values.
 // ============================================================================
+// every person (players, bots, bosses, NPCs) is drawn and collides at twice the old size, and so are chests
+const ACTOR_K = 2, CHEST_K = 2;
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';

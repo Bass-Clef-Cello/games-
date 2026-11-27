@@ -20,7 +20,7 @@ function botOnDamaged(a, src) {
 function visibleTo(a, t, maxD) {
   const dx = t.pos.x - a.pos.x, dz = t.pos.z - a.pos.z, dy = t.pos.y - a.pos.y, d = Math.hypot(dx, dz, dy); if (d > maxD || d < 0.1) return false;
   if (t.invisT > 0 && d > 6) return false;
-  const o = _bo.set(a.pos.x, a.pos.y + 1.6, a.pos.z), dir = _bd.set(dx, dy, dz).normalize();
+  const o = _bo.set(a.pos.x, a.pos.y + 1.6 * actorK(a), a.pos.z), dir = _bd.set(dx, dy + 1.1 * actorK(t), dz).normalize();
   const hit = raycastWorld(o, dir, d - 0.6, { coarse: true }); return !hit;
 }
 const _bo = new THREE.Vector3(), _bd = new THREE.Vector3(), _ba = new THREE.Vector3();
@@ -114,7 +114,7 @@ function botThink(a) {
 }
 function botAim(a, t, w) {
   // chest point, with lead for projectile weapons
-  const tp = _ba.set(t.pos.x, t.pos.y + (t.crouch ? 0.9 : t.state === 'downed' ? 0.4 : 1.2), t.pos.z);
+  const tp = _ba.set(t.pos.x, t.pos.y + (t.crouch ? 0.9 : t.state === 'downed' ? 0.4 : 1.2) * actorK(t), t.pos.z);
   const speed = w && w.proj ? w.proj.speed : a.mode === 'element' && a.element ? ELEMENTS[a.element.id].m1.speed : 0;
   if (speed) { const d = a.pos.distanceTo(t.pos), tt = d / speed; tp.addScaledVector(t.vel, tt); if (w && w.proj && w.proj.grav) tp.y += 0.5 * w.proj.grav * tt * tt; }
   return tp;
@@ -141,7 +141,7 @@ function botUpdate(a, dt) {
     else { const bi = bestWeaponSlot(a, d); if (bi >= 0 && (a.mode !== 'slot' || a.sel !== bi) && a.reloadT <= 0) switchSlot(a, bi); else if (bi < 0 && a.mode !== 'element') a.mode = 'tool'; }
     const w = heldWeapon(a);
     // movement: keep a sensible distance and strafe
-    const want = !w || w.cat === 'melee' || a.mode === 'tool' ? 1.5 : w.cat === 'shotgun' ? 7 : w.cat === 'smg' ? 14 : w.cat === 'sniper' ? 70 : 28;
+    const want = !w || w.cat === 'melee' || a.mode === 'tool' ? 1.5 * actorK(a) : w.cat === 'shotgun' ? 7 : w.cat === 'smg' ? 14 : w.cat === 'sniper' ? 70 : 28;
     const dx = T.pos.x - a.pos.x, dz = T.pos.z - a.pos.z, dl = Math.hypot(dx, dz) || 1;
     if (B.strafeT <= 0) { B.strafe = Math.random() < 0.5 ? -1 : 1; B.strafeT = rand(0.6, 1.8); if (Math.random() < L.strafe * 0.25 && a.onGround) flags.jump = true; }
     const band = want < 3 ? 0.6 : 4, fwd = d > want + band ? 1 : d < want - band ? -0.7 : 0, sideAmt = want < 3 ? L.strafe * 0.3 : L.strafe;
@@ -150,7 +150,7 @@ function botUpdate(a, dt) {
     flags.sprint = d > want + 30;
     // face & shoot
     const aimP = botAim(a, T, w); const ax = aimP.x - a.pos.x, az = aimP.z - a.pos.z;
-    a.yaw = turnTo(a.yaw, Math.atan2(-ax, -az), dt * (4 + L.acc * 8)); a.pitch = Math.atan2(aimP.y - (a.pos.y + 1.45), Math.hypot(ax, az));
+    a.yaw = turnTo(a.yaw, Math.atan2(-ax, -az), dt * (4 + L.acc * 8)); a.pitch = Math.atan2(aimP.y - (a.pos.y + 1.45 * actorK(a)), Math.hypot(ax, az));
     const facing = Math.abs(angDiff(a.yaw, Math.atan2(-ax, -az))) < 0.25;
     if (B.reactT <= 0 && facing && visibleTo(a, T, botDetect(L) * 1.3)) botShoot(a, T, aimP, w, d);
     if (a.element && B.abilityCd <= 0 && d < 45) { const i = [0, 1, 2].find(k => a.abCd[k] <= 0); if (i !== undefined) { useAbility(a, i, aimP); B.abilityCd = rand(2, 5) / (0.4 + L.acc); } }
@@ -160,7 +160,7 @@ function botUpdate(a, dt) {
     const it = heldItem(a); if (it && it.kind === 'heal') { if (a.healT <= 0) useHeld(a, { down: true, pressed: true }, a.pos, false); } else B.state = 'roam';
     if (a.healT <= 0 && !(it && it.kind === 'heal' && canHeal(a, it))) B.thinkT = 0;
   } else if (B.state === 'revive' && B.reviveTarget) {
-    if (goTo(B.reviveTarget.pos, true) || a.pos.distanceTo(B.reviveTarget.pos) < 2.4) { if (B.reviveTarget.state === 'downed') { B.reviveTarget.reviveT = (B.reviveTarget.reviveT || 0) + dt; B.reviveTarget.reviver = a; if (B.reviveTarget.reviveT >= 5) { revive(B.reviveTarget); B.state = 'roam'; } } else B.state = 'roam'; }
+    if (goTo(B.reviveTarget.pos, true) || a.pos.distanceTo(B.reviveTarget.pos) < 2.4 * actorK(a)) { if (B.reviveTarget.state === 'downed') { B.reviveTarget.reviveT = (B.reviveTarget.reviveT || 0) + dt; B.reviveTarget.reviver = a; if (B.reviveTarget.reviveT >= 5) { revive(B.reviveTarget); B.state = 'roam'; } } else B.state = 'roam'; }
   } else if (B.goal) {
     const arrived = goTo(B.goal, B.state === 'rotate' || B.state === 'artifact' || B.state === 'roam' || B.state === 'follow');
     if (arrived) { if (B.goalChest) { openChest(B.goalChest, a); B.goalChest = null; } B.goal = null; B.thinkT = 0; }
@@ -168,9 +168,9 @@ function botUpdate(a, dt) {
     if (B.state !== 'fight' && a.mode !== 'tool' && a.mode !== 'element' && heldItem(a)?.kind !== 'heal') { /* holster for speed */ }
   }
   // open doors that are in the way
-  if (Math.hypot(wish.x, wish.z) > 0.5 && (B.doorT = (B.doorT || 0) - dt) <= 0) { B.doorT = 0.3; for (const d of WORLD.doors) if (d.alive && !d.open && dist2(d.pos.x, d.pos.z, a.pos.x, a.pos.z) < 3.2 * 3.2 && Math.abs(d.pos.y - a.pos.y - 1.5) < 2) { toggleDoor(d, a); break; } }
+  if (Math.hypot(wish.x, wish.z) > 0.5 && (B.doorT = (B.doorT || 0) - dt) <= 0) { B.doorT = 0.3; for (const d of WORLD.doors) if (d.alive && !d.open && dist2(d.pos.x, d.pos.z, a.pos.x, a.pos.z) < (3.2 * actorK(a)) ** 2 && Math.abs(d.pos.y - a.pos.y - 1.5) < 2 * actorK(a)) { toggleDoor(d, a); break; } }
   // grab nearby pickups as we pass
-  for (const p of PICKUPS) { if (!p.alive || p.vel) continue; if (dist2(a.pos.x, a.pos.z, p.pos.x, p.pos.z) < 2.4 * 2.4 && Math.abs(p.pos.y - a.pos.y) < 2 && botWantsPickup(a, p)) { if (!tryPickup(a, p, false) && p.kind === 'weapon') { const worst = a.slots.reduce((b, s, i) => slotScore(s) < slotScore(a.slots[b]) ? i : b, 0); a.mode = 'slot'; a.sel = worst; tryPickup(a, p, true); } break; } }
+  for (const p of PICKUPS) { if (!p.alive || p.vel) continue; if (dist2(a.pos.x, a.pos.z, p.pos.x, p.pos.z) < (2.4 * actorK(a)) ** 2 && Math.abs(p.pos.y - a.pos.y) < 2 * actorK(a) && botWantsPickup(a, p)) { if (!tryPickup(a, p, false) && p.kind === 'weapon') { const worst = a.slots.reduce((b, s, i) => slotScore(s) < slotScore(a.slots[b]) ? i : b, 0); a.mode = 'slot'; a.sel = worst; tryPickup(a, p, true); } break; } }
   // stuck handling: jump, then sidestep
   if (Math.hypot(wish.x, wish.z) > 0.5) {
     if (a.pos.distanceTo(B.lastPos) < 0.05 * dt * 60) { B.stuckT += dt; if (B.stuckT > 0.3 && a.onGround) flags.jump = true; if (B.stuckT > 1.2) { const bad = B.goalPickup || B.goalChest; if (bad) (B.avoid = B.avoid || new Set()).add(bad); B.goalPickup = B.goalChest = null; B.state = 'roam'; B.goal = zoneGoal(a); B.stuckT = 0; } } else B.stuckT = 0;
@@ -184,7 +184,7 @@ function botShoot(a, T, aimP, w, d) {
   // decide hit or miss for this shot; misses are aimed beside the target
   if (a.mode === 'element') { castM1(a, maybeMiss(a, T, aimP, d, 60)); return; }
   if (!w) return;
-  if (a.mode === 'tool' || w.cat === 'melee') { if (d < 3.5) useHeld(a, { down: true, pressed: true }, aimP, false); return; }
+  if (a.mode === 'tool' || w.cat === 'melee') { if (d < 3.5 * actorK(a)) useHeld(a, { down: true, pressed: true }, aimP, false); return; }
   const it = heldItem(a); if (!it || it.kind !== 'weapon' || a.fireCd > 0 || a.reloadT > 0) return;
   if (d > w.range) return;
   const target = maybeMiss(a, T, aimP, d, w.range);
