@@ -140,6 +140,7 @@ function placeSpray(item) {
 function renderTrainPanel() {
   const p = $('#trainPanel'); p.dataset.dirty = '0'; if (!MATCH || !MATCH.training) return;
   p.innerHTML = `<h3>Training</h3><p class="muted" style="margin:4px 0">Click a button (press Esc to free the mouse first). Nothing here counts toward progression.</p>
+  <div class="muted" style="margin-top:6px">You</div><button class="btn small ${MATCH.immortal ? 'primary' : ''}" data-act="immortal">Immortal: ${MATCH.immortal ? 'ON' : 'OFF'}</button><span class="muted small"> ${MATCH.immortal ? 'nothing can hurt you' : 'if you\'re eliminated you respawn here in 3 s'}</span>
   <div class="muted" style="margin-top:6px">Elemental power</div>${Object.values(ELEMENTS).map(e => `<button class="btn small" data-el="${e.id}">${e.icon} ${e.name}</button>`).join(' ')}
   <button class="btn small" data-act="charge">Fill Super charge</button><button class="btn small" data-act="cd">Reset cooldowns</button>
   <div class="muted" style="margin-top:6px">Bosses</div><button class="btn small" data-act="voltar">⚙ Spawn Voltar (Mechanical Enforcer)</button>${Object.entries(MINIS).map(([id, C]) => `<button class="btn small" data-mini="${id}" style="border-color:${MINI_COL}">Spawn ${esc(C.name)}</button>`).join('')}
@@ -153,6 +154,7 @@ function renderTrainPanel() {
   p.querySelector('[data-act=voltar]').onclick = () => voltarTrainingSpawn();
   p.querySelectorAll('[data-mini]').forEach(b => b.onclick = () => miniTrainingSpawn(b.dataset.mini));
   p.querySelector('[data-act=cd]').onclick = () => { PLAYER.abCd = [0, 0, 0]; PLAYER.superCd = 0; };
+  p.querySelector('[data-act=immortal]').onclick = () => { MATCH.immortal = !MATCH.immortal; SAVE.data.pgImmortal = MATCH.immortal; SAVE.save(); AUDIO.ui(); toast(MATCH.immortal ? 'Immortal: ON' : 'Immortal: OFF — you respawn if eliminated'); renderTrainPanel(); };
   p.querySelector('[data-act=heal]').onclick = () => { PLAYER.hp = 100; PLAYER.shield = 100; };
   p.querySelector('[data-act=leave]').onclick = () => leaveMatch();
 }

@@ -70,7 +70,7 @@ function startTraining() {
   PLAYER.pos.copy(s).add(new THREE.Vector3(0, 0, 12)); PLAYER.pos.y = groundAt(PLAYER.pos.x, PLAYER.pos.z, 999); PLAYER.state = 'ground';
   PLAYER.mats = { wood: 999, stone: 999, metal: 999 }; for (const k in PLAYER.ammo) PLAYER.ammo[k] = 999;
   MATCH.zone = { cur: { x: 0, z: 0, r: 2000 }, next: null, phase: -1, timer: 0, state: 'off', acc: new Map() };
-  MATCH.infinite = true; MATCH.dummyHp = 100; MATCH.dummyShield = 100;
+  MATCH.infinite = true; MATCH.dummyHp = 100; MATCH.dummyShield = 100; MATCH.immortal = !!SAVE.data.pgImmortal;
   if (MATCH.mode.tutorial) { // the tutorial hands things out step by step
     PLAYER.mats = { wood: 0, stone: 0, metal: 0 }; for (const k in PLAYER.ammo) PLAYER.ammo[k] = 0; MATCH.infinite = false;
     for (let i = 0; i < 5; i++) { const d = createActor({ name: 'Target Dummy ' + (i + 1), team: 500 + i, skinId: 'recruit', dummy: true }); scene.remove(d.model); d.rig = buildCharacter(O(0xd8c8a0, 0xd8a83a, 'armor', 0xd83a3a, 0x8a6a3a, 'pants', 0x5a3a22, 'boot', 0x5a3a22, 'bald')); d.model = d.rig.root; scene.add(d.model); d.state = 'ground'; d.onGround = true; d.yaw = 0; d.hp = 100; d.shield = 100; const x = s.x - 10 + i * 5, z = s.z - 20; d.pos.set(x, groundAt(x, z, 999), z); d.home = d.pos.clone(); }
@@ -302,8 +302,17 @@ function updatePings(dt) { for (let i = PINGS.length - 1; i >= 0; i--) { const p
 // ---------------------------------------------------------------------------
 function onEliminated(t, src) {
   MATCH.elimOrder.push(t);
+  if (t === PLAYER && MATCH.training) { const M0 = MATCH; announce('ELIMINATED', 'Respawning in 3…', 2.5); setTimeout(() => { if (MATCH === M0 && PLAYER && !PLAYER.alive) respawnPlayer(); }, 3000); return; }
   if (t === PLAYER) { const place = teamsAlive().has(PLAYER.team) ? null : teamsAlive().size + 1; const M0 = MATCH; setTimeout(() => { if (MATCH && MATCH === M0 && MATCH.phase !== 'ended' && !PLAYER.alive) { if (MATCH.mode.team > 1 && teamsAlive().has(PLAYER.team)) { showSpectatePrompt(); } else finishMatch(false, place); } }, 1800); CAM.specTarget = src && src.alive ? src : null; }
   if (!MATCH.training) { const ta = teamsAlive(); if (ta.size <= 1 && MATCH.phase === 'live') { const winTeam = [...ta][0], M0 = MATCH; setTimeout(() => { if (PLAYER && MATCH && MATCH === M0 && MATCH.phase !== 'ended') finishMatch(winTeam === PLAYER.team, winTeam === PLAYER.team ? 1 : null); }, 1500); } }
+}
+// Playground: back on your feet at the training spot with full health and shield and everything you carried
+function respawnPlayer() {
+  const a = PLAYER, s = WORLD.trainingSpot; a.alive = true; a.state = 'ground'; a.hp = 100; a.shield = 100; a.downHp = 0; a.deathT = null; a.invuln = 2;
+  a.pos.copy(s).add(new THREE.Vector3(rand(-6, 6), 0, 12)); a.pos.y = groundAt(a.pos.x, a.pos.z, 999); a.vel.set(0, 0, 0); a.burnT = 0; a.slowT = 0; a.reloadT = 0; a.healT = 0;
+  if (a.vehicle) exitVehicle(a); a.model.visible = true; a.model.rotation.z = 0; CAM.specTarget = null; CAM.pivOK = false;
+  FX.burst(a.pos.x, a.pos.y + 1.5 * actorK(a), a.pos.z, 40, { col: pick([0x9dff2a, 0xffffff, 0x7a3dff]), speed: 4, vy: 2, life: 0.8, size: 0.3 }); AUDIO.tone('ui', { f: 520, fEnd: 880, dur: 0.3, vol: 0.2 });
+  toast('Respawned');
 }
 function dummyDown(d, src) {
   feed(`${nameTag(src)} dropped ${esc(d.name)} <span class="muted">(training — doesn't count)</span>`, true);

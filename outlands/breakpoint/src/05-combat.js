@@ -279,6 +279,7 @@ function damageActor(t, amount, src, info = {}) {
   if (!t.alive || amount <= 0 || t.invuln > 0) return 0;
   if (src && src !== t && src.team === t.team && t.team != null) return 0;
   if (MATCH && MATCH.phase !== 'live' && !MATCH.training) return 0;
+  if (MATCH && MATCH.training && MATCH.immortal && t === PLAYER) { if (src && src !== t) hurtFlash(Math.min(amount, 20) * 0.3); return 0; } // Playground: immortal
   amount = elementalDefense(t, amount, src, info); amount = wardAbsorb(t, amount); if (t.voltar) amount = voltarDefense(t, amount); if (t.dmgLog) t.dmgLog.push({ t: MATCH.time, n: amount }); if (amount <= 0) return 0;
   amount = Math.round(amount);
   let dealt = 0;
@@ -323,7 +324,7 @@ function eliminate(t, src, info = {}) {
     if (t.isBoss) { src.stats.bosses++; }
     feed(`${nameTag(src)} eliminated ${nameTag(t)}${how}`, src === PLAYER || t === PLAYER);
   } else feed(`${nameTag(t)} was eliminated${info.kind === 'storm' ? ' by the storm' : info.kind === 'fall' ? ' by a fall' : ''}`, t === PLAYER);
-  dropAll(t);
+  if (!(MATCH.training && t === PLAYER)) dropAll(t); // in the Playground you keep your kit and respawn
   if (t.isBoss) bossDefeated(t, src);
   MATCH.onEliminated(t, src);
 }
