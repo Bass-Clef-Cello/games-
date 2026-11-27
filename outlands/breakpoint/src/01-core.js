@@ -32,7 +32,7 @@ const utcWeekKey = (d = new Date()) => { const t = new Date(Date.UTC(d.getUTCFul
 // CONFIG
 // ---------------------------------------------------------------------------
 const CONFIG = {
-  maxParticipants: 60,
+  maxParticipants: 100,
   stamina: { max: 100, drain: 14, regenDelay: 1.2, regen: 20, minToSprint: 20 },
   move: { walk: 7.2, sprint: 10.8, crouch: 3.4, ads: 4.6, swim: 4.2, jump: 10.5, gravity: 28, slide: 15 },
   lootRarity: [['common', 45], ['uncommon', 28], ['rare', 16], ['epic', 8], ['legendary', 2.5], ['exotic', 0.5]],
@@ -173,8 +173,8 @@ const lootWeapons = (event) => Object.values(WEAPONS).filter(w => !w.noLoot && (
 const HEALS = {
   medsmall: { id: 'medsmall', name: 'Small Med Kit', icon: '🩹', time: 2.4, hp: 25, hpCap: 75, stack: 10, rarity: 'common' },
   medfull: { id: 'medfull', name: 'Full Med Kit', icon: '⛑️', time: 7, hp: 100, hpCap: 100, stack: 3, rarity: 'uncommon' },
-  shieldcell: { id: 'shieldcell', name: 'Shield Cell', icon: '🔹', time: 2, sh: 25, shCap: 50, stack: 6, rarity: 'uncommon' },
-  shieldbat: { id: 'shieldbat', name: 'Shield Battery', icon: '🔷', time: 5, sh: 50, shCap: 100, stack: 3, rarity: 'rare' },
+  shieldcell: { id: 'shieldcell', name: 'Mini', icon: '🔹', time: 2, sh: 25, shCap: 50, stack: 6, rarity: 'uncommon' },
+  shieldbat: { id: 'shieldbat', name: 'Shield Pot', icon: '🔷', time: 5, sh: 50, shCap: 100, stack: 3, rarity: 'rare' },
   stim: { id: 'stim', name: 'Field Stim', icon: '💉', time: 3, hp: 50, hpCap: 100, sh: 25, shCap: 100, stack: 2, rarity: 'epic' },
 };
 

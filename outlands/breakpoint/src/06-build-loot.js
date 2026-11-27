@@ -182,7 +182,7 @@ function rollWeapon(boost = 0) {
   if (w.event && RARITY[r].order < 3) r = 'epic';
   return { kind: 'weapon', wid: w.id, rarity: r, mag: w.mag };
 }
-function rollHeal() { return { kind: 'heal', hid: weighted([['medsmall', 30], ['shieldcell', 30], ['medfull', 12], ['shieldbat', 18], ['stim', 6]]), count: 1 }; }
+function rollHeal() { const hid = weighted([['medsmall', 30], ['shieldcell', 30], ['medfull', 12], ['shieldbat', 18], ['stim', 6]]); return { kind: 'heal', hid, count: hid === 'shieldcell' ? 3 : 1 }; } // Minis always come in packs of 3
 function ammoFor(wid) { const w = WEAPONS[wid]; return w.ammo; }
 const AMMO_PACK = { light: 30, medium: 30, heavy: 8, shells: 10, rockets: 3, bolts: 6, cells: 20 };
 const PICKUPS = []; const CHESTS = []; let PICK_ID = 1;
@@ -271,7 +271,10 @@ function pickupMesh(p) {
     const m = buildWeaponModel(WEAPONS[p.data.wid], p.data.rarity); m.rotation.y = Math.PI / 2; m.scale.setScalar(1.3); g.add(m); if (WEAPONS[p.data.wid].exotic) exoticLootFx(g, p);
     const beam = new THREE.Mesh(BEAM_GEO, new THREE.MeshBasicMaterial({ color: RARITY[p.data.rarity].hex, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false })); beam.position.y = 3; g.add(beam);
     const ring = new THREE.Mesh(geo('lootRing', () => { const q = new THREE.RingGeometry(0.35, 0.75, 24); q.rotateX(-Math.PI / 2); return q; }), new THREE.MeshBasicMaterial({ color: RARITY[p.data.rarity].hex, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false })); ring.position.y = -0.3; g.add(ring); g.userData.ring = ring;
-  } else if (p.kind === 'heal') { const h = HEALS[p.data.hid]; const col = p.data.hid.startsWith('shield') ? 0x3d8bff : p.data.hid === 'stim' ? 0xb85cff : 0xe8e8e8; g.add(part(geo('healBox', () => new THREE.BoxGeometry(0.4, 0.3, 0.3)), col, { emissive: col, ei: 0.25 })); const c = part(geo('healCross', () => new THREE.BoxGeometry(0.42, 0.08, 0.08)), p.data.hid.startsWith('shield') ? 0xffffff : 0xd83a3a); g.add(c); }
+  } else if (p.kind === 'heal') { // the real item models; a pack of Minis shows all three
+    const id = p.data.hid, n = id === 'shieldcell' ? Math.min(3, p.data.count) : 1, sc = id === 'medfull' ? 1.5 : id === 'shieldbat' ? 1.7 : 2.0;
+    for (let i = 0; i < n; i++) { const m = healModel(id); m.scale.setScalar(sc); if (n > 1) m.position.set(Math.cos(i * 2.09) * 0.16, -0.12, Math.sin(i * 2.09) * 0.16); else m.position.y = -0.14; g.add(m); }
+    const glow = id.startsWith('shield') ? 0x3a9aff : id === 'stim' ? 0xb85cff : 0xff5a5a; const ring = new THREE.Mesh(geo('healRing', () => { const q = new THREE.RingGeometry(0.3, 0.5, 24); q.rotateX(-Math.PI / 2); return q; }), new THREE.MeshBasicMaterial({ color: glow, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false })); ring.position.y = -0.3; g.add(ring); }
   else if (p.kind === 'ammo') { const col = { light: 0x9ab4c8, medium: 0x7fd65a, heavy: 0x5a6aff, shells: 0xd83a3a, rockets: 0xff8a3a, bolts: 0xc8a070, cells: 0x3af0ff }[p.data.type]; g.add(part(geo('ammoBox', () => new THREE.BoxGeometry(0.42, 0.24, 0.26)), 0x3a4a3a)); const s = part(geo('ammoStripe', () => new THREE.BoxGeometry(0.43, 0.06, 0.27)), col, { emissive: col, ei: 0.4 }); g.add(s); }
   else if (p.kind === 'mats') { g.add(part(geo('matCube', () => new THREE.BoxGeometry(0.4, 0.4, 0.4)), MAT_COLORS[p.data.mat], { emissive: MAT_COLORS[p.data.mat], ei: 0.15 })); }
   else if (p.kind === 'artifact') return artifactMesh(p);

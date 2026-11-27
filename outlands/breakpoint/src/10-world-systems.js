@@ -376,7 +376,7 @@ function resetWorld() {
   for (const p of ENV_ALL) {
     p.hp = p.maxHp;
     if (p.tower) continue;
-    if (!p.alive) { p.alive = true; WORLD.pieces.set(p.id, p); if (p.pivot) WORLD.dynRoot.add(p.pivot); else WORLD.dynRoot.add(p.mesh); if (p.deco) WORLD.dynRoot.add(p.deco); addCollider(p.collider); }
+    if (!p.alive) { p.alive = true; WORLD.pieces.set(p.id, p); const root = p.root || WORLD.dynRoot; if (p.pivot) root.add(p.pivot); else root.add(p.mesh); if (p.deco) root.add(p.deco); addCollider(p.collider); }
     if (p.door) { p.open = false; p.target = 0; p.pivot.rotation.y = 0; p.collider.on = true; }
     else p.mesh.material = surfaceMat(p.hex ?? MAT_COLORS[p.mat], p.surf || SURF_OF[p.mat] || 'plain');
   }
@@ -385,7 +385,7 @@ function resetWorld() {
 }
 let _cullT = 0;
 function cullEnvironment(dt) { // hide far destructible pieces (fog hides them anyway)
-  _cullT -= dt; if (_cullT > 0) return; _cullT = 0.4; const cx = camera.position.x, cz = camera.position.z, R2 = (SET.data.gfx.viewDist * 0.7) ** 2;
-  for (const p of WORLD.pieces.values()) { if (!p.env || !p.mesh) continue; const o = p.pivot || p.mesh; const v = dist2(o.position.x, o.position.z, cx, cz) < R2; if (o.visible !== v) o.visible = v; if (p.deco) p.deco.visible = v; }
+  _cullT -= dt; if (_cullT > 0) return; _cullT = 0.4; const cx = camera.position.x, cz = camera.position.z, R2 = (SET.data.gfx.viewDist * 0.95) ** 2; /* the fog ends at the view distance, so buildings stay until it hides them */
+  for (const p of WORLD.pieces.values()) { if (!p.env || !p.mesh) continue; const o = p.pivot || p.mesh, q = p.pos || o.position; const v = dist2(q.x, q.z, cx, cz) < R2; if (o.visible !== v) o.visible = v; if (p.deco) p.deco.visible = v; }
 }
 function updateDoors(dt) { for (const d of WORLD.doors) { if (!d.alive) continue; const t = d.target || 0; d.pivot.rotation.y += (t - d.pivot.rotation.y) * Math.min(1, dt * 10); } }

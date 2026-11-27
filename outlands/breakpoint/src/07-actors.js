@@ -28,7 +28,7 @@ function refreshHeldModel(a) {
   if (a.mode === 'tool') a.rig.weapon.add(buildWeaponModel(WEAPONS.harvester, 'common', wrap));
   else if (a.mode === 'element' && a.element) { /* the power shows as an aura around the body (08b-auras), not as something held */ }
   else if (it && it.kind === 'weapon') a.rig.weapon.add(buildWeaponModel(WEAPONS[it.wid], it.rarity, wrap));
-  else if (it && it.kind === 'heal') { const m = part(geo('healHand', () => new THREE.BoxGeometry(0.22, 0.16, 0.16)), it.hid.startsWith('shield') ? 0x3d8bff : 0xe8e8e8); a.rig.weapon.add(m); }
+  else if (it && it.kind === 'heal') { const m = healModel(it.hid); m.scale.setScalar(it.hid === 'medfull' ? 0.8 : 1.1); m.position.set(0, -0.08, 0.06); a.rig.weapon.add(m); }
 }
 
 // ---------------------------------------------------------------------------
@@ -36,7 +36,8 @@ function refreshHeldModel(a) {
 // ---------------------------------------------------------------------------
 const PR = 0.42; // player radius
 // the ground you stand on matches the terrain as it is drawn up close (its finest mesh is a 3.125 m triangle grid)
-const HV_G = 200 / 64, HV_N = Math.round(2400 / HV_G) + 2, HV_CACHE = new Float32Array(HV_N * HV_N).fill(NaN); let HV_ON = false;
+let HV_G = 200 / 64, HV_N = 2, HV_CACHE = null, HV_ON = false;
+function hvInit() { HV_G = TERRAIN.chunk / 64; HV_N = Math.round(WORLD.size / HV_G) + 2; HV_CACHE = new Float32Array(HV_N * HV_N).fill(NaN); HV_ON = true; }
 function hvAt(i, j) { const k = j * HV_N + i; let h = HV_CACHE[k]; if (h !== h) h = HV_CACHE[k] = H(-WORLD.half + i * HV_G, -WORLD.half + j * HV_G); return h; }
 function HV(x, z) {
   if (!HV_ON) return H(x, z); const gx = (x + WORLD.half) / HV_G, gz = (z + WORLD.half) / HV_G, i = Math.floor(gx), j = Math.floor(gz); if (i < 0 || j < 0 || i >= HV_N - 1 || j >= HV_N - 1) return H(x, z);

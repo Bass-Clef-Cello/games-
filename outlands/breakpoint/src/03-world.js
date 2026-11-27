@@ -69,7 +69,7 @@ const WIN_TEX = windowTexture();
 // Terrain heightfield
 // ---------------------------------------------------------------------------
 const WORLD = {
-  size: 2400, half: 1200, islandR: 1000, water: 0, res: 2.5, n: 0, hf: null,
+  size: 2400, half: 1200, gs: 2400, gh: 1200, islandR: 1000, water: 0, res: 2.5, n: 0, hf: null,
   pieces: new Map(), props: [], doors: [], lootSpots: [], chestSpots: [], vehicleSpots: [], boatSpots: [], shrines: {}, bossSpots: {}, poiCenters: [],
   footprints: [], roads: [], staticRoot: new THREE.Group(), dynRoot: new THREE.Group(), decor: new THREE.Group(),
 };
@@ -97,13 +97,13 @@ function buildHeightfield() {
     if (p.h !== undefined) { p.ph = p.h; continue; }
     const outer = Math.hypot(p.x, p.z) > 640; p.ph = clamp(baseHeight(p.x, p.z), 3, outer ? 150 : 40);
   }
-  const n = WORLD.n = Math.round(WORLD.size / WORLD.res) + 1;
+  const n = WORLD.n = Math.round(WORLD.gs / WORLD.res) + 1;
   WORLD.hf = new Float32Array(n * n);
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) WORLD.hf[j * n + i] = rawHeight(-WORLD.half + i * WORLD.res, -WORLD.half + j * WORLD.res);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) WORLD.hf[j * n + i] = rawHeight(-WORLD.gh + i * WORLD.res, -WORLD.gh + j * WORLD.res);
   carveWater();
 }
 function H(x, z) {
-  const n = WORLD.n, fx = (x + WORLD.half) / WORLD.res, fz = (z + WORLD.half) / WORLD.res;
+  const n = WORLD.n, fx = (x + WORLD.gh) / WORLD.res, fz = (z + WORLD.gh) / WORLD.res;
   const i = clamp(Math.floor(fx), 0, n - 2), j = clamp(Math.floor(fz), 0, n - 2), u = clamp(fx - i, 0, 1), v = clamp(fz - j, 0, 1);
   const a = WORLD.hf[j * n + i], b = WORLD.hf[j * n + i + 1], c = WORLD.hf[(j + 1) * n + i], d = WORLD.hf[(j + 1) * n + i + 1];
   return lerp(lerp(a, b, u), lerp(c, d, u), v);
@@ -137,8 +137,8 @@ function terrainColor(x, z, h, slope, out) {
     c.lerp(_tc, om * outerMask(x, z) * 1.0); }
   if (wl > WORLD.water + 0.3 && h < wl + 1.5) c.lerp(_tc.setRGB(0.36, 0.3, 0.2), smooth(wl + 1.5, wl + 0.2, h) * 0.6); // wet river and lake banks
   if (h < 2.6 && !(om > 0.5 && biomeAt(x, z) === 'swamp')) c.lerp(_T.sand, smooth(2.6, 1.2, h)); if (h < 0.7) c.lerp(_T.sand2, smooth(0.7, 0.0, h) * 0.7);
-  for (const P of POIS) { if (!PAVED.includes(P.theme)) continue; const d = Math.hypot(x - P.x, z - P.z); if (d < P.r * 0.95) { c.lerp(_tc.setRGB(0.62, 0.62, 0.6), smooth(P.r * 0.95, P.r * 0.75, d) * 0.85); break; } }
-  for (const [ax, az, bx, bz] of WORLD.roads) { const d = distToSeg(x, z, ax, az, bx, bz); if (d < 5.2 && h > 1) { c.lerp(_T.road, smooth(5.2, 3.4, d)); if (d < 0.35) c.setRGB(0.95, 0.85, 0.4); break; } }
+  for (const P of (WORLD.poisD || POIS)) { if (!PAVED.includes(P.theme)) continue; const d = Math.hypot(x - P.x, z - P.z); if (d < P.r * 0.95) { c.lerp(_tc.setRGB(0.62, 0.62, 0.6), smooth(P.r * 0.95, P.r * 0.75, d) * 0.85); break; } }
+  for (const [ax, az, bx, bz] of (WORLD.roadsD || WORLD.roads)) { const d = distToSeg(x, z, ax, az, bx, bz); if (d < 5.2 && h > 1) { c.lerp(_T.road, smooth(5.2, 3.4, d)); break; } /* (a painted centre line can't be drawn by the terrain mesh: it showed as blotches) */ }
   const hv = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; c.multiplyScalar(0.94 + (hv - Math.floor(hv)) * 0.1);
   return c;
 }
@@ -151,7 +151,7 @@ function buildTerrainMesh() {
     const near = main.filter(q => q !== p).sort((a, b) => dist2(p.x, p.z, a.x, a.z) - dist2(p.x, p.z, b.x, b.z)).slice(0, 2);
     for (const q of near) { if (WORLD.roads.some(r => r[0] === q.x && r[1] === q.z && r[2] === p.x)) continue; let wet = 0; for (let k = 1; k < 20; k++) if (H(lerp(p.x, q.x, k / 20), lerp(p.z, q.z, k / 20)) < 0.5) wet++; if (wet <= 1) WORLD.roads.push([p.x, p.z, q.x, q.z]); }
   }
-  buildTerrainChunks();
+  // (terrain chunks are built in world space after scaleWorld)
   // depth map for the water shader (shallow turquoise, deep blue, foam at the shoreline)
   const n = WORLD.n, data = new Uint8Array(n * n * 4);
   for (let i = 0; i < n * n; i++) { data[i * 4] = clamp(0.5 + (Math.max(WORLD.water, WORLD.wf[i]) - WORLD.hf[i]) / 24, 0, 1) * 255; data[i * 4 + 3] = 255; }
@@ -168,7 +168,7 @@ function tintTerrainForEvent(ev) { if (TERRAIN.ev === ev) return; TERRAIN.ev = e
 const CG = { cell: 16, map: new Map(), stamp: 1 };
 function cgKeys(x0, z0, x1, z1, fn) { const c = CG.cell; for (let i = Math.floor(x0 / c); i <= Math.floor(x1 / c); i++) for (let j = Math.floor(z0 / c); j <= Math.floor(z1 / c); j++) fn(i + ',' + j); }
 function addCollider(c) {
-  c.on = true; c.stamp = 0;
+  c.on = true; c.stamp = 0; if (WS === 1) ALL_COLS.add(c);
   cgKeys(c.x0, c.z0, c.x1, c.z1, k => { let a = CG.map.get(k); if (!a) CG.map.set(k, a = []); a.push(c); });
   return c;
 }
@@ -257,11 +257,11 @@ function sbox(x, y, z, w, h, d, hex, o = {}) { // y = bottom
   }
 }
 function sgeo(geo, x, y, z, hex, o = {}) { batchGeo(geo, hex + 'g' + (o.emissive || ''), getMat(hex, o), x, y, z, o.ry || 0, o.rx || 0, o.rz || 0); }
-function flushBatches() {
+function flushBatches(root = WORLD.staticRoot) {
   for (const [, b] of BATCH) {
     const geos = b.geos.map(g => { const n = g.index ? g.toNonIndexed() : g; if (!n.attributes.uv) n.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n.attributes.position.count * 2), 2)); return n; });
     const merged = mergeGeometries(geos, false); if (!merged) continue;
-    const m = new THREE.Mesh(merged, b.mat); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); WORLD.staticRoot.add(m);
+    const m = new THREE.Mesh(merged, b.mat); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); root.add(m);
     b.geos.forEach(g => g.dispose());
   }
   BATCH.clear();
@@ -279,7 +279,7 @@ function envPiece(x, y, z, w, h, d, mat, hex, o = {}) { // y = bottom; axis alig
   piece.surf = o.surf || SURF_OF[mat] || 'plain';
   const mesh = new THREE.Mesh(GEO_BOX, surfaceMat(hex, piece.surf));
   mesh.scale.set(w, h, d); mesh.position.set(x, y + h / 2, z); mesh.castShadow = mat !== 'glass'; mesh.receiveShadow = true;
-  mesh.matrixAutoUpdate = false; mesh.updateMatrix(); WORLD.dynRoot.add(mesh); piece.mesh = mesh;
+  mesh.matrixAutoUpdate = false; mesh.updateMatrix(); WORLD.dynRoot.add(mesh); piece.mesh = mesh; piece.root = WORLD.dynRoot;
   piece.collider = boxCollider(x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2, piece, { mat });
   WORLD.pieces.set(piece.id, piece);
   if (piece.group) piece.group.parts.push(piece);
@@ -294,7 +294,7 @@ function door(x, y, z, alongX, hex) { // a real, openable, destructible door
   WORLD.dynRoot.add(pivot);
   const piece = { id: PIECE_ID++, env: true, door: true, open: false, mat: 'wood', hex, alive: true, maxHp: 150, hp: 150, mesh, pivot, alongX, pos: new THREE.Vector3(x, y + 1.5, z), anim: 0 };
   piece.collider = boxCollider(x - (alongX ? w / 2 : t), y, z - (alongX ? t : w / 2), x + (alongX ? w / 2 : t), y + h, z + (alongX ? t : w / 2), piece, { mat: 'wood' });
-  WORLD.pieces.set(piece.id, piece); WORLD.doors.push(piece);
+  piece.root = WORLD.dynRoot; WORLD.pieces.set(piece.id, piece); WORLD.doors.push(piece);
   return piece;
 }
 function toggleDoor(p, opener) {
@@ -313,11 +313,15 @@ function claimFootprint(x0, z0, x1, z1) { WORLD.footprints.push([x0, z0, x1, z1]
 function house(x, z, w, d, h, o = {}) {
   { // find a free spot nearby: never on top of another building or wall, with room in front of the door
     const tries = [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5], [5, 5], [-5, 5], [5, -5], [-5, -5], [10, 0], [-10, 0], [0, 10], [0, -10]]; let ok = false;
-    for (const [dx, dz] of tries) { const m = 2.2; if (!footprintBlocked(x + dx - w / 2 - m, z + dz - d / 2 - m, x + dx + w / 2 + m, z + dz + d / 2 + m)) { x += dx; z += dz; ok = true; break; } }
+    for (const [dx, dz] of tries) { const m = 2.2, X = x + dx, Z = z + dz; if (o.y == null) { const c = [H(X - w / 2, Z - d / 2), H(X + w / 2, Z - d / 2), H(X - w / 2, Z + d / 2), H(X + w / 2, Z + d / 2)]; if (Math.max(...c) - Math.min(...c) > 3.2) continue; } /* too steep for a house */ if (!footprintBlocked(X - w / 2 - m, Z - d / 2 - m, X + w / 2 + m, Z + d / 2 + m)) { x = X; z = Z; ok = true; break; } }
     if (!ok) return { parts: [], walls: 0, roof: null, skipped: true };
     claimFootprint(x - w / 2 - 1.2, z - d / 2 - 1.2, x + w / 2 + 1.2, z + d / 2 + 1.2);
   }
-  const mat = o.mat || 'wood', hex = o.hex || MAT_COLORS[mat], y = o.y ?? (Math.min(H(x - w / 2, z - d / 2), H(x + w / 2, z - d / 2), H(x - w / 2, z + d / 2), H(x + w / 2, z + d / 2)) - 0.3);
+  const mat = o.mat || 'wood', hex = o.hex || MAT_COLORS[mat], cg = [H(x - w / 2, z - d / 2), H(x + w / 2, z - d / 2), H(x - w / 2, z + d / 2), H(x + w / 2, z + d / 2), H(x, z)], gLo = Math.min(...cg), gHi = Math.max(...cg);
+  // the house stands on its highest corner, on a stone foundation that reaches down to the lowest: never sunk into a slope, never floating
+  const y = o.y != null ? Math.max(o.y, gHi - 0.05) : gHi + 0.02;
+  if (y - gLo > 0.15) sbox(x, gLo - 0.6, z, w + 0.3, y - gLo + 0.6 - 0.02, d + 0.3, mat === 'metal' ? 0x6a7078 : 0x8a847a, { mat: 'stone' });
+  sbox(x, y - 0.22, z, w - 0.5, 0.24, d - 0.5, mat === 'wood' ? 0x8a6440 : mat === 'metal' ? 0x7a828c : 0xa8a49a, { mat: mat === 'wood' ? 'wood' : 'stone' }); // floor
   const grp = { parts: [], walls: 0, roof: null };
   const t = 0.4, doorSide = o.doorSide ?? Math.floor(Math.random() * 4);
   const sides = [[0, -d / 2, w, true], [0, d / 2, w, true], [-w / 2, 0, d, false], [w / 2, 0, d, false]];
@@ -330,6 +334,11 @@ function house(x, z, w, d, h, o = {}) {
         if (jw > 0.2) for (const s of [-1, 1]) { const o2 = s * (1.15 + jw / 2); envPiece(px + (alongX ? o2 : 0), y, pz + (alongX ? 0 : o2), alongX ? jw : t, h, alongX ? t : jw, mat, hex, { group: grp }); grp.walls++; }
         envPiece(px, y + 3, pz, alongX ? 2.3 : t, h - 3, alongX ? t : 2.3, mat, hex, { group: grp });
         door(px, y, pz, alongX, o.doorHex || pick([0x7a4a2a, 0x3a6aa8, 0xc0392b, 0x2f8a4a, 0x5a3a22]));
+        { // steps down to the ground when the door stands above it
+          const ox = alongX ? 0 : (si === 2 ? -1 : 1), oz = alongX ? (si === 0 ? -1 : 1) : 0, rise = y - H(px + ox * 1.5, pz + oz * 1.5);
+          if (rise > 0.4) { const L = clamp(rise / 0.5, 1.2, 9), n = Math.max(2, Math.ceil(rise / 0.28)), x0 = px + ox * 0.3, z0 = pz + oz * 0.3, x1 = px + ox * (0.3 + L), z1 = pz + oz * (0.3 + L), dir = ox > 0 ? 1 : ox < 0 ? 0 : oz > 0 ? 3 : 2;
+            const gEnd = H(x1, z1); addCollider({ kind: 'ramp', x0: Math.min(x0, x1) - (alongX ? 1.3 : 0), z0: Math.min(z0, z1) - (alongX ? 0 : 1.3), x1: Math.max(x0, x1) + (alongX ? 1.3 : 0), z1: Math.max(z0, z1) + (alongX ? 0 : 1.3), y0: Math.min(gEnd, y) - 0.05, y1: y, dir, mat: 'stone' });
+            for (let k = 0; k < n; k++) { const f0 = k / n, f1 = (k + 1) / n, top = lerp(y, gEnd, f0), cx = px + ox * (0.3 + L * (f0 + f1) / 2), cz = pz + oz * (0.3 + L * (f0 + f1) / 2), ln = L / n + 0.02; const bot = Math.min(gEnd, y) - 0.6; sbox(cx, bot, cz, alongX ? 2.6 : ln, top - bot, alongX ? ln : 2.6, 0x9a948a, { collide: false }); } } }
         sbox(px, y + 3.0, pz, alongX ? 2.6 : t + 0.16, 0.18, alongX ? t + 0.16 : 2.6, o.trimHex ?? 0xf4efe4, { collide: false });
         const sx = alongX ? 0 : (si === 2 ? -1 : 1), sz = alongX ? (si === 0 ? -1 : 1) : 0; sbox(px + sx * 0.7, y - 0.05, pz + sz * 0.7, alongX ? 2.4 : 1.2, 0.3, alongX ? 1.2 : 2.4, 0x9a948a, { collide: false }); // doorstep
       } else {
@@ -371,7 +380,7 @@ function houseTrim(x, y, z, w, d, h, o, mat, hex) {
   for (const [cx, cz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) sbox(x + cx * w / 2, y, z + cz * d / 2, 0.55, h + 0.1, 0.55, trim, { collide: false });
   sbox(x, y + h - 0.05, z - d / 2 - 0.05, w + 0.7, 0.28, 0.22, trim, { collide: false }); sbox(x, y + h - 0.05, z + d / 2 + 0.05, w + 0.7, 0.28, 0.22, trim, { collide: false });
   sbox(x - w / 2 - 0.05, y + h - 0.05, z, 0.22, 0.28, d + 0.7, trim, { collide: false }); sbox(x + w / 2 + 0.05, y + h - 0.05, z, 0.22, 0.28, d + 0.7, trim, { collide: false });
-  sbox(x, y - 0.6, z, w + 0.5, 0.75, d + 0.5, mat === 'metal' ? 0x6a7078 : 0x9a948a, { collide: false }); // foundation skirt
+  sbox(x, y - 0.6, z, w + 0.5, 0.58, d + 0.5, mat === 'metal' ? 0x6a7078 : 0x9a948a, { collide: false }); // foundation skirt
   if (o.shop || o.sign) { // awning + sign over the door side
     const cols = [0xe8503a, 0x2f86ff, 0x3ab86a, 0xffb020, 0xb85cff], c = o.awning ?? pick(cols);
     for (let i = 0; i < Math.floor(w / 1.2); i++) sbox(x - w / 2 + 0.6 + i * 1.2, y + 3.1, z - d / 2 - 0.8, 1.2, 0.12, 1.6, i % 2 ? c : 0xffffff, { collide: false });
@@ -661,8 +670,13 @@ function generateWorld(progress) {
     scatterOuterLands(); buildWaterBodies(WORLD.staticRoot);
     for (const p of WORLD.props) if (p.alive && WORLD.footprints.some(f => p.x > f[0] - 1 && p.x < f[2] + 1 && p.z > f[1] - 1 && p.z < f[3] + 1)) { p.alive = false; removeCollider(p.collider); }
     WORLD.props = WORLD.props.filter(p => p.alive);
-    progress(0.75);
-    buildPropInstances(); flushBatches(); buildCityMeshes(); buildSkyArt(scene); GROUND.build(scene); progress(0.9);
+    flushBatches(); buildCityMeshes(); progress(0.7);
+    // everything above was laid out at design scale; the finished world is now doubled as one piece
+    scaleWorld(WORLD_SCALE);
+    buildWorldBridges(); growForests(); moreChests(); progress(0.8);
+    for (const p of WORLD.props) if (p.alive && WORLD.footprints.some(f => p.x > f[0] - 1 && p.x < f[2] + 1 && p.z > f[1] - 1 && p.z < f[3] + 1)) { p.alive = false; removeCollider(p.collider); }
+    WORLD.props = WORLD.props.filter(p => p.alive);
+    buildTerrainChunks(); buildPropInstances(); flushBatches(); buildSkyArt(scene); GROUND.build(scene); progress(0.9);
   } finally { Math.random = saved; }
 }
 function nearestPOI(x, z) { let best = null, bd = 1e9; for (const p of POIS) { const d = Math.hypot(x - p.x, z - p.z) - p.r; if (d < bd) { bd = d; best = p; } } return bd < 40 ? best : null; }

@@ -82,7 +82,7 @@ function drawMarkers(g, S, scale, big) {
   const [px, py] = m(PLAYER.pos.x, PLAYER.pos.z); g.save(); g.translate(px, py); g.rotate(-PLAYER.yaw); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(0, -8); g.lineTo(5, 6); g.lineTo(-5, 6); g.fill(); g.restore();
 }
 function drawMinimap() {
-  const c = $('#mini'), g = c.getContext('2d'), S = 1300, view = 160; // world units across
+  const c = $('#mini'), g = c.getContext('2d'), S = 1300, view = 160 * Math.sqrt(WS); // world units across
   const k = c.width / view, a = PLAYER;
   g.save(); g.clearRect(0, 0, c.width, c.height); g.translate(c.width / 2, c.height / 2);
   const ms = MAP_IMG.width / WORLD.size; g.drawImage(MAP_IMG, (a.pos.x + WORLD.half) * ms - view / 2 * ms, (a.pos.z + WORLD.half) * ms - view / 2 * ms, view * ms, view * ms, -c.width / 2, -c.height / 2, c.width, c.height);

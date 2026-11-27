@@ -25,7 +25,7 @@ async function boot() {
   window.__BP_BOOT = true;
   SET.load(); await step(0.05, 'Generating The Frontier…');
   generateWorld(f => { bar.style.width = (5 + f * 80) + '%'; });
-  await step(0.88, 'Drawing the map…'); buildMapImage(); snapshotEnv(); HV_ON = true;
+  await step(0.88, 'Drawing the map…'); buildMapImage(); snapshotEnv(); hvInit();
   await step(0.94, 'Loading your profile…'); SAVE.load();
   await step(1, 'Ready.');
   // warm up shaders so the first match starts smoothly

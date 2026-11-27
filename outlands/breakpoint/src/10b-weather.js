@@ -147,7 +147,7 @@ function updateGrassPush() {
 // --- birds: flocks wheel over every biome
 function spawnBirdFlocks() {
   for (let i = 0; i < 14; i++) {
-    const a = rand(0, 6.28), r = rand(150, 950), cx = Math.cos(a) * r, cz = Math.sin(a) * r; if (H(cx, cz) < 1) continue;
+    const a = rand(0, 6.28), r = rand(150, 950) * WS, cx = Math.cos(a) * r, cz = Math.sin(a) * r; if (H(cx, cz) < 1) continue;
     for (let k = 0; k < 5; k++) ANIMALS.push({ type: 'bird', T: ANIMAL_TYPES.bird, pos: new THREE.Vector3(cx + rand(-8, 8), H(cx, cz) + 30, cz + rand(-8, 8)), home: new THREE.Vector3(cx + rand(-10, 10), 0, cz + rand(-10, 10)), yaw: rand(0, 6.28), hp: 10, alive: true, state: 'wander', t: rand(0, 3), atkT: 0, mesh: animalMesh('bird') });
   }
 }

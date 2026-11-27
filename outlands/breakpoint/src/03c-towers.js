@@ -63,7 +63,7 @@ function buildCityMeshes() {
   CITY.parts.clear();
 }
 function updateCityLOD() { // interiors are only drawn when you're near enough to see in
-  const cp = camera.position; for (const I of CITY.interiors) I.m.visible = Math.hypot(I.c.x - cp.x, I.c.z - cp.z) < 170 && cp.y - I.c.y < 200;
+  const cp = camera.position; for (const I of CITY.interiors) I.m.visible = Math.hypot(I.c.x - cp.x, I.c.z - cp.z) < 170 * Math.sqrt(WS) && cp.y - I.c.y < 200 * WS;
 }
 
 // --- the tower ---------------------------------------------------------------------
@@ -208,7 +208,7 @@ function towerFloorDestroyed(p) {
   const T = p.tower; if (T.busy) return; T.busy = true;
   for (const f of T.floors) if (f.idx >= p.idx) { for (const c of f.colliders) removeCollider(c); if (f !== p && f.alive) { f.alive = false; WORLD.pieces.delete(f.id); } }
   for (const g of T.panes || []) if (g.idx >= p.idx && g.alive) { g.alive = false; WORLD.pieces.delete(g.id); }
-  const keep = p.idx; T.alive = keep; CITY.top[T.idx] = T.b + keep * T.fh - 0.31;
+  const keep = p.idx; T.alive = keep; CITY.top[T.idx] = T.b + keep * T.fh - 0.31 * WS; if (typeof ELEV !== 'undefined') ELEV.active.add(T); /* the lift drops to the highest floor still standing */
   const top = T.b + T.n * T.fh, bot = T.b + keep * T.fh, q = GFXQ.q.particles;
   for (let yy = bot; yy < top; yy += 3) { FX.debris(T.x, yy, T.z, T.hex, Math.round(5 * q) + 1, 0.9); FX.burst(T.x, yy, T.z, Math.round(10 * q), { col: 0xb8b0a4, speed: 6, life: 1.4, size: 2.2, grow: 1.6, drag: 2 }); }
   FX.burst(T.x, bot + 1, T.z, Math.round(40 * q), { col: 0xc8c0b4, speed: 10, vy: 1, life: 2.2, size: 3, grow: 2, solid: true, drag: 2 }); AUDIO.boom(new THREE.Vector3(T.x, bot, T.z), 1.6);
@@ -232,7 +232,7 @@ function elevMeshes() {
   const dg = new THREE.Group(), dm = getMat(0xc4ccd4, { metal: 0.8, rough: 0.3 }); for (let i = 0; i < 2; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.35, 1), dm); dg.add(p); } dg.visible = false; scene.add(dg); ELEV.doors = dg;
 }
 function towerAt(x, z, pad = 0) { for (const T of CITY.towers) if (Math.abs(x - T.x) < T.w / 2 + pad && Math.abs(z - T.z) < T.d / 2 + pad) return T; return null; }
-const inCar = (E, p, y) => p.x > E.x0 && p.x < E.x1 && p.z > E.z0 && p.z < E.z1 && p.y > y - 0.6 && p.y < y + 2.4;
+const inCar = (E, p, y) => p.x > E.x0 && p.x < E.x1 && p.z > E.z0 && p.z < E.z1 && p.y > y - 0.6 * WS && p.y < y + 2.4 * WS;
 function elevFloors(T) { return Math.max(0, T.alive); } // floors the car can still reach
 function elevCall(T, fl) {
   const E = T.elev; fl = clamp(fl, 0, elevFloors(T) - 1); if (fl < 0) return false;
@@ -250,7 +250,7 @@ function updateElevators(dt) {
     const prevY = E.y;
     if (E.target >= 0 && E.target !== E.fl) { // close the doors, then travel
       if (E.door > 0) { E.door = Math.max(0, E.door - dt / 0.55); if (E.door <= 0) setLandingDoor(T, E.fl, false); }
-      else { const ty = T.b + E.target * T.fh, dy = ty - E.y, v = Math.min(ELEV.speed, Math.abs(dy) * 2.2 + 0.6) * dt; E.y += Math.sign(dy) * Math.min(Math.abs(dy), v); E.moving = true; if (Math.abs(ty - E.y) < 0.005) { E.y = ty; E.fl = E.target; E.target = -1; E.moving = false; AUDIO.tone('ui', { f: 1320, dur: 0.12, vol: 0.14 }); setLandingDoor(T, E.fl, true); } }
+      else { const ty = T.b + E.target * T.fh, dy = ty - E.y, v = Math.min(ELEV.speed * WS, Math.abs(dy) * 2.2 + 0.6) * dt; E.y += Math.sign(dy) * Math.min(Math.abs(dy), v); E.moving = true; if (Math.abs(ty - E.y) < 0.005) { E.y = ty; E.fl = E.target; E.target = -1; E.moving = false; AUDIO.tone('ui', { f: 1320, dur: 0.12, vol: 0.14 }); setLandingDoor(T, E.fl, true); } }
     } else { if (E.target === E.fl) E.target = -1; if (E.door < 1) { if (E.door <= 0) setLandingDoor(T, E.fl, true); E.door = Math.min(1, E.door + dt / 0.55); } E.idle += dt; }
     const dy = E.y - prevY; E.car.y0 = E.y - 0.3; E.car.y1 = E.y + 0.02;
     if (dy) for (const a of ACTORS) if (a.alive && inCar(E, a.pos, prevY)) { a.pos.y = Math.max(a.pos.y + dy, E.y + 0.02); if (a.vel.y < 0) a.vel.y = 0; a.onGround = true; a.fallVy = 0; }
@@ -259,9 +259,9 @@ function updateElevators(dt) {
   // draw the car and the landing doors in the tower you're in
   const T = near, show = !!(T && elevFloors(T) > 0); ELEV.mesh.visible = ELEV.doors.visible = show; ELEV.T = T;
   if (show) {
-    const E = T.elev, cw = E.x1 - E.x0, cd = E.z1 - E.z0; ELEV.mesh.position.set((E.x0 + E.x1) / 2, E.y, (E.z0 + E.z1) / 2); ELEV.mesh.scale.set(cw, 1, cd);
+    const E = T.elev, cw = E.x1 - E.x0, cd = E.z1 - E.z0; ELEV.mesh.position.set((E.x0 + E.x1) / 2, E.y, (E.z0 + E.z1) / 2); ELEV.mesh.scale.set(cw, WS, cd); ELEV.doors.scale.y = WS;
     const k = clamp(Math.round((P.pos.y - T.b) / T.fh), 0, T.n - 1), Lk = T.b + k * T.fh, open = E.fl === k && E.target < 0 ? E.door : (E.fl === k ? E.door : 0), half = (E.dz1 - E.dz0) / 2;
-    ELEV.doors.visible = k < elevFloors(T); ELEV.doors.position.set(E.x1 + 0.03, Lk + 1.175, (E.dz0 + E.dz1) / 2);
+    ELEV.doors.visible = k < elevFloors(T); ELEV.doors.position.set(E.x1 + 0.03 * WS, Lk + 1.175 * WS, (E.dz0 + E.dz1) / 2);
     ELEV.doors.children[0].scale.z = ELEV.doors.children[1].scale.z = half; ELEV.doors.children[0].position.z = -half / 2 - open * half * 0.95; ELEV.doors.children[1].position.z = half / 2 + open * half * 0.95;
   }
   if (ELEV.panelT && (ELEV.panelT !== T || !inCar(ELEV.panelT.elev, P ? P.pos : _v0, ELEV.panelT.elev.y))) elevPanel(null);

@@ -479,7 +479,7 @@ const utcWeekKey = (d = new Date()) => { const t = new Date(Date.UTC(d.getUTCFul
 // CONFIG
 // ---------------------------------------------------------------------------
 const CONFIG = {
-  maxParticipants: 60,
+  maxParticipants: 100,
   stamina: { max: 100, drain: 14, regenDelay: 1.2, regen: 20, minToSprint: 20 },
   move: { walk: 7.2, sprint: 10.8, crouch: 3.4, ads: 4.6, swim: 4.2, jump: 10.5, gravity: 28, slide: 15 },
   lootRarity: [['common', 45], ['uncommon', 28], ['rare', 16], ['epic', 8], ['legendary', 2.5], ['exotic', 0.5]],
@@ -620,8 +620,8 @@ const lootWeapons = (event) => Object.values(WEAPONS).filter(w => !w.noLoot && (
 const HEALS = {
   medsmall: { id: 'medsmall', name: 'Small Med Kit', icon: '🩹', time: 2.4, hp: 25, hpCap: 75, stack: 10, rarity: 'common' },
   medfull: { id: 'medfull', name: 'Full Med Kit', icon: '⛑️', time: 7, hp: 100, hpCap: 100, stack: 3, rarity: 'uncommon' },
-  shieldcell: { id: 'shieldcell', name: 'Shield Cell', icon: '🔹', time: 2, sh: 25, shCap: 50, stack: 6, rarity: 'uncommon' },
-  shieldbat: { id: 'shieldbat', name: 'Shield Battery', icon: '🔷', time: 5, sh: 50, shCap: 100, stack: 3, rarity: 'rare' },
+  shieldcell: { id: 'shieldcell', name: 'Mini', icon: '🔹', time: 2, sh: 25, shCap: 50, stack: 6, rarity: 'uncommon' },
+  shieldbat: { id: 'shieldbat', name: 'Shield Pot', icon: '🔷', time: 5, sh: 50, shCap: 100, stack: 3, rarity: 'rare' },
   stim: { id: 'stim', name: 'Field Stim', icon: '💉', time: 3, hp: 50, hpCap: 100, sh: 25, shCap: 100, stack: 2, rarity: 'epic' },
 };
 
@@ -1199,6 +1199,7 @@ const SAVE = {
     return done;
   },
 };
+const WATER_MAP_U = new THREE.Vector2(1200, 2400); // the sea shader's map extent (updated when the world is scaled)
 // ============================================================================
 // 02b-art — the shared art kit. One stylised, colourful look for the whole
 // game: vertex-coloured geometry with soft top-lit gradients, wind-swayed
@@ -1440,7 +1441,7 @@ function waterMaterial(depthTex) {
   const m = new THREE.MeshPhongMaterial({ color: PAL.water, transparent: true, opacity: 0.9, shininess: 140, specular: 0xcfe8ff });
   m.onBeforeCompile = sh => {
     sh.uniforms.uTime = ART.uTime; sh.uniforms.uDepth = { value: depthTex }; sh.uniforms.uShal = { value: new THREE.Color(PAL.shallow) }; sh.uniforms.uDeep = { value: new THREE.Color(PAL.deep) };
-    sh.uniforms.uMap = { value: new THREE.Vector2(WORLD.half, WORLD.size) }; sh.uniforms.uQ = { value: 2 }; m.userData.sh = sh;
+    sh.uniforms.uMap = { value: WATER_MAP_U }; sh.uniforms.uQ = { value: 2 }; m.userData.sh = sh;
     sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = 'uniform float uTime; uniform sampler2D uDepth; uniform vec3 uShal; uniform vec3 uDeep; uniform vec2 uMap; uniform float uQ; varying vec3 vWP;\n' + sh.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -1578,9 +1579,9 @@ const GROUND = {
   },
   clear() { for (const l of this.layers) { this.root.remove(l.m); l.m.geometry.dispose(); l.m.material.dispose(); } this.layers = []; },
   habitat(x, z) { // 0 water, 1 sand, 2 grass, 3 rock/road/snow/desert (no plants)
-    const h = H(x, z), wl = waterAt(x, z); if (h < wl + 0.15) return h > wl - 0.5 ? 6 : 0;
-    const bio = Math.hypot(x, z) > 640 ? biomeAt(x, z) : null; if (bio === 'snow' || bio === 'volcanic' || bio === 'desert') return 4; if (bio === 'autumn' && vnoise(x * 0.09 + 40, z * 0.09 - 12) > 0.3) return 7;
-    if (h < 2.3) return 1;
+    const h = H(x, z), wl = waterAt(x, z); if (h < wl + 0.15) return h > wl - 0.5 ? 6 : 0; if (typeof onFootprint === 'function' && onFootprint(x, z)) return 3; /* no grass or flowers growing inside buildings */
+    const bio = Math.hypot(x, z) > 640 * WS ? biomeAt(x, z) : null; if (bio === 'snow' || bio === 'volcanic' || bio === 'desert') return 4; if (bio === 'autumn' && vnoise(x * 0.09 + 40, z * 0.09 - 12) > 0.3) return 7;
+    if (h < 2.3 * WS) return 1;
     const sl = Math.abs(H(x + 1.5, z) - H(x - 1.5, z)) + Math.abs(H(x, z + 1.5) - H(x, z - 1.5)); if (sl > 1.6) return 3;
     if (inZone(ZONES.snow, x, z) > 0.4 || inZone(ZONES.sand, x, z) > 0.45 || inZone(ZONES.ash, x, z) > 0.4 || inZone(ZONES.quarry, x, z) > 0.5) return 4;
     if (this.ev === 'christmas' && inZone([[0, 0, 140], [-150, 185, 120], [-120, -385, 160], [-40, -300, 90]], x, z) > 0.35) return 4; // snow cover during the Winterfront Festival
@@ -1696,7 +1697,7 @@ const WIN_TEX = windowTexture();
 // Terrain heightfield
 // ---------------------------------------------------------------------------
 const WORLD = {
-  size: 2400, half: 1200, islandR: 1000, water: 0, res: 2.5, n: 0, hf: null,
+  size: 2400, half: 1200, gs: 2400, gh: 1200, islandR: 1000, water: 0, res: 2.5, n: 0, hf: null,
   pieces: new Map(), props: [], doors: [], lootSpots: [], chestSpots: [], vehicleSpots: [], boatSpots: [], shrines: {}, bossSpots: {}, poiCenters: [],
   footprints: [], roads: [], staticRoot: new THREE.Group(), dynRoot: new THREE.Group(), decor: new THREE.Group(),
 };
@@ -1724,13 +1725,13 @@ function buildHeightfield() {
     if (p.h !== undefined) { p.ph = p.h; continue; }
     const outer = Math.hypot(p.x, p.z) > 640; p.ph = clamp(baseHeight(p.x, p.z), 3, outer ? 150 : 40);
   }
-  const n = WORLD.n = Math.round(WORLD.size / WORLD.res) + 1;
+  const n = WORLD.n = Math.round(WORLD.gs / WORLD.res) + 1;
   WORLD.hf = new Float32Array(n * n);
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) WORLD.hf[j * n + i] = rawHeight(-WORLD.half + i * WORLD.res, -WORLD.half + j * WORLD.res);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) WORLD.hf[j * n + i] = rawHeight(-WORLD.gh + i * WORLD.res, -WORLD.gh + j * WORLD.res);
   carveWater();
 }
 function H(x, z) {
-  const n = WORLD.n, fx = (x + WORLD.half) / WORLD.res, fz = (z + WORLD.half) / WORLD.res;
+  const n = WORLD.n, fx = (x + WORLD.gh) / WORLD.res, fz = (z + WORLD.gh) / WORLD.res;
   const i = clamp(Math.floor(fx), 0, n - 2), j = clamp(Math.floor(fz), 0, n - 2), u = clamp(fx - i, 0, 1), v = clamp(fz - j, 0, 1);
   const a = WORLD.hf[j * n + i], b = WORLD.hf[j * n + i + 1], c = WORLD.hf[(j + 1) * n + i], d = WORLD.hf[(j + 1) * n + i + 1];
   return lerp(lerp(a, b, u), lerp(c, d, u), v);
@@ -1764,8 +1765,8 @@ function terrainColor(x, z, h, slope, out) {
     c.lerp(_tc, om * outerMask(x, z) * 1.0); }
   if (wl > WORLD.water + 0.3 && h < wl + 1.5) c.lerp(_tc.setRGB(0.36, 0.3, 0.2), smooth(wl + 1.5, wl + 0.2, h) * 0.6); // wet river and lake banks
   if (h < 2.6 && !(om > 0.5 && biomeAt(x, z) === 'swamp')) c.lerp(_T.sand, smooth(2.6, 1.2, h)); if (h < 0.7) c.lerp(_T.sand2, smooth(0.7, 0.0, h) * 0.7);
-  for (const P of POIS) { if (!PAVED.includes(P.theme)) continue; const d = Math.hypot(x - P.x, z - P.z); if (d < P.r * 0.95) { c.lerp(_tc.setRGB(0.62, 0.62, 0.6), smooth(P.r * 0.95, P.r * 0.75, d) * 0.85); break; } }
-  for (const [ax, az, bx, bz] of WORLD.roads) { const d = distToSeg(x, z, ax, az, bx, bz); if (d < 5.2 && h > 1) { c.lerp(_T.road, smooth(5.2, 3.4, d)); if (d < 0.35) c.setRGB(0.95, 0.85, 0.4); break; } }
+  for (const P of (WORLD.poisD || POIS)) { if (!PAVED.includes(P.theme)) continue; const d = Math.hypot(x - P.x, z - P.z); if (d < P.r * 0.95) { c.lerp(_tc.setRGB(0.62, 0.62, 0.6), smooth(P.r * 0.95, P.r * 0.75, d) * 0.85); break; } }
+  for (const [ax, az, bx, bz] of (WORLD.roadsD || WORLD.roads)) { const d = distToSeg(x, z, ax, az, bx, bz); if (d < 5.2 && h > 1) { c.lerp(_T.road, smooth(5.2, 3.4, d)); break; } /* (a painted centre line can't be drawn by the terrain mesh: it showed as blotches) */ }
   const hv = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; c.multiplyScalar(0.94 + (hv - Math.floor(hv)) * 0.1);
   return c;
 }
@@ -1778,7 +1779,7 @@ function buildTerrainMesh() {
     const near = main.filter(q => q !== p).sort((a, b) => dist2(p.x, p.z, a.x, a.z) - dist2(p.x, p.z, b.x, b.z)).slice(0, 2);
     for (const q of near) { if (WORLD.roads.some(r => r[0] === q.x && r[1] === q.z && r[2] === p.x)) continue; let wet = 0; for (let k = 1; k < 20; k++) if (H(lerp(p.x, q.x, k / 20), lerp(p.z, q.z, k / 20)) < 0.5) wet++; if (wet <= 1) WORLD.roads.push([p.x, p.z, q.x, q.z]); }
   }
-  buildTerrainChunks();
+  // (terrain chunks are built in world space after scaleWorld)
   // depth map for the water shader (shallow turquoise, deep blue, foam at the shoreline)
   const n = WORLD.n, data = new Uint8Array(n * n * 4);
   for (let i = 0; i < n * n; i++) { data[i * 4] = clamp(0.5 + (Math.max(WORLD.water, WORLD.wf[i]) - WORLD.hf[i]) / 24, 0, 1) * 255; data[i * 4 + 3] = 255; }
@@ -1795,7 +1796,7 @@ function tintTerrainForEvent(ev) { if (TERRAIN.ev === ev) return; TERRAIN.ev = e
 const CG = { cell: 16, map: new Map(), stamp: 1 };
 function cgKeys(x0, z0, x1, z1, fn) { const c = CG.cell; for (let i = Math.floor(x0 / c); i <= Math.floor(x1 / c); i++) for (let j = Math.floor(z0 / c); j <= Math.floor(z1 / c); j++) fn(i + ',' + j); }
 function addCollider(c) {
-  c.on = true; c.stamp = 0;
+  c.on = true; c.stamp = 0; if (WS === 1) ALL_COLS.add(c);
   cgKeys(c.x0, c.z0, c.x1, c.z1, k => { let a = CG.map.get(k); if (!a) CG.map.set(k, a = []); a.push(c); });
   return c;
 }
@@ -1884,11 +1885,11 @@ function sbox(x, y, z, w, h, d, hex, o = {}) { // y = bottom
   }
 }
 function sgeo(geo, x, y, z, hex, o = {}) { batchGeo(geo, hex + 'g' + (o.emissive || ''), getMat(hex, o), x, y, z, o.ry || 0, o.rx || 0, o.rz || 0); }
-function flushBatches() {
+function flushBatches(root = WORLD.staticRoot) {
   for (const [, b] of BATCH) {
     const geos = b.geos.map(g => { const n = g.index ? g.toNonIndexed() : g; if (!n.attributes.uv) n.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n.attributes.position.count * 2), 2)); return n; });
     const merged = mergeGeometries(geos, false); if (!merged) continue;
-    const m = new THREE.Mesh(merged, b.mat); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); WORLD.staticRoot.add(m);
+    const m = new THREE.Mesh(merged, b.mat); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); root.add(m);
     b.geos.forEach(g => g.dispose());
   }
   BATCH.clear();
@@ -1906,7 +1907,7 @@ function envPiece(x, y, z, w, h, d, mat, hex, o = {}) { // y = bottom; axis alig
   piece.surf = o.surf || SURF_OF[mat] || 'plain';
   const mesh = new THREE.Mesh(GEO_BOX, surfaceMat(hex, piece.surf));
   mesh.scale.set(w, h, d); mesh.position.set(x, y + h / 2, z); mesh.castShadow = mat !== 'glass'; mesh.receiveShadow = true;
-  mesh.matrixAutoUpdate = false; mesh.updateMatrix(); WORLD.dynRoot.add(mesh); piece.mesh = mesh;
+  mesh.matrixAutoUpdate = false; mesh.updateMatrix(); WORLD.dynRoot.add(mesh); piece.mesh = mesh; piece.root = WORLD.dynRoot;
   piece.collider = boxCollider(x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2, piece, { mat });
   WORLD.pieces.set(piece.id, piece);
   if (piece.group) piece.group.parts.push(piece);
@@ -1921,7 +1922,7 @@ function door(x, y, z, alongX, hex) { // a real, openable, destructible door
   WORLD.dynRoot.add(pivot);
   const piece = { id: PIECE_ID++, env: true, door: true, open: false, mat: 'wood', hex, alive: true, maxHp: 150, hp: 150, mesh, pivot, alongX, pos: new THREE.Vector3(x, y + 1.5, z), anim: 0 };
   piece.collider = boxCollider(x - (alongX ? w / 2 : t), y, z - (alongX ? t : w / 2), x + (alongX ? w / 2 : t), y + h, z + (alongX ? t : w / 2), piece, { mat: 'wood' });
-  WORLD.pieces.set(piece.id, piece); WORLD.doors.push(piece);
+  piece.root = WORLD.dynRoot; WORLD.pieces.set(piece.id, piece); WORLD.doors.push(piece);
   return piece;
 }
 function toggleDoor(p, opener) {
@@ -1940,11 +1941,15 @@ function claimFootprint(x0, z0, x1, z1) { WORLD.footprints.push([x0, z0, x1, z1]
 function house(x, z, w, d, h, o = {}) {
   { // find a free spot nearby: never on top of another building or wall, with room in front of the door
     const tries = [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5], [5, 5], [-5, 5], [5, -5], [-5, -5], [10, 0], [-10, 0], [0, 10], [0, -10]]; let ok = false;
-    for (const [dx, dz] of tries) { const m = 2.2; if (!footprintBlocked(x + dx - w / 2 - m, z + dz - d / 2 - m, x + dx + w / 2 + m, z + dz + d / 2 + m)) { x += dx; z += dz; ok = true; break; } }
+    for (const [dx, dz] of tries) { const m = 2.2, X = x + dx, Z = z + dz; if (o.y == null) { const c = [H(X - w / 2, Z - d / 2), H(X + w / 2, Z - d / 2), H(X - w / 2, Z + d / 2), H(X + w / 2, Z + d / 2)]; if (Math.max(...c) - Math.min(...c) > 3.2) continue; } /* too steep for a house */ if (!footprintBlocked(X - w / 2 - m, Z - d / 2 - m, X + w / 2 + m, Z + d / 2 + m)) { x = X; z = Z; ok = true; break; } }
     if (!ok) return { parts: [], walls: 0, roof: null, skipped: true };
     claimFootprint(x - w / 2 - 1.2, z - d / 2 - 1.2, x + w / 2 + 1.2, z + d / 2 + 1.2);
   }
-  const mat = o.mat || 'wood', hex = o.hex || MAT_COLORS[mat], y = o.y ?? (Math.min(H(x - w / 2, z - d / 2), H(x + w / 2, z - d / 2), H(x - w / 2, z + d / 2), H(x + w / 2, z + d / 2)) - 0.3);
+  const mat = o.mat || 'wood', hex = o.hex || MAT_COLORS[mat], cg = [H(x - w / 2, z - d / 2), H(x + w / 2, z - d / 2), H(x - w / 2, z + d / 2), H(x + w / 2, z + d / 2), H(x, z)], gLo = Math.min(...cg), gHi = Math.max(...cg);
+  // the house stands on its highest corner, on a stone foundation that reaches down to the lowest: never sunk into a slope, never floating
+  const y = o.y != null ? Math.max(o.y, gHi - 0.05) : gHi + 0.02;
+  if (y - gLo > 0.15) sbox(x, gLo - 0.6, z, w + 0.3, y - gLo + 0.6 - 0.02, d + 0.3, mat === 'metal' ? 0x6a7078 : 0x8a847a, { mat: 'stone' });
+  sbox(x, y - 0.22, z, w - 0.5, 0.24, d - 0.5, mat === 'wood' ? 0x8a6440 : mat === 'metal' ? 0x7a828c : 0xa8a49a, { mat: mat === 'wood' ? 'wood' : 'stone' }); // floor
   const grp = { parts: [], walls: 0, roof: null };
   const t = 0.4, doorSide = o.doorSide ?? Math.floor(Math.random() * 4);
   const sides = [[0, -d / 2, w, true], [0, d / 2, w, true], [-w / 2, 0, d, false], [w / 2, 0, d, false]];
@@ -1957,6 +1962,11 @@ function house(x, z, w, d, h, o = {}) {
         if (jw > 0.2) for (const s of [-1, 1]) { const o2 = s * (1.15 + jw / 2); envPiece(px + (alongX ? o2 : 0), y, pz + (alongX ? 0 : o2), alongX ? jw : t, h, alongX ? t : jw, mat, hex, { group: grp }); grp.walls++; }
         envPiece(px, y + 3, pz, alongX ? 2.3 : t, h - 3, alongX ? t : 2.3, mat, hex, { group: grp });
         door(px, y, pz, alongX, o.doorHex || pick([0x7a4a2a, 0x3a6aa8, 0xc0392b, 0x2f8a4a, 0x5a3a22]));
+        { // steps down to the ground when the door stands above it
+          const ox = alongX ? 0 : (si === 2 ? -1 : 1), oz = alongX ? (si === 0 ? -1 : 1) : 0, rise = y - H(px + ox * 1.5, pz + oz * 1.5);
+          if (rise > 0.4) { const L = clamp(rise / 0.5, 1.2, 9), n = Math.max(2, Math.ceil(rise / 0.28)), x0 = px + ox * 0.3, z0 = pz + oz * 0.3, x1 = px + ox * (0.3 + L), z1 = pz + oz * (0.3 + L), dir = ox > 0 ? 1 : ox < 0 ? 0 : oz > 0 ? 3 : 2;
+            const gEnd = H(x1, z1); addCollider({ kind: 'ramp', x0: Math.min(x0, x1) - (alongX ? 1.3 : 0), z0: Math.min(z0, z1) - (alongX ? 0 : 1.3), x1: Math.max(x0, x1) + (alongX ? 1.3 : 0), z1: Math.max(z0, z1) + (alongX ? 0 : 1.3), y0: Math.min(gEnd, y) - 0.05, y1: y, dir, mat: 'stone' });
+            for (let k = 0; k < n; k++) { const f0 = k / n, f1 = (k + 1) / n, top = lerp(y, gEnd, f0), cx = px + ox * (0.3 + L * (f0 + f1) / 2), cz = pz + oz * (0.3 + L * (f0 + f1) / 2), ln = L / n + 0.02; const bot = Math.min(gEnd, y) - 0.6; sbox(cx, bot, cz, alongX ? 2.6 : ln, top - bot, alongX ? ln : 2.6, 0x9a948a, { collide: false }); } } }
         sbox(px, y + 3.0, pz, alongX ? 2.6 : t + 0.16, 0.18, alongX ? t + 0.16 : 2.6, o.trimHex ?? 0xf4efe4, { collide: false });
         const sx = alongX ? 0 : (si === 2 ? -1 : 1), sz = alongX ? (si === 0 ? -1 : 1) : 0; sbox(px + sx * 0.7, y - 0.05, pz + sz * 0.7, alongX ? 2.4 : 1.2, 0.3, alongX ? 1.2 : 2.4, 0x9a948a, { collide: false }); // doorstep
       } else {
@@ -1998,7 +2008,7 @@ function houseTrim(x, y, z, w, d, h, o, mat, hex) {
   for (const [cx, cz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) sbox(x + cx * w / 2, y, z + cz * d / 2, 0.55, h + 0.1, 0.55, trim, { collide: false });
   sbox(x, y + h - 0.05, z - d / 2 - 0.05, w + 0.7, 0.28, 0.22, trim, { collide: false }); sbox(x, y + h - 0.05, z + d / 2 + 0.05, w + 0.7, 0.28, 0.22, trim, { collide: false });
   sbox(x - w / 2 - 0.05, y + h - 0.05, z, 0.22, 0.28, d + 0.7, trim, { collide: false }); sbox(x + w / 2 + 0.05, y + h - 0.05, z, 0.22, 0.28, d + 0.7, trim, { collide: false });
-  sbox(x, y - 0.6, z, w + 0.5, 0.75, d + 0.5, mat === 'metal' ? 0x6a7078 : 0x9a948a, { collide: false }); // foundation skirt
+  sbox(x, y - 0.6, z, w + 0.5, 0.58, d + 0.5, mat === 'metal' ? 0x6a7078 : 0x9a948a, { collide: false }); // foundation skirt
   if (o.shop || o.sign) { // awning + sign over the door side
     const cols = [0xe8503a, 0x2f86ff, 0x3ab86a, 0xffb020, 0xb85cff], c = o.awning ?? pick(cols);
     for (let i = 0; i < Math.floor(w / 1.2); i++) sbox(x - w / 2 + 0.6 + i * 1.2, y + 3.1, z - d / 2 - 0.8, 1.2, 0.12, 1.6, i % 2 ? c : 0xffffff, { collide: false });
@@ -2288,8 +2298,13 @@ function generateWorld(progress) {
     scatterOuterLands(); buildWaterBodies(WORLD.staticRoot);
     for (const p of WORLD.props) if (p.alive && WORLD.footprints.some(f => p.x > f[0] - 1 && p.x < f[2] + 1 && p.z > f[1] - 1 && p.z < f[3] + 1)) { p.alive = false; removeCollider(p.collider); }
     WORLD.props = WORLD.props.filter(p => p.alive);
-    progress(0.75);
-    buildPropInstances(); flushBatches(); buildCityMeshes(); buildSkyArt(scene); GROUND.build(scene); progress(0.9);
+    flushBatches(); buildCityMeshes(); progress(0.7);
+    // everything above was laid out at design scale; the finished world is now doubled as one piece
+    scaleWorld(WORLD_SCALE);
+    buildWorldBridges(); growForests(); moreChests(); progress(0.8);
+    for (const p of WORLD.props) if (p.alive && WORLD.footprints.some(f => p.x > f[0] - 1 && p.x < f[2] + 1 && p.z > f[1] - 1 && p.z < f[3] + 1)) { p.alive = false; removeCollider(p.collider); }
+    WORLD.props = WORLD.props.filter(p => p.alive);
+    buildTerrainChunks(); buildPropInstances(); flushBatches(); buildSkyArt(scene); GROUND.build(scene); progress(0.9);
   } finally { Math.random = saved; }
 }
 function nearestPOI(x, z) { let best = null, bd = 1e9; for (const p of POIS) { const d = Math.hypot(x - p.x, z - p.z) - p.r; if (d < bd) { bd = d; best = p; } } return bd < 40 ? best : null; }
@@ -2409,10 +2424,10 @@ function catmull(pts, step) { // smooth path through control points, sampled eve
   }
   out.push(P[P.length - 1].clone()); return out;
 }
-function hfIndex(x, z) { const n = WORLD.n; return [Math.round((x + WORLD.half) / WORLD.res), Math.round((z + WORLD.half) / WORLD.res), n]; }
+function hfIndex(x, z) { const n = WORLD.n; return [Math.round((x + WORLD.gh) / WORLD.res), Math.round((z + WORLD.gh) / WORLD.res), n]; }
 function stampDisc(x, z, rad, fn) { // run fn(i, j, wx, wz) over heightfield cells within rad
-  const n = WORLD.n, r = WORLD.res, i0 = Math.max(0, Math.floor((x - rad + WORLD.half) / r)), i1 = Math.min(n - 1, Math.ceil((x + rad + WORLD.half) / r)), j0 = Math.max(0, Math.floor((z - rad + WORLD.half) / r)), j1 = Math.min(n - 1, Math.ceil((z + rad + WORLD.half) / r));
-  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) fn(j * n + i, -WORLD.half + i * r, -WORLD.half + j * r);
+  const n = WORLD.n, r = WORLD.res, i0 = Math.max(0, Math.floor((x - rad + WORLD.gh) / r)), i1 = Math.min(n - 1, Math.ceil((x + rad + WORLD.gh) / r)), j0 = Math.max(0, Math.floor((z - rad + WORLD.gh) / r)), j1 = Math.min(n - 1, Math.ceil((z + rad + WORLD.gh) / r));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) fn(j * n + i, -WORLD.gh + i * r, -WORLD.gh + j * r);
 }
 function carveWater() {
   const n = WORLD.n, hf = WORLD.hf, wf = WORLD.wf = new Float32Array(n * n).fill(-1e4);
@@ -2454,7 +2469,7 @@ function carveWater() {
   }
 }
 function waterAt(x, z) { // water surface height at a point (sea, river, lake or pond)
-  const wf = WORLD.wf; if (!wf) return WORLD.water; const n = WORLD.n, fx = (x + WORLD.half) / WORLD.res, fz = (z + WORLD.half) / WORLD.res, i = clamp(Math.floor(fx), 0, n - 2), j = clamp(Math.floor(fz), 0, n - 2);
+  const wf = WORLD.wf; if (!wf) return WORLD.water; const n = WORLD.n, fx = (x + WORLD.gh) / WORLD.res, fz = (z + WORLD.gh) / WORLD.res, i = clamp(Math.floor(fx), 0, n - 2), j = clamp(Math.floor(fz), 0, n - 2);
   return Math.max(WORLD.water, wf[j * n + i], wf[j * n + i + 1], wf[(j + 1) * n + i], wf[(j + 1) * n + i + 1]);
 }
 function inLava(x, z, y) { for (const L of LAVA) if (Math.hypot(x - L.x, z - L.z) < L.r && y < L.y + 0.8) return true; return false; }
@@ -2510,7 +2525,7 @@ function buildWaterBodies(root) {
   }
   // swamp ponds: one shared plane per pond, at its own level
   const seen = new Set(), n = WORLD.n;
-  for (let j = 0; j < n; j += 6) for (let i = 0; i < n; i += 6) { const k = j * n + i, lv = WORLD.wf[k]; if (lv < 0.3) continue; const x = -WORLD.half + i * WORLD.res, z = -WORLD.half + j * WORLD.res; if (Math.hypot(x, z) < 640 || biomeAt(x, z) !== 'swamp') continue; const key = Math.round(x / 40) + ',' + Math.round(z / 40) + ',' + lv.toFixed(1); if (seen.has(key)) continue; seen.add(key); const g = new THREE.CircleGeometry(22, 20); g.rotateX(-Math.PI / 2); g.setAttribute('flow', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count), 1)); const m = new THREE.Mesh(g, swampPondMat()); m.position.set(x, lv + 0.01, z); root.add(m); }
+  for (let j = 0; j < n; j += 6) for (let i = 0; i < n; i += 6) { const k = j * n + i, lv = WORLD.wf[k]; if (lv < 0.3) continue; const x = -WORLD.gh + i * WORLD.res, z = -WORLD.gh + j * WORLD.res; if (Math.hypot(x, z) < 640 || biomeAt(x, z) !== 'swamp') continue; const key = Math.round(x / 40) + ',' + Math.round(z / 40) + ',' + lv.toFixed(1); if (seen.has(key)) continue; seen.add(key); const g = new THREE.CircleGeometry(22, 20); g.rotateX(-Math.PI / 2); g.setAttribute('flow', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count), 1)); const m = new THREE.Mesh(g, swampPondMat()); m.position.set(x, lv + 0.01, z); root.add(m); }
   // waterfalls: a curtain of falling water with foam and spray
   for (const W of WATERFALLS) {
     const len = Math.hypot(W.dx, W.dz) || 1, dx = W.dx / len, dz = W.dz / len, hgt = W.top - W.bot, wid = W.w * 1.8;
@@ -2530,7 +2545,7 @@ function updateWaterBodies(dt) {
 }
 
 // --- chunked terrain with three detail levels ------------------------------------
-const TERRAIN = { chunk: 200, chunks: [], ev: null, mat: null, segs: [64, 24, 10], dist: [260, 700] };
+const TERRAIN = { chunk: 400, chunks: [], ev: null, mat: null, segs: [64, 24, 10], dist: [260, 700] };
 const TERRAIN_DIST = { performance: [170, 480], balanced: [250, 680], high: [330, 900] }; // detail distances follow the graphics preset
 function terrainColorEv(x, z, h, slope, out) {
   terrainColor(x, z, h, slope, out); const ev = TERRAIN.ev;
@@ -2597,12 +2612,12 @@ function findIslandBridges() { // flood-fill the land on an 8 m grid; join every
   for (let k = 0; k < N * N; k++) { if (!land[k] || comp[k] >= 0) continue; const q = [k]; comp[k] = C; let n = 0, si = 0, sj = 0;
     while (q.length) { const c = q.pop(), i = c % N, j = (c / N) | 0; n++; si += i; sj += j; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a2 = i + di, b2 = j + dj; if (a2 < 0 || b2 < 0 || a2 >= N || b2 >= N) continue; const kk = b2 * N + a2; if (land[kk] && comp[kk] < 0) { comp[kk] = C; q.push(kk); } } }
     info.push({ c: C, area: n * S * S, i: Math.round(si / n), j: Math.round(sj / n) }); C++; }
-  const big = new Set(info.filter(o => o.area > 100000).map(o => o.c)), out = [];
+  const big = new Set(info.filter(o => o.area > 100000 * WS * WS).map(o => o.c)), out = [];
   for (const o of info) {
-    if (big.has(o.c) || o.area < 900) continue; let best = null;
+    if (big.has(o.c) || o.area < 900 * WS * WS) continue; let best = null;
     for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { // march out of the island, across the water, onto a landmass
       let i = o.i, j = o.j, state = 0, last = null, gap = 0;
-      for (let step = 0; step < 90; step++) { i += di; j += dj; if (i < 0 || j < 0 || i >= N || j >= N) break; const k = j * N + i;
+      for (let step = 0; step < 90 * WS; step++) { i += di; j += dj; if (i < 0 || j < 0 || i >= N || j >= N) break; const k = j * N + i;
         if (state === 0) { if (!land[k]) { state = 1; last = [i - di, j - dj]; gap = 1; } else if (comp[k] !== o.c) break; }
         else if (land[k]) { if (big.has(comp[k])) { if (!best || gap < best.gap) best = { gap, a: last, b: [i, j], di, dj }; } break; } else gap++; }
     }
@@ -2716,6 +2731,8 @@ function scatterOuterLands() {
     prop(kind, x, z, kind === 'jungle' ? rand(0.9, 1.4) : rand(0.8, 1.4));
   }
   for (let i = 0; i < 40; i++) { const a = rand(0, 6.28), r = rand(720, 960), x = Math.cos(a) * r, z = Math.sin(a) * r; if (outerMask(x, z) < 0.85 || POIS.some(p => Math.hypot(x - p.x, z - p.z) < p.r + 20) || waterAt(x, z) > H(x, z) - 1) continue; const b = biomeAt(x, z); house(x, z, rand(7, 9), rand(6, 8), 3.4, { mat: b === 'desert' || b === 'volcanic' ? 'stone' : 'wood', hex: b === 'desert' ? 0xd8b07a : pick([0xd8c8a8, 0xb88a5a, 0xc8b8a0]), pitch: b === 'desert' ? 0 : 2.4, pitchHex: 0x5a3a2a }); lootAround({ x, z }, 2, 8); }
+}
+function buildWorldBridges() { // world space (after scaleWorld): the ring bridges, then one for every island
   BRIDGES.push(...findIslandBridges()); for (const B of BRIDGES) bridge(B);
   for (let i = BRIDGES.length - 1; i >= 0; i--) if (!BRIDGES[i].L) BRIDGES.splice(i, 1);
 }
@@ -2784,7 +2801,7 @@ function buildCityMeshes() {
   CITY.parts.clear();
 }
 function updateCityLOD() { // interiors are only drawn when you're near enough to see in
-  const cp = camera.position; for (const I of CITY.interiors) I.m.visible = Math.hypot(I.c.x - cp.x, I.c.z - cp.z) < 170 && cp.y - I.c.y < 200;
+  const cp = camera.position; for (const I of CITY.interiors) I.m.visible = Math.hypot(I.c.x - cp.x, I.c.z - cp.z) < 170 * Math.sqrt(WS) && cp.y - I.c.y < 200 * WS;
 }
 
 // --- the tower ---------------------------------------------------------------------
@@ -2929,7 +2946,7 @@ function towerFloorDestroyed(p) {
   const T = p.tower; if (T.busy) return; T.busy = true;
   for (const f of T.floors) if (f.idx >= p.idx) { for (const c of f.colliders) removeCollider(c); if (f !== p && f.alive) { f.alive = false; WORLD.pieces.delete(f.id); } }
   for (const g of T.panes || []) if (g.idx >= p.idx && g.alive) { g.alive = false; WORLD.pieces.delete(g.id); }
-  const keep = p.idx; T.alive = keep; CITY.top[T.idx] = T.b + keep * T.fh - 0.31;
+  const keep = p.idx; T.alive = keep; CITY.top[T.idx] = T.b + keep * T.fh - 0.31 * WS; if (typeof ELEV !== 'undefined') ELEV.active.add(T); /* the lift drops to the highest floor still standing */
   const top = T.b + T.n * T.fh, bot = T.b + keep * T.fh, q = GFXQ.q.particles;
   for (let yy = bot; yy < top; yy += 3) { FX.debris(T.x, yy, T.z, T.hex, Math.round(5 * q) + 1, 0.9); FX.burst(T.x, yy, T.z, Math.round(10 * q), { col: 0xb8b0a4, speed: 6, life: 1.4, size: 2.2, grow: 1.6, drag: 2 }); }
   FX.burst(T.x, bot + 1, T.z, Math.round(40 * q), { col: 0xc8c0b4, speed: 10, vy: 1, life: 2.2, size: 3, grow: 2, solid: true, drag: 2 }); AUDIO.boom(new THREE.Vector3(T.x, bot, T.z), 1.6);
@@ -2953,7 +2970,7 @@ function elevMeshes() {
   const dg = new THREE.Group(), dm = getMat(0xc4ccd4, { metal: 0.8, rough: 0.3 }); for (let i = 0; i < 2; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.35, 1), dm); dg.add(p); } dg.visible = false; scene.add(dg); ELEV.doors = dg;
 }
 function towerAt(x, z, pad = 0) { for (const T of CITY.towers) if (Math.abs(x - T.x) < T.w / 2 + pad && Math.abs(z - T.z) < T.d / 2 + pad) return T; return null; }
-const inCar = (E, p, y) => p.x > E.x0 && p.x < E.x1 && p.z > E.z0 && p.z < E.z1 && p.y > y - 0.6 && p.y < y + 2.4;
+const inCar = (E, p, y) => p.x > E.x0 && p.x < E.x1 && p.z > E.z0 && p.z < E.z1 && p.y > y - 0.6 * WS && p.y < y + 2.4 * WS;
 function elevFloors(T) { return Math.max(0, T.alive); } // floors the car can still reach
 function elevCall(T, fl) {
   const E = T.elev; fl = clamp(fl, 0, elevFloors(T) - 1); if (fl < 0) return false;
@@ -2971,7 +2988,7 @@ function updateElevators(dt) {
     const prevY = E.y;
     if (E.target >= 0 && E.target !== E.fl) { // close the doors, then travel
       if (E.door > 0) { E.door = Math.max(0, E.door - dt / 0.55); if (E.door <= 0) setLandingDoor(T, E.fl, false); }
-      else { const ty = T.b + E.target * T.fh, dy = ty - E.y, v = Math.min(ELEV.speed, Math.abs(dy) * 2.2 + 0.6) * dt; E.y += Math.sign(dy) * Math.min(Math.abs(dy), v); E.moving = true; if (Math.abs(ty - E.y) < 0.005) { E.y = ty; E.fl = E.target; E.target = -1; E.moving = false; AUDIO.tone('ui', { f: 1320, dur: 0.12, vol: 0.14 }); setLandingDoor(T, E.fl, true); } }
+      else { const ty = T.b + E.target * T.fh, dy = ty - E.y, v = Math.min(ELEV.speed * WS, Math.abs(dy) * 2.2 + 0.6) * dt; E.y += Math.sign(dy) * Math.min(Math.abs(dy), v); E.moving = true; if (Math.abs(ty - E.y) < 0.005) { E.y = ty; E.fl = E.target; E.target = -1; E.moving = false; AUDIO.tone('ui', { f: 1320, dur: 0.12, vol: 0.14 }); setLandingDoor(T, E.fl, true); } }
     } else { if (E.target === E.fl) E.target = -1; if (E.door < 1) { if (E.door <= 0) setLandingDoor(T, E.fl, true); E.door = Math.min(1, E.door + dt / 0.55); } E.idle += dt; }
     const dy = E.y - prevY; E.car.y0 = E.y - 0.3; E.car.y1 = E.y + 0.02;
     if (dy) for (const a of ACTORS) if (a.alive && inCar(E, a.pos, prevY)) { a.pos.y = Math.max(a.pos.y + dy, E.y + 0.02); if (a.vel.y < 0) a.vel.y = 0; a.onGround = true; a.fallVy = 0; }
@@ -2980,9 +2997,9 @@ function updateElevators(dt) {
   // draw the car and the landing doors in the tower you're in
   const T = near, show = !!(T && elevFloors(T) > 0); ELEV.mesh.visible = ELEV.doors.visible = show; ELEV.T = T;
   if (show) {
-    const E = T.elev, cw = E.x1 - E.x0, cd = E.z1 - E.z0; ELEV.mesh.position.set((E.x0 + E.x1) / 2, E.y, (E.z0 + E.z1) / 2); ELEV.mesh.scale.set(cw, 1, cd);
+    const E = T.elev, cw = E.x1 - E.x0, cd = E.z1 - E.z0; ELEV.mesh.position.set((E.x0 + E.x1) / 2, E.y, (E.z0 + E.z1) / 2); ELEV.mesh.scale.set(cw, WS, cd); ELEV.doors.scale.y = WS;
     const k = clamp(Math.round((P.pos.y - T.b) / T.fh), 0, T.n - 1), Lk = T.b + k * T.fh, open = E.fl === k && E.target < 0 ? E.door : (E.fl === k ? E.door : 0), half = (E.dz1 - E.dz0) / 2;
-    ELEV.doors.visible = k < elevFloors(T); ELEV.doors.position.set(E.x1 + 0.03, Lk + 1.175, (E.dz0 + E.dz1) / 2);
+    ELEV.doors.visible = k < elevFloors(T); ELEV.doors.position.set(E.x1 + 0.03 * WS, Lk + 1.175 * WS, (E.dz0 + E.dz1) / 2);
     ELEV.doors.children[0].scale.z = ELEV.doors.children[1].scale.z = half; ELEV.doors.children[0].position.z = -half / 2 - open * half * 0.95; ELEV.doors.children[1].position.z = half / 2 + open * half * 0.95;
   }
   if (ELEV.panelT && (ELEV.panelT !== T || !inCar(ELEV.panelT.elev, P ? P.pos : _v0, ELEV.panelT.elev.y))) elevPanel(null);
@@ -3005,6 +3022,109 @@ function elevPanel(T) {
   UINAV.focusFirst(el);
 }
 function resetElevators() { for (const T of CITY.towers) { const E = T.elev; if (!E) continue; E.fl = 0; E.y = T.b; E.target = -1; E.door = 1; E.car.y0 = T.b - 0.3; E.car.y1 = T.b + 0.02; T.elev.doorCols.forEach((c, k) => setLandingDoor(T, k, k === 0)); } ELEV.active.clear(); }
+// ============================================================================
+// 03d-scale — the world is laid out at "design" scale and then doubled as one
+// piece: every location, building, skyscraper, road, river, lake and the space
+// between them is exactly twice the size, so nothing that fitted before can
+// start overlapping or sinking. Height / water / biome lookups take world
+// positions and translate them back to the design grid.
+// After the doubling, things that belong to the player's scale are built in
+// world units: bridges, forests (huge trees in the woods), extra chests,
+// terrain meshes, storm and plane route.
+// ============================================================================
+let WS = 1, WS_IN = false; const WORLD_SCALE = 2, ALL_COLS = new Set();
+function wsWrap(f, mode) {
+  return function (...a) {
+    if (WS === 1 || WS_IN) return f(...a); // design space (or a nested call that is already converted)
+    WS_IN = true;
+    try { if (mode === 'zone') { a[1] /= WS; a[2] /= WS; } else { a[0] /= WS; a[1] /= WS; if (mode === 'color' || mode === 'lava') a[2] /= WS; } const r = f(...a); return mode === 'h' ? r * WS : r; }
+    finally { WS_IN = false; }
+  };
+}
+H = wsWrap(H, 'h'); waterAt = wsWrap(waterAt, 'h'); biomeAt = wsWrap(biomeAt); inZone = wsWrap(inZone, 'zone'); outerMask = wsWrap(outerMask);
+terrainColor = wsWrap(terrainColor, 'color'); terrainColorEv = wsWrap(terrainColorEv, 'color'); inLava = wsWrap(inLava, 'lava'); biomeWeights = wsWrap(biomeWeights);
+
+function scaleWorld(k) {
+  WORLD.poisD = POIS.map(p => Object.assign({}, p)); WORLD.roadsD = WORLD.roads.map(r => r.slice());
+  // the scene groups built so far are doubled; runtime and world-space building get fresh, unscaled groups
+  for (const key of ['staticRoot', 'dynRoot', 'decor']) { const g = WORLD[key]; g.scale.setScalar(k); g.updateMatrixWorld(true); WORLD['gen_' + key] = g; const n = new THREE.Group(); scene.add(n); WORLD[key] = n; }
+  if (WORLD.waterMesh) WORLD.waterMesh.scale.set(k, k, 1);
+  // every collider (including ones currently switched off, like closed lift doors)
+  const was = new Map(); for (const c of ALL_COLS) was.set(c, c.on);
+  CG.map.clear();
+  for (const c of ALL_COLS) { c.x0 *= k; c.x1 *= k; c.y0 *= k; c.y1 *= k; c.z0 *= k; c.z1 *= k; c.on = false; if (was.get(c)) addCollider(c); }
+  // world data
+  const v3 = v => v && v.isVector3 && v.multiplyScalar(k), xz = a => { a[0] *= k; a[1] *= k; };
+  for (const p of POIS) { p.x *= k; p.z *= k; p.r *= k; if (p.fr != null) p.fr *= k; if (p.ph != null) p.ph *= k; }
+  WORLD.size *= k; WORLD.half *= k; WORLD.islandR *= k;
+  WORLD.lootSpots.forEach(v3); WORLD.chestSpots.forEach(v3); WORLD.vehicleSpots.forEach(xz); WORLD.boatSpots.forEach(xz);
+  for (const id in WORLD.shrines) WORLD.shrines[id].forEach(v3); for (const id in WORLD.bossSpots) v3(WORLD.bossSpots[id]);
+  v3(WORLD.trainingSpot); v3(WORLD.spire);
+  WORLD.footprints.forEach(f => { for (let i = 0; i < 4; i++) f[i] *= k; }); WORLD.roads.forEach(r => { for (let i = 0; i < 4; i++) r[i] *= k; });
+  for (const B of BRIDGES) { xz(B.a); xz(B.b); }
+  for (const W of WATERFALLS) { W.x *= k; W.z *= k; W.top *= k; W.bot *= k; W.w *= k; v3(W.spray); }
+  for (const d of WORLD.doors) { v3(d.pos); d.root = WORLD.gen_dynRoot; }
+  for (const p of WORLD.props) { p.x *= k; p.z *= k; p.y *= k; v3(p.pos); }
+  for (const p of WORLD.pieces.values()) {
+    if (p.pos) { if (!p.door) v3(p.pos); } else if (p.collider) { const c = p.collider; p.pos = new THREE.Vector3((c.x0 + c.x1) / 2, (c.y0 + c.y1) / 2, (c.z0 + c.z1) / 2); }
+    if (p.w) { p.w *= k; p.h *= k; p.d *= k; }
+  }
+  for (const T of CITY.towers) { T.x *= k; T.z *= k; T.w *= k; T.d *= k; T.b *= k; T.fh *= k; const E = T.elev; if (E) for (const f of ['x0', 'x1', 'z0', 'z1', 'dz0', 'dz1', 'y', 'top']) E[f] *= k; }
+  for (const I of CITY.interiors) I.c.multiplyScalar(k);
+  ZONE_R0 *= k; WATER_MAP_U.set(WORLD.half, WORLD.size);
+  WS = k;
+}
+// --- forests: huge trees where the woods are, the usual small trees elsewhere ------------------------------------
+const TREE_KINDS = ['autumn', 'jungle', 'willow', 'pine', 'oak', 'redwood', 'palm', 'snowpine', 'charred', 'dead'];
+function isForest(x, z, near) { const b = biomeAt(x, z); return near >= 4 || b === 'jungle' || b === 'autumn' || inZone(ZONES.forest, x, z) > 0.3; }
+function growForests() {
+  const cell = 40, grid = new Map(), key = (x, z) => Math.floor(x / cell) + ',' + Math.floor(z / cell);
+  for (const p of WORLD.props) { const kk = key(p.x, p.z); let a = grid.get(kk); if (!a) grid.set(kk, a = []); a.push(p); }
+  const near = (x, z, r, f) => { let n = 0; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of grid.get((Math.floor(x / cell) + i) + ',' + (Math.floor(z / cell) + j)) || []) if (f(q) && Math.hypot(q.x - x, q.z - z) < r) n++; return n; };
+  const fpBlocked = (x, z, m) => WORLD.footprints.some(f => x > f[0] - m && x < f[2] + m && z > f[1] - m && z < f[3] + m);
+  const forest = [];
+  for (const p of WORLD.props) {
+    const k = PROP_KINDS[p.kind]; if (k.rock) { p.s *= 1.6; continue; }
+    if (isForest(p.x, p.z, near(p.x, p.z, 40, q => !PROP_KINDS[q.kind].rock))) { p.s *= 1.9 + Math.random() * 0.6; p.forest = true; forest.push(p); }
+  }
+  // fill the (now twice as wide) woods with more huge trees
+  let added = 0;
+  for (const p of forest) {
+    if (added > 7000) break;
+    for (let t = 0; t < 2; t++) {
+      if (Math.random() < 0.35) continue; const a = Math.random() * 6.283, d = 12 + Math.random() * 14, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d;
+      if (H(x, z) < waterAt(x, z) + 0.8 || POIS.some(q => Math.hypot(x - q.x, z - q.z) < q.r + 10) || fpBlocked(x, z, 4) || near(x, z, 7, () => true)) continue;
+      const slope = Math.abs(H(x + 3, z) - H(x - 3, z)) + Math.abs(H(x, z + 3) - H(x, z - 3)); if (slope > 4.5) continue;
+      const q = prop(p.kind, x, z, (p.s / 1.0) * (0.85 + Math.random() * 0.3)); if (!q) continue; q.forest = true; added++;
+      const kk = key(x, z); let arr = grid.get(kk); if (!arr) grid.set(kk, arr = []); arr.push(q);
+    }
+  }
+  WORLD.forestAdded = added;
+}
+// --- twice as many chests: a second chest beside each one, on the same floor and clear of walls and furniture -----------
+function moreChests() {
+  const src = WORLD.chestSpots.slice(); let added = 0;
+  for (const s of src) {
+    for (let t = 0; t < 16; t++) {
+      const a = Math.random() * 6.283, d = 2.5 + Math.random() * 5, x = s.x + Math.cos(a) * d, z = s.z + Math.sin(a) * d, g = groundAt(x, z, s.y + 1.5);
+      if (Math.abs(g - s.y) > 1.4 || g < waterAt(x, z) + 0.2) continue;
+      const list = queryColliders(x - 0.9, z - 0.9, x + 0.9, z + 0.9, []); if (list.some(c => c.kind !== 'ramp' && c.y1 > g + 0.25 && c.y0 < g + 1.6)) continue;
+      if (WORLD.chestSpots.some(o => Math.hypot(o.x - x, o.z - z) < 1.8 && Math.abs(o.y - g) < 1)) continue;
+      const v = new THREE.Vector3(x, g + 0.05, z); if (s.hidden) v.hidden = true; WORLD.chestSpots.push(v); added++; break;
+    }
+  }
+  // the rest go on free loot spots inside buildings, well apart from other chests
+  const ls = WORLD.lootSpots.slice().sort(() => Math.random() - 0.5);
+  for (const l of ls) { if (added >= src.length) break; if (l.y < waterAt(l.x, l.z) + 0.3) continue; if (WORLD.chestSpots.some(o => Math.hypot(o.x - l.x, o.z - l.z) < 10)) continue; WORLD.chestSpots.push(new THREE.Vector3(l.x, groundAt(l.x, l.z, l.y + 1) + 0.05, l.z)); added++; }
+  WORLD.chestsAdded = added;
+}
+
+// buildings' plots, for keeping ground cover and props out of them (a coarse grid over the footprint list)
+let _FPG = null;
+function onFootprint(x, z) {
+  if (!_FPG || _FPG.n !== WORLD.footprints.length) { _FPG = { n: WORLD.footprints.length, m: new Map() }; for (const f of WORLD.footprints) for (let i = Math.floor(f[0] / 32); i <= Math.floor(f[2] / 32); i++) for (let j = Math.floor(f[1] / 32); j <= Math.floor(f[3] / 32); j++) { const k = i + ',' + j; let a = _FPG.m.get(k); if (!a) _FPG.m.set(k, a = []); a.push(f); } }
+  const a = _FPG.m.get(Math.floor(x / 32) + ',' + Math.floor(z / 32)); if (!a) return false; for (const f of a) if (x > f[0] && x < f[2] && z > f[1] && z < f[3]) return true; return false;
+}
 // ============================================================================
 // 04-character — the stylised articulated character rig (elbows, knees,
 // boots, accessories, distinctive heads), procedural animation, back
@@ -4182,6 +4302,210 @@ function corneaMat() { let m = HUMAN.mats.get('cornea'); if (!m) { m = new THREE
 const _preQ = [];
 for (const lod of [1, 2, 0]) { for (const bk of ['standard', 'fstandard']) _preQ.push(() => bodyGeo(bk, lod)); for (let v = 0; v < 5; v++) for (const f of [false, true]) _preQ.push(() => headGeo(v, f, lod)); }
 (function humanPrecompute() { const job = _preQ.shift(); if (!job) return; try { job(); } catch (e) { console.warn(e); } setTimeout(humanPrecompute, 30); })();
+// ============================================================================
+// 04d-guns — detailed procedural models for every gun and every heal, in the
+// game's own designs. Each model is built from many parts (receivers, ribbed
+// handguards, rails, optics with lenses, curved magazines, pumps, bolts, wood
+// or polymer furniture, launcher tubes…) and then merged per material, so a
+// gun costs only a few draw calls and its geometry is shared by everyone who
+// carries the same weapon. Every weapon gets its own variant (stock, optic,
+// furniture, finish) from its stats and id.
+// ============================================================================
+const GUN_GEO = new Map();
+const GUN_MATS = { steel: [0x5a616b, { metal: 0.7, rough: 0.35 }], dark: [0x2a2e35, { metal: 0.4, rough: 0.55 }], poly: [0x3a3e45, { metal: 0.15, rough: 0.65 }], wood: [0x7a4a2a, { metal: 0, rough: 0.72 }], tan: [0xb8a27a, { metal: 0.1, rough: 0.65 }], olive: [0x5a6440, { metal: 0.1, rough: 0.65 }], brass: [0xc8a040, { metal: 0.85, rough: 0.3 }], red: [0xb83a32, { metal: 0.1, rough: 0.6 }], glass: [0x6ab8ff, { metal: 0.9, rough: 0.05, emissive: 0x1a4a8a, ei: 0.6 }], glow: [0x3af0ff, { emissive: 0x3af0ff, ei: 1.6 }] };
+function gunHash(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+class GunKit {
+  constructor() { this.parts = {}; }
+  add(mat, g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) { if (rx || ry || rz) g.rotateX(rx).rotateY(ry).rotateZ(rz); g.translate(x, y, z); (this.parts[mat] = this.parts[mat] || []).push(g); return this; }
+  box(mat, w, h, d, x, y, z, rx, ry, rz) { return this.add(mat, new THREE.BoxGeometry(w, h, d), x, y, z, rx, ry, rz); }
+  tube(mat, r0, r1, len, x, y, z, seg = 12, rx = 0) { const g = new THREE.CylinderGeometry(r0, r1, len, seg); g.rotateX(Math.PI / 2 + rx); return this.add(mat, g, x, y, z); } // along +z
+  disc(mat, r, t, x, y, z, seg = 16) { const g = new THREE.CylinderGeometry(r, r, t, seg); g.rotateX(Math.PI / 2); return this.add(mat, g, x, y, z); }
+  ring(mat, r, t, x, y, z) { const g = new THREE.TorusGeometry(r, t, 6, 18); return this.add(mat, g, x, y, z); }
+  rail(x, y, z0, z1) { this.box('dark', 0.03, 0.012, z1 - z0, x, y, (z0 + z1) / 2); for (let z = z0 + 0.012; z < z1; z += 0.024) this.box('steel', 0.034, 0.01, 0.01, x, y + 0.01, z); return this; }
+  build(key) {
+    const out = {}; for (const m in this.parts) { const geos = this.parts[m].map(g => g.index ? g : g); const mg = mergeGeometries(geos, false); geos.forEach(g => g.dispose()); if (mg) { mg.computeBoundingSphere(); out[m] = mg; } }
+    GUN_GEO.set(key, out); return out;
+  }
+}
+function scopeOn(K, y, z0, len, r = 0.03, mat = 'dark') {
+  K.tube(mat, r, r, len, 0, y, z0 + len / 2, 14); K.tube(mat, r * 1.45, r, 0.05, 0, y, z0 + len - 0.025, 14); K.tube(mat, r * 1.25, r, 0.04, 0, y, z0 + 0.02, 14);
+  K.disc('glass', r * 1.3, 0.004, 0, y, z0 + len + 0.002); K.disc('glass', r * 1.05, 0.004, 0, y, z0 - 0.002);
+  K.tube('steel', 0.012, 0.012, 0.03, 0, y + r + 0.012, z0 + len * 0.5, 8, -Math.PI / 2); K.box('steel', 0.03, 0.022, 0.022, r + 0.012, y, z0 + len * 0.5); // turrets
+  for (const zz of [z0 + len * 0.25, z0 + len * 0.72]) { K.ring('steel', r + 0.006, 0.006, 0, y, zz); K.box('steel', 0.02, y - 0.06, 0.02, 0, (y + 0.06) / 2, zz); }
+}
+function gunAR(K, w, v) {
+  const furn = v.tan ? 'tan' : v.wood ? 'wood' : 'poly';
+  K.box('poly', 0.068, 0.07, 0.26, 0, -0.005, 0.05).box('steel', 0.074, 0.068, 0.36, 0, 0.06, 0.1);          // lower + upper receiver
+  K.box('dark', 0.076, 0.018, 0.08, 0.002, 0.07, 0.02).box('steel', 0.02, 0.016, 0.03, 0.04, 0.07, 0.03);    // ejection port, forward assist
+  K.rail(0, 0.1, -0.06, 0.26);
+  const hgL = v.long ? 0.36 : 0.28; K.tube(furn === 'poly' ? 'poly' : furn, 0.046, 0.046, hgL, 0, 0.06, 0.28 + hgL / 2, 8);            // handguard
+  for (let i = 0; i < 4; i++) for (const s of [-1, 1]) K.box('dark', 0.008, 0.016, 0.04, s * 0.045, 0.06, 0.32 + i * hgL / 4.4);   // vent slots
+  const bz = 0.28 + hgL; K.tube('steel', 0.016, 0.016, 0.2, 0, 0.06, bz + 0.1, 10).box('steel', 0.012, 0.07, 0.012, 0, 0.1, bz - 0.02);  // barrel + front sight post
+  K.tube('steel', 0.024, 0.022, 0.07, 0, 0.06, bz + 0.22, 10); for (const s of [-1, 1]) K.box('dark', 0.01, 0.012, 0.04, s * 0.022, 0.06, bz + 0.22); // muzzle brake
+  // curved magazine
+  if (w.mag >= 40) { K.tube('poly', 0.075, 0.075, 0.07, 0, -0.12, 0.12, 18); K.disc('steel', 0.03, 0.074, 0, -0.12, 0.12); }
+  else for (let i = 0; i < 3; i++) K.box(v.tan ? 'tan' : 'dark', 0.056, 0.075, 0.075, 0, -0.07 - i * 0.065, 0.12 + i * 0.024, -(0.15 + i * 0.16)); // curves forward
+  K.box('poly', 0.05, 0.12, 0.055, 0, -0.085, -0.045, 0.32).box('steel', 0.012, 0.04, 0.05, 0, -0.06, 0.01);  // grip, trigger guard
+  if (v.wood) K.box('wood', 0.055, 0.11, 0.26, 0, -0.01, -0.2, -0.05).box('wood', 0.055, 0.15, 0.05, 0, -0.03, -0.33); // wooden stock
+  else { K.tube('steel', 0.02, 0.02, 0.2, 0, 0.03, -0.17, 10); K.box(furn, 0.05, 0.13, 0.11, 0, 0.0, -0.3).box('dark', 0.056, 0.14, 0.02, 0, 0, -0.355); }
+  if (w.scope || v.scope) scopeOn(K, 0.15, -0.02, 0.24, 0.032);
+  else if (v.carry) { K.box('steel', 0.018, 0.05, 0.16, 0, 0.13, 0.06).box('steel', 0.03, 0.02, 0.16, 0, 0.16, 0.06).box('steel', 0.02, 0.035, 0.02, 0, 0.16, -0.01); }
+  else { K.box('dark', 0.04, 0.045, 0.06, 0, 0.13, 0.08).disc('glass', 0.016, 0.004, 0, 0.135, 0.111); }
+  if (v.grip) K.box('poly', 0.03, 0.08, 0.03, 0, -0.005, 0.36, -0.15);
+}
+function gunSMG(K, w, v) {
+  K.box('steel', 0.07, 0.1, 0.3, 0, 0.02, 0.08).box('dark', 0.072, 0.02, 0.24, 0, 0.075, 0.08); K.rail(0, 0.085, -0.02, 0.2);
+  if (v.supp) { K.tube('dark', 0.028, 0.028, 0.2, 0, 0.03, 0.34, 14); for (let i = 0; i < 3; i++) K.ring('steel', 0.029, 0.004, 0, 0.03, 0.27 + i * 0.07); }
+  else { K.tube('steel', 0.026, 0.026, 0.12, 0, 0.03, 0.29, 10); for (let i = 0; i < 4; i++) K.box('dark', 0.054, 0.012, 0.016, 0, 0.055, 0.25 + i * 0.025); K.tube('steel', 0.012, 0.012, 0.06, 0, 0.03, 0.37, 8); }
+  K.box(v.tan ? 'tan' : 'dark', 0.045, 0.2, 0.05, 0, -0.12, 0.17, -0.06);                         // long straight mag
+  K.box('poly', 0.045, 0.11, 0.05, 0, -0.08, -0.02, 0.3).box('steel', 0.01, 0.035, 0.05, 0, -0.05, 0.04);
+  if (v.grip) K.box('poly', 0.032, 0.09, 0.032, 0, -0.06, 0.25);
+  // folding wire stock
+  for (const s of [-1, 1]) K.box('steel', 0.008, 0.012, 0.2, s * 0.025, 0.02, -0.17); K.box('poly', 0.06, 0.09, 0.02, 0, 0.0, -0.27);
+  K.box('dark', 0.03, 0.03, 0.04, 0, 0.11, 0.06).disc('glass', 0.012, 0.004, 0, 0.11, 0.082);
+}
+function gunShotgun(K, w, v) {
+  if (v.double) { // side-by-side double barrel with wooden furniture
+    for (const s of [-1, 1]) K.tube('steel', 0.022, 0.022, 0.55, s * 0.022, 0.04, 0.35, 12); K.box('steel', 0.09, 0.012, 0.5, 0, 0.065, 0.33);
+    K.box('steel', 0.08, 0.08, 0.12, 0, 0.02, 0.02).box('wood', 0.08, 0.05, 0.22, 0, 0.0, 0.2).box('wood', 0.06, 0.12, 0.3, 0, -0.04, -0.17, -0.18).box('wood', 0.065, 0.15, 0.05, 0, -0.07, -0.33);
+    K.box('steel', 0.012, 0.04, 0.04, 0, -0.03, 0.0).box('steel', 0.03, 0.02, 0.02, 0, 0.07, -0.02); return;
+  }
+  if (v.drum) { // automatic with a drum
+    K.box('dark', 0.085, 0.12, 0.34, 0, 0.02, 0.1).tube('steel', 0.026, 0.026, 0.3, 0, 0.04, 0.42, 12); for (let i = 0; i < 5; i++) K.box('steel', 0.09, 0.008, 0.03, 0, 0.085, 0.0 + i * 0.06);
+    const g = new THREE.CylinderGeometry(0.085, 0.085, 0.07, 20); g.rotateZ(Math.PI / 2); K.add('poly', g, 0, -0.1, 0.12); K.disc('steel', 0.03, 0.074, 0, -0.1, 0.12);
+    K.box('poly', 0.05, 0.12, 0.055, 0, -0.07, -0.06, 0.3).box('poly', 0.06, 0.12, 0.22, 0, 0.0, -0.22).box('dark', 0.065, 0.14, 0.02, 0, 0, -0.33); return;
+  }
+  const tac = v.tac, wood = !tac;
+  K.box(tac ? 'dark' : 'steel', 0.075, 0.1, 0.24, 0, 0.02, 0.02);                              // receiver
+  K.tube('steel', 0.024, 0.024, 0.56, 0, 0.05, 0.42, 12).tube('steel', 0.019, 0.019, 0.46, 0, 0.0, 0.36, 10); // barrel + tube magazine
+  K.box('steel', 0.04, 0.012, 0.5, 0, 0.078, 0.4);                                                // vent rib
+  for (let i = 0; i < 6; i++) K.ring(wood ? 'wood' : 'poly', 0.034, 0.008, 0, 0.0, 0.28 + i * 0.022); K.tube(wood ? 'wood' : 'poly', 0.032, 0.032, 0.15, 0, 0.0, 0.33, 12); // ribbed pump
+  if (tac) { K.box('dark', 0.09, 0.07, 0.3, 0, 0.055, 0.42); for (let i = 0; i < 5; i++) for (const s of [-1, 1]) K.box('steel', 0.006, 0.03, 0.03, s * 0.046, 0.055, 0.3 + i * 0.055); // heat shield
+    for (let i = 0; i < 4; i++) K.tube('red', 0.011, 0.011, 0.05, 0.045, 0.02 - (i % 2) * 0.025, -0.04 + Math.floor(i / 2) * 0.03, 8, Math.PI / 2); } // side-saddle shells
+  K.box(tac ? 'poly' : 'wood', 0.05, 0.12, 0.055, 0, -0.06, -0.08, 0.35); K.box('steel', 0.012, 0.035, 0.045, 0, -0.03, -0.02);
+  if (tac) { K.tube('steel', 0.018, 0.018, 0.18, 0, 0.02, -0.2, 10); K.box('poly', 0.05, 0.12, 0.1, 0, 0.0, -0.32); }
+  else K.box('wood', 0.06, 0.1, 0.32, 0, -0.02, -0.25, -0.12).box('wood', 0.064, 0.14, 0.05, 0, -0.05, -0.41).box('dark', 0.066, 0.145, 0.015, 0, -0.05, -0.44);
+  K.box('steel', 0.01, 0.02, 0.01, 0, 0.09, 0.66);
+}
+function gunSniper(K, w, v) {
+  const stock = v.tan ? 'tan' : v.wood ? 'wood' : 'olive';
+  K.box('steel', 0.07, 0.08, 0.3, 0, 0.03, 0.06); K.tube('steel', 0.018, 0.015, 0.62, 0, 0.04, 0.52, 12);
+  for (let i = 0; i < 6; i++) for (const s of [-1, 1]) K.box('dark', 0.004, 0.006, 0.07, s * 0.016, 0.04, 0.3 + i * 0.07); // fluting
+  K.box('steel', 0.04, 0.045, 0.08, 0, 0.04, 0.86); for (const s of [-1, 1]) K.box('dark', 0.042, 0.01, 0.012, 0, 0.04 + s * 0.012, 0.86); // muzzle brake
+  // bolt
+  K.tube('steel', 0.009, 0.009, 0.05, 0.045, 0.05, -0.02, 8, Math.PI / 2); K.add('steel', new THREE.SphereGeometry(0.016, 10, 8), 0.075, 0.05, -0.02);
+  // stock with a thumbhole, cheek riser and butt pad
+  K.box(stock, 0.065, 0.1, 0.38, 0, -0.01, 0.2).box(stock, 0.06, 0.05, 0.2, 0, 0.005, -0.18).box(stock, 0.06, 0.05, 0.14, 0, -0.1, -0.2, -0.35).box(stock, 0.06, 0.18, 0.06, 0, -0.05, -0.31);
+  K.box(stock, 0.05, 0.03, 0.14, 0, 0.045, -0.2).box('dark', 0.064, 0.19, 0.02, 0, -0.05, -0.345).box('dark', 0.05, 0.06, 0.06, 0, -0.05, 0.08);
+  scopeOn(K, 0.13, -0.08, 0.36, 0.036);
+  for (const s of [-1, 1]) K.tube('steel', 0.006, 0.006, 0.18, s * 0.02, -0.06, 0.46, 6); // folded bipod
+}
+function gunPistol(K, w, v) {
+  if (w.mag <= 6) { // revolver
+    const bl = w.ammo === 'heavy' ? 0.2 : 0.14; K.box('steel', 0.045, 0.075, 0.12, 0, 0.03, 0.02);
+    const c = new THREE.CylinderGeometry(0.038, 0.038, 0.07, 6); c.rotateX(Math.PI / 2); K.add('steel', c, 0, 0.025, 0.06); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; K.box('dark', 0.006, 0.006, 0.065, Math.cos(a) * 0.036, 0.025 + Math.sin(a) * 0.036, 0.06); }
+    K.tube('steel', 0.016, 0.016, bl, 0, 0.045, 0.1 + bl / 2, 6).box('steel', 0.012, 0.012, bl, 0, 0.065, 0.1 + bl / 2).box('steel', 0.006, 0.018, 0.012, 0, 0.075, 0.1 + bl - 0.01);
+    K.box('steel', 0.01, 0.03, 0.02, 0, 0.075, -0.035).box(v.wood ? 'wood' : 'brass', 0.04, 0.12, 0.055, 0, -0.07, -0.04, 0.35).box('steel', 0.008, 0.03, 0.03, 0, -0.025, 0.02);
+    return;
+  }
+  K.box('steel', 0.045, 0.048, 0.22, 0, 0.045, 0.08); for (let i = 0; i < 6; i++) for (const s of [-1, 1]) K.box('dark', 0.004, 0.035, 0.006, s * 0.023, 0.045, -0.01 + i * 0.012); // slide + serrations
+  K.box('poly', 0.04, 0.03, 0.18, 0, 0.008, 0.07).box('dark', 0.04, 0.12, 0.058, 0, -0.06, -0.01, 0.28).box('dark', 0.012, 0.03, 0.04, 0, -0.025, 0.05);
+  for (const s of [-1, 1]) K.box(v.wood ? 'wood' : 'poly', 0.004, 0.08, 0.04, s * 0.021, -0.06, -0.012, 0.28);
+  K.box('steel', 0.008, 0.012, 0.01, 0, 0.074, 0.18).box('steel', 0.02, 0.012, 0.01, 0, 0.074, -0.02).tube('dark', 0.009, 0.009, 0.01, 0, 0.05, 0.195, 8);
+  if (w.auto) K.box('dark', 0.035, 0.08, 0.045, 0, -0.14, -0.04, 0.28);   // extended mag
+}
+function gunSpecial(K, w, v) {
+  const p = w.proj?.kind;
+  if (p === 'bolt' || p === 'hexbolt' || p === 'star') { // crossbow
+    K.box('poly', 0.06, 0.08, 0.6, 0, 0, 0.12).box('wood', 0.055, 0.12, 0.2, 0, -0.04, -0.26);
+    for (const s of [-1, 1]) K.box('dark', 0.36, 0.03, 0.04, s * 0.19, 0.02, 0.38, 0, s * 0.25, 0); K.box('steel', 0.7, 0.004, 0.004, 0, 0.02, 0.3);
+    K.tube('steel', 0.006, 0.006, 0.5, 0, 0.05, 0.2, 6); K.add('brass', new THREE.ConeGeometry(0.015, 0.04, 6).rotateX(Math.PI / 2), 0, 0.05, 0.47); scopeOn(K, 0.1, -0.05, 0.16, 0.022); return;
+  }
+  if (w.ammo === 'cells' && w.auto) { // energy rifle: a sleek shell with glowing coils
+    K.box('poly', 0.08, 0.1, 0.5, 0, 0.02, 0.12).box('steel', 0.06, 0.03, 0.3, 0, 0.08, 0.14).tube('steel', 0.02, 0.02, 0.25, 0, 0.03, 0.48, 10);
+    for (let i = 0; i < 4; i++) K.ring('glow', 0.035, 0.007, 0, 0.03, 0.42 + i * 0.04); K.box('glow', 0.082, 0.012, 0.32, 0, 0.0, 0.1).box('poly', 0.05, 0.12, 0.055, 0, -0.08, -0.04, 0.3).box('poly', 0.06, 0.1, 0.18, 0, 0.0, -0.22);
+    K.box('dark', 0.03, 0.035, 0.06, 0, 0.12, 0.06).disc('glass', 0.012, 0.004, 0, 0.12, 0.092); return;
+  }
+  if (w.ammo === 'cells') { // heavy cannon: wide barrel, drum, cooling fins
+    K.box('dark', 0.1, 0.13, 0.4, 0, 0.02, 0.08).tube('steel', 0.06, 0.07, 0.3, 0, 0.03, 0.42, 14); for (let i = 0; i < 5; i++) K.ring('steel', 0.072, 0.008, 0, 0.03, 0.32 + i * 0.045);
+    K.disc('glow', 0.04, 0.01, 0, 0.03, 0.575); const g = new THREE.CylinderGeometry(0.07, 0.07, 0.08, 16); g.rotateZ(Math.PI / 2); K.add('steel', g, 0, -0.08, 0.05);
+    K.box('poly', 0.05, 0.12, 0.055, 0, -0.08, -0.08, 0.3).box('poly', 0.07, 0.11, 0.16, 0, 0.0, -0.22); return;
+  }
+  // launcher: a tube with a venturi, sights, grips and a shoulder pad (and a warhead in the front)
+  const col = v.tan ? 'tan' : 'olive';
+  K.tube(col, 0.075, 0.075, 0.82, 0, 0.06, 0.18, 16).tube('steel', 0.09, 0.075, 0.08, 0, 0.06, 0.62, 16).tube('steel', 0.075, 0.095, 0.1, 0, 0.06, -0.27, 16);
+  for (const zz of [0.0, 0.32]) K.ring('dark', 0.078, 0.01, 0, 0.06, zz);
+  K.add('brass', new THREE.ConeGeometry(0.05, 0.14, 12).rotateX(Math.PI / 2), 0, 0.06, 0.73).tube('olive', 0.05, 0.05, 0.06, 0, 0.06, 0.65, 12);
+  K.box('dark', 0.05, 0.13, 0.06, 0, -0.07, 0.05, 0.25).box('dark', 0.04, 0.1, 0.045, 0, -0.06, 0.28).box('dark', 0.03, 0.06, 0.1, -0.08, 0.12, 0.12).disc('glass', 0.018, 0.004, -0.08, 0.13, 0.172);
+  K.box('poly', 0.03, 0.06, 0.12, 0, -0.03, -0.12);
+}
+function gunVariant(w) {
+  const h = gunHash(w.id), b = n => (h >> n) & 1;
+  const v = { wood: b(1) === 1 && w.cat !== 'smg', tan: b(2) === 1 && b(3) === 0, carry: b(4) === 1, scope: false, grip: b(5) === 1, supp: b(6) === 1, long: (w.range || 0) > 250 };
+  if (w.cat === 'shotgun') { v.double = w.mag <= 2; v.drum = !!w.auto && !v.double; v.tac = !v.double && !v.drum && (b(7) === 1 || w.mag <= 4); }
+  if (w.cat === 'ar' && v.wood && v.tan) v.tan = false;
+  if (w.tint) { v.wood = false; v.tan = false; }
+  return v;
+}
+function gunModel(w, wrap) {
+  const key = 'gun:' + w.id; let geos = GUN_GEO.get(key);
+  if (!geos) { const K = new GunKit(), v = gunVariant(w); ({ ar: gunAR, smg: gunSMG, shotgun: gunShotgun, sniper: gunSniper, pistol: gunPistol, special: gunSpecial })[w.cat](K, w, v); geos = K.build(key); }
+  const g = new THREE.Group();
+  for (const m in geos) {
+    let [hex, o] = GUN_MATS[m]; o = Object.assign({}, o);
+    if ((m === 'poly' || m === 'steel') && w.tint) { hex = m === 'poly' ? w.tint : new THREE.Color(w.tint).multiplyScalar(0.6).getHex(); }
+    if (m === 'poly' && wrap && wrap.col != null) { hex = wrap.col; if (wrap.glow) { o.emissive = wrap.col; o.ei = wrap.glow; } }
+    const mesh = new THREE.Mesh(geos[m], m === 'glass' || m === 'glow' ? new THREE.MeshBasicMaterial({ color: GUN_MATS[m][0] }) : getMat(hex, o)); mesh.castShadow = m !== 'glass' && m !== 'glow'; g.add(mesh);
+  }
+  return g;
+}
+function addRarityStrip(g, w, rarity) { // a coloured band on the receiver tells the rarity at a glance
+  const rc = RARITY[rarity]?.hex ?? 0xaaaaaa, L = w.cat === 'pistol' ? 0.12 : w.cat === 'sniper' ? 0.26 : 0.2;
+  for (const s of [-1, 1]) { const m = part(geo('rStrip' + w.cat, () => new THREE.BoxGeometry(0.004, 0.016, L)), rc, { emissive: rc, ei: 0.45 }); m.position.set(s * (w.cat === 'pistol' ? 0.024 : 0.039), w.cat === 'pistol' ? 0.045 : 0.06, w.cat === 'pistol' ? 0.08 : 0.08); g.add(m); }
+}
+const _buildWeaponModelBasic = buildWeaponModel;
+buildWeaponModel = function (w, rarity, wrap) {
+  if (!w || w.cat === 'melee' || !['ar', 'smg', 'shotgun', 'sniper', 'pistol', 'special'].includes(w.cat)) return _buildWeaponModelBasic(w, rarity, wrap);
+  const g = gunModel(w, wrap); addRarityStrip(g, w, rarity); return dressWeaponModel(g, w, rarity);
+};
+
+// ---------------------------------------------------------------------------
+// Heals — original designs: a bandage roll, a hard first-aid case, the Mini
+// (a small glowing shield vial), the Shield Pot (a caged glass canister) and
+// the Field Stim (an auto-injector).
+// ---------------------------------------------------------------------------
+const HEAL_GEO = new Map();
+const HEAL_MATS = { white: [0xf2f2ee, { rough: 0.55 }], red: [0xd23a32, { rough: 0.5 }], grey: [0x8a9098, { metal: 0.6, rough: 0.35 }], dark: [0x2a2d33, { rough: 0.6 }], strap: [0xd8cfbf, { rough: 0.9 }], liquid: [0x3aa8ff, { emissive: 0x1a78ff, ei: 0.9 }], glassC: [0xcfeaff, { metal: 0.2, rough: 0.05 }], violet: [0xb85cff, { emissive: 0x8a3dff, ei: 0.8 }], amber: [0xffc23a, { emissive: 0xffa000, ei: 0.4 }] };
+function healModel(hid) {
+  let geos = HEAL_GEO.get(hid);
+  if (!geos) {
+    const K = new GunKit();
+    if (hid === 'medsmall') { // a bandage roll with a red-cross wrapper and a loose tail
+      const r = new THREE.CylinderGeometry(0.09, 0.09, 0.12, 20); r.rotateZ(Math.PI / 2); K.add('white', r, 0, 0.09, 0); K.add('strap', new THREE.CylinderGeometry(0.04, 0.04, 0.125, 14).rotateZ(Math.PI / 2), 0, 0.09, 0);
+      K.box('red', 0.126, 0.05, 0.016, 0, 0.09, 0.086).box('white', 0.13, 0.014, 0.004, 0, 0.09, 0.095).box('white', 0.014, 0.04, 0.004, 0, 0.09, 0.095).box('white', 0.1, 0.006, 0.12, 0, 0.005, 0.12, -0.1);
+    } else if (hid === 'medfull') { // a hard first-aid case: white shell, red band, black seam, latches and a carry handle
+      K.box('white', 0.34, 0.2, 0.24, 0, 0.1, 0).box('red', 0.345, 0.07, 0.245, 0, 0.13, 0).box('dark', 0.35, 0.012, 0.25, 0, 0.1, 0);
+      K.box('white', 0.15, 0.04, 0.006, 0, 0.15, 0.126).box('white', 0.04, 0.12, 0.006, 0, 0.13, 0.126).box('red', 0.13, 0.03, 0.004, 0, 0.13, -0.125);
+      for (const s of [-1, 1]) K.box('grey', 0.04, 0.05, 0.02, s * 0.1, 0.11, 0.125); K.box('dark', 0.12, 0.02, 0.03, 0, 0.215, 0).box('dark', 0.02, 0.03, 0.03, -0.06, 0.205, 0).box('dark', 0.02, 0.03, 0.03, 0.06, 0.205, 0);
+    } else if (hid === 'shieldcell') { // the Mini: a small glass capsule of glowing shield fluid with metal end caps and a grip band
+      K.add('liquid', new THREE.CylinderGeometry(0.042, 0.042, 0.12, 14), 0, 0.09, 0).add('glassC', new THREE.CylinderGeometry(0.048, 0.048, 0.13, 14, 1, true), 0, 0.09, 0);
+      K.add('grey', new THREE.CylinderGeometry(0.052, 0.05, 0.025, 14), 0, 0.165, 0).add('grey', new THREE.CylinderGeometry(0.05, 0.052, 0.025, 14), 0, 0.015, 0).add('dark', new THREE.CylinderGeometry(0.02, 0.02, 0.02, 10), 0, 0.185, 0);
+      K.add('dark', new THREE.TorusGeometry(0.05, 0.006, 6, 18).rotateX(Math.PI / 2), 0, 0.09, 0);
+    } else if (hid === 'shieldbat') { // the Shield Pot: a tall glass canister of shield fluid in a metal cage, with a valve and a carry loop
+      K.add('liquid', new THREE.CylinderGeometry(0.085, 0.085, 0.24, 18), 0, 0.15, 0).add('glassC', new THREE.CylinderGeometry(0.095, 0.095, 0.26, 18, 1, true), 0, 0.15, 0);
+      K.add('grey', new THREE.CylinderGeometry(0.105, 0.1, 0.035, 18), 0, 0.29, 0).add('grey', new THREE.CylinderGeometry(0.1, 0.11, 0.04, 18), 0, 0.02, 0);
+      for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + Math.PI / 4; K.box('dark', 0.014, 0.25, 0.014, Math.cos(a) * 0.1, 0.15, Math.sin(a) * 0.1); }
+      K.add('dark', new THREE.TorusGeometry(0.1, 0.008, 6, 20).rotateX(Math.PI / 2), 0, 0.15, 0).add('grey', new THREE.CylinderGeometry(0.025, 0.025, 0.04, 10), 0, 0.325, 0).add('dark', new THREE.TorusGeometry(0.045, 0.007, 6, 16), 0, 0.36, 0);
+    } else { // Field Stim: an auto-injector pen
+      K.add('grey', new THREE.CylinderGeometry(0.022, 0.022, 0.2, 12).rotateZ(Math.PI / 2), 0, 0.05, 0).add('violet', new THREE.CylinderGeometry(0.016, 0.016, 0.08, 12).rotateZ(Math.PI / 2), 0.02, 0.05, 0);
+      K.add('amber', new THREE.CylinderGeometry(0.024, 0.024, 0.03, 12).rotateZ(Math.PI / 2), -0.11, 0.05, 0).add('dark', new THREE.CylinderGeometry(0.004, 0.004, 0.03, 6).rotateZ(Math.PI / 2), 0.115, 0.05, 0);
+    }
+    geos = K.build('heal:' + hid); HEAL_GEO.set(hid, geos);
+  }
+  const g = new THREE.Group();
+  for (const m in geos) { const [hex, o] = HEAL_MATS[m]; const mat = m === 'glassC' ? new THREE.MeshPhongMaterial({ color: hex, transparent: true, opacity: 0.35, shininess: 120, depthWrite: false }) : getMat(hex, o); const mesh = new THREE.Mesh(geos[m], mat); mesh.castShadow = m !== 'glassC'; if (m === 'glassC') mesh.renderOrder = 3; g.add(mesh); }
+  return g;
+}
 const BULLET_STRUCT = 1.7; // how hard bullets hit structures
 // ============================================================================
 // 05-combat — particles, tracers, debris, projectiles, hitscan, explosions,
@@ -4756,7 +5080,7 @@ function rollWeapon(boost = 0) {
   if (w.event && RARITY[r].order < 3) r = 'epic';
   return { kind: 'weapon', wid: w.id, rarity: r, mag: w.mag };
 }
-function rollHeal() { return { kind: 'heal', hid: weighted([['medsmall', 30], ['shieldcell', 30], ['medfull', 12], ['shieldbat', 18], ['stim', 6]]), count: 1 }; }
+function rollHeal() { const hid = weighted([['medsmall', 30], ['shieldcell', 30], ['medfull', 12], ['shieldbat', 18], ['stim', 6]]); return { kind: 'heal', hid, count: hid === 'shieldcell' ? 3 : 1 }; } // Minis always come in packs of 3
 function ammoFor(wid) { const w = WEAPONS[wid]; return w.ammo; }
 const AMMO_PACK = { light: 30, medium: 30, heavy: 8, shells: 10, rockets: 3, bolts: 6, cells: 20 };
 const PICKUPS = []; const CHESTS = []; let PICK_ID = 1;
@@ -4845,7 +5169,10 @@ function pickupMesh(p) {
     const m = buildWeaponModel(WEAPONS[p.data.wid], p.data.rarity); m.rotation.y = Math.PI / 2; m.scale.setScalar(1.3); g.add(m); if (WEAPONS[p.data.wid].exotic) exoticLootFx(g, p);
     const beam = new THREE.Mesh(BEAM_GEO, new THREE.MeshBasicMaterial({ color: RARITY[p.data.rarity].hex, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false })); beam.position.y = 3; g.add(beam);
     const ring = new THREE.Mesh(geo('lootRing', () => { const q = new THREE.RingGeometry(0.35, 0.75, 24); q.rotateX(-Math.PI / 2); return q; }), new THREE.MeshBasicMaterial({ color: RARITY[p.data.rarity].hex, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false })); ring.position.y = -0.3; g.add(ring); g.userData.ring = ring;
-  } else if (p.kind === 'heal') { const h = HEALS[p.data.hid]; const col = p.data.hid.startsWith('shield') ? 0x3d8bff : p.data.hid === 'stim' ? 0xb85cff : 0xe8e8e8; g.add(part(geo('healBox', () => new THREE.BoxGeometry(0.4, 0.3, 0.3)), col, { emissive: col, ei: 0.25 })); const c = part(geo('healCross', () => new THREE.BoxGeometry(0.42, 0.08, 0.08)), p.data.hid.startsWith('shield') ? 0xffffff : 0xd83a3a); g.add(c); }
+  } else if (p.kind === 'heal') { // the real item models; a pack of Minis shows all three
+    const id = p.data.hid, n = id === 'shieldcell' ? Math.min(3, p.data.count) : 1, sc = id === 'medfull' ? 1.5 : id === 'shieldbat' ? 1.7 : 2.0;
+    for (let i = 0; i < n; i++) { const m = healModel(id); m.scale.setScalar(sc); if (n > 1) m.position.set(Math.cos(i * 2.09) * 0.16, -0.12, Math.sin(i * 2.09) * 0.16); else m.position.y = -0.14; g.add(m); }
+    const glow = id.startsWith('shield') ? 0x3a9aff : id === 'stim' ? 0xb85cff : 0xff5a5a; const ring = new THREE.Mesh(geo('healRing', () => { const q = new THREE.RingGeometry(0.3, 0.5, 24); q.rotateX(-Math.PI / 2); return q; }), new THREE.MeshBasicMaterial({ color: glow, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false })); ring.position.y = -0.3; g.add(ring); }
   else if (p.kind === 'ammo') { const col = { light: 0x9ab4c8, medium: 0x7fd65a, heavy: 0x5a6aff, shells: 0xd83a3a, rockets: 0xff8a3a, bolts: 0xc8a070, cells: 0x3af0ff }[p.data.type]; g.add(part(geo('ammoBox', () => new THREE.BoxGeometry(0.42, 0.24, 0.26)), 0x3a4a3a)); const s = part(geo('ammoStripe', () => new THREE.BoxGeometry(0.43, 0.06, 0.27)), col, { emissive: col, ei: 0.4 }); g.add(s); }
   else if (p.kind === 'mats') { g.add(part(geo('matCube', () => new THREE.BoxGeometry(0.4, 0.4, 0.4)), MAT_COLORS[p.data.mat], { emissive: MAT_COLORS[p.data.mat], ei: 0.15 })); }
   else if (p.kind === 'artifact') return artifactMesh(p);
@@ -5173,7 +5500,7 @@ function refreshHeldModel(a) {
   if (a.mode === 'tool') a.rig.weapon.add(buildWeaponModel(WEAPONS.harvester, 'common', wrap));
   else if (a.mode === 'element' && a.element) { /* the power shows as an aura around the body (08b-auras), not as something held */ }
   else if (it && it.kind === 'weapon') a.rig.weapon.add(buildWeaponModel(WEAPONS[it.wid], it.rarity, wrap));
-  else if (it && it.kind === 'heal') { const m = part(geo('healHand', () => new THREE.BoxGeometry(0.22, 0.16, 0.16)), it.hid.startsWith('shield') ? 0x3d8bff : 0xe8e8e8); a.rig.weapon.add(m); }
+  else if (it && it.kind === 'heal') { const m = healModel(it.hid); m.scale.setScalar(it.hid === 'medfull' ? 0.8 : 1.1); m.position.set(0, -0.08, 0.06); a.rig.weapon.add(m); }
 }
 
 // ---------------------------------------------------------------------------
@@ -5181,7 +5508,8 @@ function refreshHeldModel(a) {
 // ---------------------------------------------------------------------------
 const PR = 0.42; // player radius
 // the ground you stand on matches the terrain as it is drawn up close (its finest mesh is a 3.125 m triangle grid)
-const HV_G = 200 / 64, HV_N = Math.round(2400 / HV_G) + 2, HV_CACHE = new Float32Array(HV_N * HV_N).fill(NaN); let HV_ON = false;
+let HV_G = 200 / 64, HV_N = 2, HV_CACHE = null, HV_ON = false;
+function hvInit() { HV_G = TERRAIN.chunk / 64; HV_N = Math.round(WORLD.size / HV_G) + 2; HV_CACHE = new Float32Array(HV_N * HV_N).fill(NaN); HV_ON = true; }
 function hvAt(i, j) { const k = j * HV_N + i; let h = HV_CACHE[k]; if (h !== h) h = HV_CACHE[k] = H(-WORLD.half + i * HV_G, -WORLD.half + j * HV_G); return h; }
 function HV(x, z) {
   if (!HV_ON) return H(x, z); const gx = (x + WORLD.half) / HV_G, gz = (z + WORLD.half) / HV_G, i = Math.floor(gx), j = Math.floor(gz); if (i < 0 || j < 0 || i >= HV_N - 1 || j >= HV_N - 1) return H(x, z);
@@ -6565,7 +6893,7 @@ function resetWorld() {
   for (const p of ENV_ALL) {
     p.hp = p.maxHp;
     if (p.tower) continue;
-    if (!p.alive) { p.alive = true; WORLD.pieces.set(p.id, p); if (p.pivot) WORLD.dynRoot.add(p.pivot); else WORLD.dynRoot.add(p.mesh); if (p.deco) WORLD.dynRoot.add(p.deco); addCollider(p.collider); }
+    if (!p.alive) { p.alive = true; WORLD.pieces.set(p.id, p); const root = p.root || WORLD.dynRoot; if (p.pivot) root.add(p.pivot); else root.add(p.mesh); if (p.deco) root.add(p.deco); addCollider(p.collider); }
     if (p.door) { p.open = false; p.target = 0; p.pivot.rotation.y = 0; p.collider.on = true; }
     else p.mesh.material = surfaceMat(p.hex ?? MAT_COLORS[p.mat], p.surf || SURF_OF[p.mat] || 'plain');
   }
@@ -6574,8 +6902,8 @@ function resetWorld() {
 }
 let _cullT = 0;
 function cullEnvironment(dt) { // hide far destructible pieces (fog hides them anyway)
-  _cullT -= dt; if (_cullT > 0) return; _cullT = 0.4; const cx = camera.position.x, cz = camera.position.z, R2 = (SET.data.gfx.viewDist * 0.7) ** 2;
-  for (const p of WORLD.pieces.values()) { if (!p.env || !p.mesh) continue; const o = p.pivot || p.mesh; const v = dist2(o.position.x, o.position.z, cx, cz) < R2; if (o.visible !== v) o.visible = v; if (p.deco) p.deco.visible = v; }
+  _cullT -= dt; if (_cullT > 0) return; _cullT = 0.4; const cx = camera.position.x, cz = camera.position.z, R2 = (SET.data.gfx.viewDist * 0.95) ** 2; /* the fog ends at the view distance, so buildings stay until it hides them */
+  for (const p of WORLD.pieces.values()) { if (!p.env || !p.mesh) continue; const o = p.pivot || p.mesh, q = p.pos || o.position; const v = dist2(q.x, q.z, cx, cz) < R2; if (o.visible !== v) o.visible = v; if (p.deco) p.deco.visible = v; }
 }
 function updateDoors(dt) { for (const d of WORLD.doors) { if (!d.alive) continue; const t = d.target || 0; d.pivot.rotation.y += (t - d.pivot.rotation.y) * Math.min(1, dt * 10); } }
 // ============================================================================
@@ -6727,11 +7055,11 @@ function updateGrassPush() {
 // --- birds: flocks wheel over every biome
 function spawnBirdFlocks() {
   for (let i = 0; i < 14; i++) {
-    const a = rand(0, 6.28), r = rand(150, 950), cx = Math.cos(a) * r, cz = Math.sin(a) * r; if (H(cx, cz) < 1) continue;
+    const a = rand(0, 6.28), r = rand(150, 950) * WS, cx = Math.cos(a) * r, cz = Math.sin(a) * r; if (H(cx, cz) < 1) continue;
     for (let k = 0; k < 5; k++) ANIMALS.push({ type: 'bird', T: ANIMAL_TYPES.bird, pos: new THREE.Vector3(cx + rand(-8, 8), H(cx, cz) + 30, cz + rand(-8, 8)), home: new THREE.Vector3(cx + rand(-10, 10), 0, cz + rand(-10, 10)), yaw: rand(0, 6.28), hp: 10, alive: true, state: 'wander', t: rand(0, 3), atkT: 0, mesh: animalMesh('bird') });
   }
 }
-const ZONE_R0 = 1100; // the first storm circle covers the whole expanded map
+let ZONE_R0 = 1100; // the first storm circle covers the whole expanded map
 // ============================================================================
 // 11-match — match lifecycle: setup, the Vanguard transport aircraft,
 // skydiving & gliders, the storm, supply drops, the player controller,
@@ -6785,9 +7113,9 @@ function startMatch(modeId, opt = {}) {
   for (const id of ids) placeArtifact(id, pick(WORLD.shrines[id]).clone(), true);
   if (ev === 'halloween' || ev === 'christmas') MATCH.boss = spawnBoss(ev);
   // the Vanguard's flight path
-  const ang = rand(0, Math.PI * 2), off = rand(-380, 380), dir = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)), side = new THREE.Vector3(-dir.z, 0, dir.x);
-  const start = side.clone().multiplyScalar(off).addScaledVector(dir, -1250), end = side.clone().multiplyScalar(off).addScaledVector(dir, 1250);
-  MATCH.plane = { start: start.setY(530), end: end.setY(530), pos: start.clone(), t: 0, dur: 30, doorsAt: 0.1, dropBy: 0.93, dir };
+  const ang = rand(0, Math.PI * 2), off = rand(-380, 380) * WS, dir = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)), side = new THREE.Vector3(-dir.z, 0, dir.x);
+  const start = side.clone().multiplyScalar(off).addScaledVector(dir, -1250 * WS), end = side.clone().multiplyScalar(off).addScaledVector(dir, 1250 * WS);
+  MATCH.plane = { start: start.setY(530), end: end.setY(530), pos: start.clone(), t: 0, dur: 40, doorsAt: 0.1, dropBy: 0.93, dir };
   VANGUARD.visible = true; VANGUARD.position.copy(start); VANGUARD.lookAt(end); VANGUARD.rotateY(Math.PI);
   MATCH.zone = { cur: { x: 0, z: 0, r: ZONE_R0 }, from: null, next: null, phase: -1, timer: 0, state: 'idle', acc: new Map() };
   AUDIO.loop('plane', 'vehicles', 55, 0.3, 'sawtooth'); AUDIO.setLoop('plane', 0.12);
@@ -7771,7 +8099,7 @@ function drawMarkers(g, S, scale, big) {
   const [px, py] = m(PLAYER.pos.x, PLAYER.pos.z); g.save(); g.translate(px, py); g.rotate(-PLAYER.yaw); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(0, -8); g.lineTo(5, 6); g.lineTo(-5, 6); g.fill(); g.restore();
 }
 function drawMinimap() {
-  const c = $('#mini'), g = c.getContext('2d'), S = 1300, view = 160; // world units across
+  const c = $('#mini'), g = c.getContext('2d'), S = 1300, view = 160 * Math.sqrt(WS); // world units across
   const k = c.width / view, a = PLAYER;
   g.save(); g.clearRect(0, 0, c.width, c.height); g.translate(c.width / 2, c.height / 2);
   const ms = MAP_IMG.width / WORLD.size; g.drawImage(MAP_IMG, (a.pos.x + WORLD.half) * ms - view / 2 * ms, (a.pos.z + WORLD.half) * ms - view / 2 * ms, view * ms, view * ms, -c.width / 2, -c.height / 2, c.width, c.height);
@@ -8055,7 +8383,7 @@ const TUT_STEPS = [
     check: (a, d) => a.stats.damage - d.dmg0 >= 100 },
   { title: 'Aim down sights', text: () => `Hold <span class="kbd">Right click</span> to aim down sights. Your shots get far more accurate.`, prog: d => `${Math.min(1, d.t).toFixed(1)} / 1 s`, start: d => { d.t = 0; }, check: (a, d, dt) => { if (a.ads) d.t += dt; return d.t >= 1; } },
   { title: 'Reload', text: () => `Press ${kb('reload')} to reload your weapon.`, start: () => { for (const s of PLAYER.slots) if (s && s.kind === 'weapon' && WEAPONS[s.wid].mag > 1) s.mag = Math.floor(WEAPONS[s.wid].mag / 2); }, check: a => a.reloadT > 0 },
-  { title: 'Heal your shield', text: () => `You've been given Shield Cells and your shield is empty. Select them with their number key, then hold <span class="kbd">Left click</span> to use them.`,
+  { title: 'Heal your shield', text: () => `You've been given Minis and your shield is empty. Select them with their number key, then hold <span class="kbd">Left click</span> to use them.`,
     start: () => { const a = PLAYER, i = a.slots.indexOf(null); a.slots[i >= 0 ? i : 4] = { kind: 'heal', hid: 'shieldcell', count: 3 }; a.shield = 0; }, check: a => a.shield > 0 },
   { title: 'Open your inventory', text: () => `Press ${kb('inventory')} to open your inventory: inspect your weapons' stats, compare them, rearrange or drop items. Close it with ${kb('inventory')} or <span class="kbd">Esc</span>.`, check: (a, d) => { const inv = invRoot(); if (!inv.classList.contains('hidden')) d.open = true; return d.open && inv.classList.contains('hidden'); } },
   { title: 'Check the map', text: () => `Press ${kb('map')} to open the map. In a match it shows the storm, the flight path and your squad. Click to place a marker, then close it with ${kb('map')} or <span class="kbd">Esc</span>.`, check: (a, d) => { if (!$('#bigmap').classList.contains('hidden')) d.open = true; return d.open && $('#bigmap').classList.contains('hidden'); } },
@@ -8460,7 +8788,7 @@ async function boot() {
   window.__BP_BOOT = true;
   SET.load(); await step(0.05, 'Generating The Frontier…');
   generateWorld(f => { bar.style.width = (5 + f * 80) + '%'; });
-  await step(0.88, 'Drawing the map…'); buildMapImage(); snapshotEnv(); HV_ON = true;
+  await step(0.88, 'Drawing the map…'); buildMapImage(); snapshotEnv(); hvInit();
   await step(0.94, 'Loading your profile…'); SAVE.load();
   await step(1, 'Ready.');
   // warm up shaders so the first match starts smoothly

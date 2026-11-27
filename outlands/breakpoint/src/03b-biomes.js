@@ -100,10 +100,10 @@ function catmull(pts, step) { // smooth path through control points, sampled eve
   }
   out.push(P[P.length - 1].clone()); return out;
 }
-function hfIndex(x, z) { const n = WORLD.n; return [Math.round((x + WORLD.half) / WORLD.res), Math.round((z + WORLD.half) / WORLD.res), n]; }
+function hfIndex(x, z) { const n = WORLD.n; return [Math.round((x + WORLD.gh) / WORLD.res), Math.round((z + WORLD.gh) / WORLD.res), n]; }
 function stampDisc(x, z, rad, fn) { // run fn(i, j, wx, wz) over heightfield cells within rad
-  const n = WORLD.n, r = WORLD.res, i0 = Math.max(0, Math.floor((x - rad + WORLD.half) / r)), i1 = Math.min(n - 1, Math.ceil((x + rad + WORLD.half) / r)), j0 = Math.max(0, Math.floor((z - rad + WORLD.half) / r)), j1 = Math.min(n - 1, Math.ceil((z + rad + WORLD.half) / r));
-  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) fn(j * n + i, -WORLD.half + i * r, -WORLD.half + j * r);
+  const n = WORLD.n, r = WORLD.res, i0 = Math.max(0, Math.floor((x - rad + WORLD.gh) / r)), i1 = Math.min(n - 1, Math.ceil((x + rad + WORLD.gh) / r)), j0 = Math.max(0, Math.floor((z - rad + WORLD.gh) / r)), j1 = Math.min(n - 1, Math.ceil((z + rad + WORLD.gh) / r));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) fn(j * n + i, -WORLD.gh + i * r, -WORLD.gh + j * r);
 }
 function carveWater() {
   const n = WORLD.n, hf = WORLD.hf, wf = WORLD.wf = new Float32Array(n * n).fill(-1e4);
@@ -145,7 +145,7 @@ function carveWater() {
   }
 }
 function waterAt(x, z) { // water surface height at a point (sea, river, lake or pond)
-  const wf = WORLD.wf; if (!wf) return WORLD.water; const n = WORLD.n, fx = (x + WORLD.half) / WORLD.res, fz = (z + WORLD.half) / WORLD.res, i = clamp(Math.floor(fx), 0, n - 2), j = clamp(Math.floor(fz), 0, n - 2);
+  const wf = WORLD.wf; if (!wf) return WORLD.water; const n = WORLD.n, fx = (x + WORLD.gh) / WORLD.res, fz = (z + WORLD.gh) / WORLD.res, i = clamp(Math.floor(fx), 0, n - 2), j = clamp(Math.floor(fz), 0, n - 2);
   return Math.max(WORLD.water, wf[j * n + i], wf[j * n + i + 1], wf[(j + 1) * n + i], wf[(j + 1) * n + i + 1]);
 }
 function inLava(x, z, y) { for (const L of LAVA) if (Math.hypot(x - L.x, z - L.z) < L.r && y < L.y + 0.8) return true; return false; }
@@ -201,7 +201,7 @@ function buildWaterBodies(root) {
   }
   // swamp ponds: one shared plane per pond, at its own level
   const seen = new Set(), n = WORLD.n;
-  for (let j = 0; j < n; j += 6) for (let i = 0; i < n; i += 6) { const k = j * n + i, lv = WORLD.wf[k]; if (lv < 0.3) continue; const x = -WORLD.half + i * WORLD.res, z = -WORLD.half + j * WORLD.res; if (Math.hypot(x, z) < 640 || biomeAt(x, z) !== 'swamp') continue; const key = Math.round(x / 40) + ',' + Math.round(z / 40) + ',' + lv.toFixed(1); if (seen.has(key)) continue; seen.add(key); const g = new THREE.CircleGeometry(22, 20); g.rotateX(-Math.PI / 2); g.setAttribute('flow', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count), 1)); const m = new THREE.Mesh(g, swampPondMat()); m.position.set(x, lv + 0.01, z); root.add(m); }
+  for (let j = 0; j < n; j += 6) for (let i = 0; i < n; i += 6) { const k = j * n + i, lv = WORLD.wf[k]; if (lv < 0.3) continue; const x = -WORLD.gh + i * WORLD.res, z = -WORLD.gh + j * WORLD.res; if (Math.hypot(x, z) < 640 || biomeAt(x, z) !== 'swamp') continue; const key = Math.round(x / 40) + ',' + Math.round(z / 40) + ',' + lv.toFixed(1); if (seen.has(key)) continue; seen.add(key); const g = new THREE.CircleGeometry(22, 20); g.rotateX(-Math.PI / 2); g.setAttribute('flow', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count), 1)); const m = new THREE.Mesh(g, swampPondMat()); m.position.set(x, lv + 0.01, z); root.add(m); }
   // waterfalls: a curtain of falling water with foam and spray
   for (const W of WATERFALLS) {
     const len = Math.hypot(W.dx, W.dz) || 1, dx = W.dx / len, dz = W.dz / len, hgt = W.top - W.bot, wid = W.w * 1.8;
@@ -221,7 +221,7 @@ function updateWaterBodies(dt) {
 }
 
 // --- chunked terrain with three detail levels ------------------------------------
-const TERRAIN = { chunk: 200, chunks: [], ev: null, mat: null, segs: [64, 24, 10], dist: [260, 700] };
+const TERRAIN = { chunk: 400, chunks: [], ev: null, mat: null, segs: [64, 24, 10], dist: [260, 700] };
 const TERRAIN_DIST = { performance: [170, 480], balanced: [250, 680], high: [330, 900] }; // detail distances follow the graphics preset
 function terrainColorEv(x, z, h, slope, out) {
   terrainColor(x, z, h, slope, out); const ev = TERRAIN.ev;
@@ -288,12 +288,12 @@ function findIslandBridges() { // flood-fill the land on an 8 m grid; join every
   for (let k = 0; k < N * N; k++) { if (!land[k] || comp[k] >= 0) continue; const q = [k]; comp[k] = C; let n = 0, si = 0, sj = 0;
     while (q.length) { const c = q.pop(), i = c % N, j = (c / N) | 0; n++; si += i; sj += j; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a2 = i + di, b2 = j + dj; if (a2 < 0 || b2 < 0 || a2 >= N || b2 >= N) continue; const kk = b2 * N + a2; if (land[kk] && comp[kk] < 0) { comp[kk] = C; q.push(kk); } } }
     info.push({ c: C, area: n * S * S, i: Math.round(si / n), j: Math.round(sj / n) }); C++; }
-  const big = new Set(info.filter(o => o.area > 100000).map(o => o.c)), out = [];
+  const big = new Set(info.filter(o => o.area > 100000 * WS * WS).map(o => o.c)), out = [];
   for (const o of info) {
-    if (big.has(o.c) || o.area < 900) continue; let best = null;
+    if (big.has(o.c) || o.area < 900 * WS * WS) continue; let best = null;
     for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { // march out of the island, across the water, onto a landmass
       let i = o.i, j = o.j, state = 0, last = null, gap = 0;
-      for (let step = 0; step < 90; step++) { i += di; j += dj; if (i < 0 || j < 0 || i >= N || j >= N) break; const k = j * N + i;
+      for (let step = 0; step < 90 * WS; step++) { i += di; j += dj; if (i < 0 || j < 0 || i >= N || j >= N) break; const k = j * N + i;
         if (state === 0) { if (!land[k]) { state = 1; last = [i - di, j - dj]; gap = 1; } else if (comp[k] !== o.c) break; }
         else if (land[k]) { if (big.has(comp[k])) { if (!best || gap < best.gap) best = { gap, a: last, b: [i, j], di, dj }; } break; } else gap++; }
     }
@@ -407,6 +407,8 @@ function scatterOuterLands() {
     prop(kind, x, z, kind === 'jungle' ? rand(0.9, 1.4) : rand(0.8, 1.4));
   }
   for (let i = 0; i < 40; i++) { const a = rand(0, 6.28), r = rand(720, 960), x = Math.cos(a) * r, z = Math.sin(a) * r; if (outerMask(x, z) < 0.85 || POIS.some(p => Math.hypot(x - p.x, z - p.z) < p.r + 20) || waterAt(x, z) > H(x, z) - 1) continue; const b = biomeAt(x, z); house(x, z, rand(7, 9), rand(6, 8), 3.4, { mat: b === 'desert' || b === 'volcanic' ? 'stone' : 'wood', hex: b === 'desert' ? 0xd8b07a : pick([0xd8c8a8, 0xb88a5a, 0xc8b8a0]), pitch: b === 'desert' ? 0 : 2.4, pitchHex: 0x5a3a2a }); lootAround({ x, z }, 2, 8); }
+}
+function buildWorldBridges() { // world space (after scaleWorld): the ring bridges, then one for every island
   BRIDGES.push(...findIslandBridges()); for (const B of BRIDGES) bridge(B);
   for (let i = BRIDGES.length - 1; i >= 0; i--) if (!BRIDGES[i].L) BRIDGES.splice(i, 1);
 }

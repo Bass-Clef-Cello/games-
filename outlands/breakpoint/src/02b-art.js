@@ -1,3 +1,4 @@
+const WATER_MAP_U = new THREE.Vector2(1200, 2400); // the sea shader's map extent (updated when the world is scaled)
 // ============================================================================
 // 02b-art — the shared art kit. One stylised, colourful look for the whole
 // game: vertex-coloured geometry with soft top-lit gradients, wind-swayed
@@ -239,7 +240,7 @@ function waterMaterial(depthTex) {
   const m = new THREE.MeshPhongMaterial({ color: PAL.water, transparent: true, opacity: 0.9, shininess: 140, specular: 0xcfe8ff });
   m.onBeforeCompile = sh => {
     sh.uniforms.uTime = ART.uTime; sh.uniforms.uDepth = { value: depthTex }; sh.uniforms.uShal = { value: new THREE.Color(PAL.shallow) }; sh.uniforms.uDeep = { value: new THREE.Color(PAL.deep) };
-    sh.uniforms.uMap = { value: new THREE.Vector2(WORLD.half, WORLD.size) }; sh.uniforms.uQ = { value: 2 }; m.userData.sh = sh;
+    sh.uniforms.uMap = { value: WATER_MAP_U }; sh.uniforms.uQ = { value: 2 }; m.userData.sh = sh;
     sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = 'uniform float uTime; uniform sampler2D uDepth; uniform vec3 uShal; uniform vec3 uDeep; uniform vec2 uMap; uniform float uQ; varying vec3 vWP;\n' + sh.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -377,9 +378,9 @@ const GROUND = {
   },
   clear() { for (const l of this.layers) { this.root.remove(l.m); l.m.geometry.dispose(); l.m.material.dispose(); } this.layers = []; },
   habitat(x, z) { // 0 water, 1 sand, 2 grass, 3 rock/road/snow/desert (no plants)
-    const h = H(x, z), wl = waterAt(x, z); if (h < wl + 0.15) return h > wl - 0.5 ? 6 : 0;
-    const bio = Math.hypot(x, z) > 640 ? biomeAt(x, z) : null; if (bio === 'snow' || bio === 'volcanic' || bio === 'desert') return 4; if (bio === 'autumn' && vnoise(x * 0.09 + 40, z * 0.09 - 12) > 0.3) return 7;
-    if (h < 2.3) return 1;
+    const h = H(x, z), wl = waterAt(x, z); if (h < wl + 0.15) return h > wl - 0.5 ? 6 : 0; if (typeof onFootprint === 'function' && onFootprint(x, z)) return 3; /* no grass or flowers growing inside buildings */
+    const bio = Math.hypot(x, z) > 640 * WS ? biomeAt(x, z) : null; if (bio === 'snow' || bio === 'volcanic' || bio === 'desert') return 4; if (bio === 'autumn' && vnoise(x * 0.09 + 40, z * 0.09 - 12) > 0.3) return 7;
+    if (h < 2.3 * WS) return 1;
     const sl = Math.abs(H(x + 1.5, z) - H(x - 1.5, z)) + Math.abs(H(x, z + 1.5) - H(x, z - 1.5)); if (sl > 1.6) return 3;
     if (inZone(ZONES.snow, x, z) > 0.4 || inZone(ZONES.sand, x, z) > 0.45 || inZone(ZONES.ash, x, z) > 0.4 || inZone(ZONES.quarry, x, z) > 0.5) return 4;
     if (this.ev === 'christmas' && inZone([[0, 0, 140], [-150, 185, 120], [-120, -385, 160], [-40, -300, 90]], x, z) > 0.35) return 4; // snow cover during the Winterfront Festival

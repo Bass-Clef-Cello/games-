@@ -1,4 +1,4 @@
-const ZONE_R0 = 1100; // the first storm circle covers the whole expanded map
+let ZONE_R0 = 1100; // the first storm circle covers the whole expanded map
 // ============================================================================
 // 11-match — match lifecycle: setup, the Vanguard transport aircraft,
 // skydiving & gliders, the storm, supply drops, the player controller,
@@ -52,9 +52,9 @@ function startMatch(modeId, opt = {}) {
   for (const id of ids) placeArtifact(id, pick(WORLD.shrines[id]).clone(), true);
   if (ev === 'halloween' || ev === 'christmas') MATCH.boss = spawnBoss(ev);
   // the Vanguard's flight path
-  const ang = rand(0, Math.PI * 2), off = rand(-380, 380), dir = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)), side = new THREE.Vector3(-dir.z, 0, dir.x);
-  const start = side.clone().multiplyScalar(off).addScaledVector(dir, -1250), end = side.clone().multiplyScalar(off).addScaledVector(dir, 1250);
-  MATCH.plane = { start: start.setY(530), end: end.setY(530), pos: start.clone(), t: 0, dur: 30, doorsAt: 0.1, dropBy: 0.93, dir };
+  const ang = rand(0, Math.PI * 2), off = rand(-380, 380) * WS, dir = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)), side = new THREE.Vector3(-dir.z, 0, dir.x);
+  const start = side.clone().multiplyScalar(off).addScaledVector(dir, -1250 * WS), end = side.clone().multiplyScalar(off).addScaledVector(dir, 1250 * WS);
+  MATCH.plane = { start: start.setY(530), end: end.setY(530), pos: start.clone(), t: 0, dur: 40, doorsAt: 0.1, dropBy: 0.93, dir };
   VANGUARD.visible = true; VANGUARD.position.copy(start); VANGUARD.lookAt(end); VANGUARD.rotateY(Math.PI);
   MATCH.zone = { cur: { x: 0, z: 0, r: ZONE_R0 }, from: null, next: null, phase: -1, timer: 0, state: 'idle', acc: new Map() };
   AUDIO.loop('plane', 'vehicles', 55, 0.3, 'sawtooth'); AUDIO.setLoop('plane', 0.12);

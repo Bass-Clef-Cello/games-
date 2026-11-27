@@ -57,6 +57,18 @@ Xbox, PlayStation and other standard PC controllers work through the browser's G
 
 ## What's in it
 
+- **100 players a match:** you and 99 bots (50 duos, 25 squads).
+- **The whole map is twice the size (4800 m across).** Every location, building and skyscraper, and the space between them, is exactly twice as big. The world is laid out as before and then doubled as one piece, so nothing that fitted before can overlap or sink. Then, in full-size units:
+  - **Bridges** are rebuilt at their size (still 32 m decks).
+  - **Forests** are filled with huge trees, about twice as tall as before, and more of them. Trees outside the woods stay small.
+  - **The storm** starts at 2200 m, and the plane flies a 5 km route.
+  - **The terrain** is rebuilt to match.
+  - **Houses** sit on their highest corner on a stone foundation with a real floor, and get steps down to the ground wherever the door stands above it. They never build on slopes too steep for that, and grass never grows inside buildings.
+- **Detailed guns and heals:** every gun has its own model, in this game's own designs.
+  - Gun parts: receivers, ribbed handguards, rails, scopes with lenses, red dots, carry handles, curved magazines and drums, pumps with ribbed fore-ends, double barrels, bolts, folding and wooden stocks, revolver cylinders, launcher tubes with warheads, and crossbows.
+  - Each weapon's stock, optic, furniture and finish come from its stats, and a rarity band on the receiver shows its rarity.
+  - Heals: a bandage roll, a hard first-aid case, the Mini (a small glowing shield capsule; packs of 3 show all three), the Shield Pot (a caged glass canister) and the Field Stim (an auto-injector).
+  - Each model is merged into a few meshes and shared by everyone carrying the same item, so 100 players stay cheap.
 - **The Frontier (expanded about 3×):** the original island with all 24 named locations from the spec sits unchanged in the middle, ringed by an **inner sea** holding its four islets. Around it lie **four new landmasses** split by straits, with **eight biomes** between them: snowfields, volcanic wastes, grassland, desert, tropics, jungle, swamp and autumn woods. Each biome has its own ground colours, trees and plants, terrain shape, weather and ambient sound.
   - 24 new named locations: lakeside cabins, a stilt-village bayou, a jungle temple, a beach resort, a mesa town, ranches, a volcanic forge, Thunder Ridge's lightning spire and three cave **grottos**. There are also four more islands at sea.
   - **Water:** eight rivers that run downhill from the high ground to the sea (so each drops where the land does), four waterfalls, three lakes (Mirror Lake is frozen and walkable), dozens of wadeable swamp ponds, a lava crater (it burns) and three wadeable sandbars. You can swim in any river or lake, and boats work on them.
@@ -95,7 +107,7 @@ Xbox, PlayStation and other standard PC controllers work through the browser's G
   - Their damage is close to Legendary level. The advantage comes from the mechanic, not raw damage.
   - **Where to find them:** a rolled 0.5% "Exotic" is always a real Exotic. Every Legendary chest holds one, supply drops have a 20% chance, and the seasonal bosses always drop one.
   - On the ground an Exotic shows a thick cyan beam with a white core, rising embers and a pulsing ring. Picking it up plays "EXOTIC WEAPON DISCOVERED!" with its own fanfare.
-- **Chests:** about twice as many as before (about 250 a match). Normal chests are gold-painted plank chests bound in dark iron, with light leaking from the lid and golden mist rolling out. **Legendary chests** (blue steel framed in silver, a glowing sigil lock and drifting blue wisps) replace 5% of chests, or 35% of the hidden cave caches. They always contain an Exotic plus a Legendary-or-better weapon, a shield battery, ammo and metal. The odds live in `CONFIG.chests`.
+- **Chests:** doubled again with the bigger map: about 570 a match. Every chest gets a partner beside it on the same floor, or on a free loot spot inside a building. Normal chests are gold-painted plank chests bound in dark iron, with light leaking from the lid and golden mist rolling out. **Legendary chests** (blue steel framed in silver, a glowing sigil lock and drifting blue wisps) replace 5% of chests, or 35% of the hidden cave caches. They always contain an Exotic plus a Legendary-or-better weapon, a shield battery, ammo and metal. The odds live in `CONFIG.chests`.
 - **Inventory (I):** sections for weapons, ammunition, healing, shields, utility, building materials, the elemental artifact and special equipment.
   - **Actions:** inspect, equip, move slots left or right, drop items or ammo, and compare two weapons side by side. The comparison shows the better value on each line and the numeric difference, with no overall verdict.
   - **Inspect panel:** a rotating 3D model, the rarity badge, the description and an Exotic ability box.
@@ -105,7 +117,7 @@ Xbox, PlayStation and other standard PC controllers work through the browser's G
 - **Pickup card:** looking at a weapon on the ground shows its rarity, damage, fire rate, DPS, magazine, reload and special effect, with differences against the weapon you carry in the same category.
 - **Armory (main menu):** all 55 weapons. Undiscovered weapons appear as a silhouette with how to find them. Discovered ones show the model, your discovery record and the full inspect panel.
 - **Melee:** every swing has a wind-up, a strike and a follow-through, and the hit lands on the strike. Quick swings chain into a forehand, backhand and overhead combo, and the harvesting tool and hammer alternate overhead and side swings. A glowing arc follows the weapon's head in each weapon's colour. Hits throw sparks (metal), chips (stone), splinters (wood) or a red burst (players), with a shock ring, a thud and a little camera shake.
-- **Healing and shields:** small and full med kits, shield cells and batteries, and a field stim. Duos and squads have downed states and revives.
+- **Healing and shields:** small and full med kits, **Minis** (+25 shield, always found in packs of 3) and **Shield Pots** (+50 shield), and a field stim. Duos and squads have downed states and revives.
 - **Building:** wood, brick and metal walls, floors, ramps and roofs on a 4.6 m grid, so a wall is about twice a player's height.
   - **Pieces sit on top of the ground.** A new structure starts at the highest ground under its first piece, so walls no longer sink into slopes. Anything you build next to or on top of it shares its grid and keeps connecting.
   - **Hold to build:** a new piece goes down the instant your aim moves to a new grid cell, otherwise at a steady quick beat. Build while running and jumping. The preview glides between cells.
@@ -229,7 +241,7 @@ Every character, whether player, bot, NPC, training dummy, boss, or in the lobby
 
 ## Not included (needs a server or wasn't built)
 
-- **Online multiplayer.** Matches are offline (so the Skybus route, weather and riders are simulated locally rather than synced over a network): you against 59 bots, all labelled `BOT`. Real players, matchmaking, parties, voice chat, friends, and cloud accounts (Supabase) need a backend.
+- **Online multiplayer.** Matches are offline (so the Skybus route, weather and riders are simulated locally rather than synced over a network): you against 99 bots, all labelled `BOT`. Real players, matchmaking, parties, voice chat, friends, and cloud accounts (Supabase) need a backend.
 - **Real-money payments.** Credit packs, a paid Elemental Pass and donations need a payment provider (e.g. Stripe) and a server. The passes are free in this build, and no checkout is faked.
 - Bots don't drive vehicles. There's no editing or repair of built pieces and no touch controls.
 - **Weapon attachments** (optics, muzzles, magazines, grips, stocks) don't exist yet. The inventory says so plainly rather than showing stat changes that wouldn't happen in play.
