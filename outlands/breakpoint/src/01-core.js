@@ -35,7 +35,15 @@ const CONFIG = {
   maxParticipants: 100,
   stamina: { max: 100, drain: 14, regenDelay: 1.2, regen: 20, minToSprint: 20 },
   move: { walk: 7.2, sprint: 10.8, crouch: 3.4, ads: 4.6, swim: 4.2, jump: 10.5, gravity: 28, slide: 15 },
-  lootRarity: [['common', 45], ['uncommon', 28], ['rare', 16], ['epic', 8], ['legendary', 2.5], ['exotic', 0.5]],
+  lootRarity: [['common', 45], ['uncommon', 28], ['rare', 16], ['epic', 8], ['legendary', 2.5], ['exotic', 0.5]], // (legacy; the tables below are used)
+  // weapon rarity by loot source (weights, %). Every weapon can roll every rarity.
+  loot: {
+    floor: [['common', 30], ['uncommon', 30], ['rare', 30], ['epic', 10]],
+    chest: [['common', 25], ['uncommon', 25], ['rare', 15], ['epic', 15], ['legendary', 10], ['mythic', 10]],
+    legendaryChest: [['epic', 60], ['legendary', 40]], // the second weapon; the first is always Exotic
+    drop: [['epic', 20], ['legendary', 45], ['mythic', 35]],
+    merchant: [['rare', 40], ['epic', 35], ['legendary', 20], ['mythic', 5]],
+  },
   elementCount: [[1, 40], [2, 40], [3, 17], [4, 3]],
   elementAwakenDelay: 90,
   superElims: 5, superCooldown: 100, superDamageCap: 95,
@@ -71,9 +79,9 @@ const RARITY = {
   uncommon: { name: 'Uncommon', color: '#5fd36e', hex: 0x5fd36e, mult: 1.07, order: 1 },
   rare: { name: 'Rare', color: '#43a0ff', hex: 0x43a0ff, mult: 1.14, order: 2 },
   epic: { name: 'Epic', color: '#b85cff', hex: 0xb85cff, mult: 1.22, order: 3 },
-  legendary: { name: 'Legendary', color: '#ffc23a', hex: 0xffc23a, mult: 1.3, order: 4 },
-  exotic: { name: 'Exotic', color: '#1fe8ff', hex: 0x1fe8ff, mult: 1.0, order: 5 }, // exotic weapons carry their own tuned stats (no multiplier)
-  mythic: { name: 'Mythical', color: '#ffe04a', hex: 0xffe04a, mult: 1.5, order: 6 }, // reserved for the elemental artifacts
+  legendary: { name: 'Legendary', color: '#ff8a1e', hex: 0xff8a1e, mult: 1.3, order: 4 },
+  mythic: { name: 'Mythic', color: '#ffd23a', hex: 0xffd23a, mult: 1.38, order: 5 }, // weapons, and the elemental artifacts
+  exotic: { name: 'Exotic', color: '#1fe8ff', hex: 0x1fe8ff, mult: 1.46, order: 6 }, // the top tier: cyan, radiating energy
 };
 const RARITY_IDS = Object.keys(RARITY);
 // rarity symbols, so rarity never depends on colour alone
@@ -160,11 +168,11 @@ const CAT_DESC = { ar: 'A dependable automatic rifle for mid-range fights.', smg
 for (const [id, name, cat, o] of WEAPON_LIST) {
   const t = CAT[cat];
   WEAPONS[id] = Object.assign({ id, name, cat, icon: t.icon, structMult: 1, knock: 0, recoil: RECOIL[cat], desc: CAT_DESC[cat] }, t, o, { label: t.label });
-  if (o.exotic) Object.assign(WEAPONS[id], { noLoot: true, fixedRarity: 'exotic', tracer: o.exotic.col, desc: o.exotic.desc });
+  if (o.exotic) Object.assign(WEAPONS[id], { tracer: o.exotic.col, desc: o.exotic.desc }); // named Exotics: found at every rarity, their ability always works
 }
 const EXOTIC_IDS = Object.keys(WEAPONS).filter(id => WEAPONS[id].exotic);
 // where each exotic can turn up (shown in the Armory)
-const EXOTIC_SOURCES = 'Legendary chests (always one), supply drops, the seasonal bosses and very rare floor loot (0.5%).';
+const EXOTIC_SOURCES = 'Any rarity from chests and floor loot; Exotic rarity from Legendary chests (always one), supply drops and the seasonal bosses.';
 const lootWeapons = (event) => Object.values(WEAPONS).filter(w => !w.noLoot && (!w.event || w.event === event));
 
 // ---------------------------------------------------------------------------

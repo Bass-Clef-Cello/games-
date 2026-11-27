@@ -260,7 +260,7 @@ function npcInteract(n, a) {
   if (d.kind === 'merchant') {
     if (n.trades >= 3) return; const mat = ['metal', 'stone', 'wood'].find(m => a.mats[m] >= 150);
     if (!mat) { toast('You need 150 of one building material to trade.'); return; }
-    a.mats[mat] -= 150; n.trades++; const w = rollWeapon(2); if (RARITY[w.rarity].order < 2) w.rarity = 'rare';
+    a.mats[mat] -= 150; n.trades++; const w = rollWeapon('merchant');
     spawnPickup('weapon', w, a.pos.clone().add(new THREE.Vector3(0, 1, 0)), true); toast(`${d.name}: "A fine ${RARITY[w.rarity].name} ${WEAPONS[w.wid].name}. Pleasure doing business."`);
   } else if (d.kind === 'researcher') {
     if (n.used.has(a.id)) return; n.used.add(a.id); MATCH.revealArtifactsUntil = MATCH.time + 45;
@@ -313,7 +313,7 @@ function updateDrops(dt) {
 function openDrop(d, a) {
   if (d.opened || !d.landed) return; d.opened = true; scene.remove(d.mesh);
   const base = d.pos.clone(); base.y += 1;
-  for (let i = 0; i < 2; i++) { const w = i === 0 && Math.random() < CONFIG.chests.dropExoticChance ? exoticItem() : rollWeapon(3); if (RARITY[w.rarity].order < 3) w.rarity = 'epic'; spawnPickup('weapon', w, base, true); const am = ammoFor(w.wid); if (am) spawnPickup('ammo', { type: am, n: AMMO_PACK[am] * 2 }, base, true); }
+  for (let i = 0; i < 2; i++) { const w = i === 0 && Math.random() < CONFIG.chests.dropExoticChance ? exoticItem() : rollWeapon('drop'); spawnPickup('weapon', w, base, true); const am = ammoFor(w.wid); if (am) spawnPickup('ammo', { type: am, n: AMMO_PACK[am] * 2 }, base, true); }
   spawnPickup('heal', { kind: 'heal', hid: 'shieldbat', count: 2 }, base, true); spawnPickup('mats', { mat: 'metal', n: 60 }, base, true);
   a.stats.chests++; AUDIO.pickup();
 }

@@ -11,7 +11,7 @@
 :root{
   --bg:#0a0e13; --panel:rgba(14,20,28,.88); --panel2:rgba(24,32,44,.94); --line:rgba(255,255,255,.10);
   --ink:#f2f5f7; --dim:#93a1b0; --amber:#ffb020; --teal:#2ee6c5; --red:#ff4d5e; --blue:#4da3ff; --violet:#b06bff;
-  --c-common:#a3abb6; --c-uncommon:#5fd36e; --c-rare:#43a0ff; --c-epic:#b85cff; --c-legendary:#ffc23a; --c-exotic:#1fe8ff; --c-mythic:#ffe04a;
+  --c-common:#a3abb6; --c-uncommon:#5fd36e; --c-rare:#43a0ff; --c-epic:#b85cff; --c-legendary:#ff8a1e; --c-exotic:#1fe8ff; --c-mythic:#ffd23a;
   --head:'Teko',system-ui,sans-serif; --body:'Inter',system-ui,sans-serif; --hud-scale:1; --text-scale:1;
 }
 *{box-sizing:border-box;margin:0;padding:0}
@@ -482,7 +482,15 @@ const CONFIG = {
   maxParticipants: 100,
   stamina: { max: 100, drain: 14, regenDelay: 1.2, regen: 20, minToSprint: 20 },
   move: { walk: 7.2, sprint: 10.8, crouch: 3.4, ads: 4.6, swim: 4.2, jump: 10.5, gravity: 28, slide: 15 },
-  lootRarity: [['common', 45], ['uncommon', 28], ['rare', 16], ['epic', 8], ['legendary', 2.5], ['exotic', 0.5]],
+  lootRarity: [['common', 45], ['uncommon', 28], ['rare', 16], ['epic', 8], ['legendary', 2.5], ['exotic', 0.5]], // (legacy; the tables below are used)
+  // weapon rarity by loot source (weights, %). Every weapon can roll every rarity.
+  loot: {
+    floor: [['common', 30], ['uncommon', 30], ['rare', 30], ['epic', 10]],
+    chest: [['common', 25], ['uncommon', 25], ['rare', 15], ['epic', 15], ['legendary', 10], ['mythic', 10]],
+    legendaryChest: [['epic', 60], ['legendary', 40]], // the second weapon; the first is always Exotic
+    drop: [['epic', 20], ['legendary', 45], ['mythic', 35]],
+    merchant: [['rare', 40], ['epic', 35], ['legendary', 20], ['mythic', 5]],
+  },
   elementCount: [[1, 40], [2, 40], [3, 17], [4, 3]],
   elementAwakenDelay: 90,
   superElims: 5, superCooldown: 100, superDamageCap: 95,
@@ -518,9 +526,9 @@ const RARITY = {
   uncommon: { name: 'Uncommon', color: '#5fd36e', hex: 0x5fd36e, mult: 1.07, order: 1 },
   rare: { name: 'Rare', color: '#43a0ff', hex: 0x43a0ff, mult: 1.14, order: 2 },
   epic: { name: 'Epic', color: '#b85cff', hex: 0xb85cff, mult: 1.22, order: 3 },
-  legendary: { name: 'Legendary', color: '#ffc23a', hex: 0xffc23a, mult: 1.3, order: 4 },
-  exotic: { name: 'Exotic', color: '#1fe8ff', hex: 0x1fe8ff, mult: 1.0, order: 5 }, // exotic weapons carry their own tuned stats (no multiplier)
-  mythic: { name: 'Mythical', color: '#ffe04a', hex: 0xffe04a, mult: 1.5, order: 6 }, // reserved for the elemental artifacts
+  legendary: { name: 'Legendary', color: '#ff8a1e', hex: 0xff8a1e, mult: 1.3, order: 4 },
+  mythic: { name: 'Mythic', color: '#ffd23a', hex: 0xffd23a, mult: 1.38, order: 5 }, // weapons, and the elemental artifacts
+  exotic: { name: 'Exotic', color: '#1fe8ff', hex: 0x1fe8ff, mult: 1.46, order: 6 }, // the top tier: cyan, radiating energy
 };
 const RARITY_IDS = Object.keys(RARITY);
 // rarity symbols, so rarity never depends on colour alone
@@ -607,11 +615,11 @@ const CAT_DESC = { ar: 'A dependable automatic rifle for mid-range fights.', smg
 for (const [id, name, cat, o] of WEAPON_LIST) {
   const t = CAT[cat];
   WEAPONS[id] = Object.assign({ id, name, cat, icon: t.icon, structMult: 1, knock: 0, recoil: RECOIL[cat], desc: CAT_DESC[cat] }, t, o, { label: t.label });
-  if (o.exotic) Object.assign(WEAPONS[id], { noLoot: true, fixedRarity: 'exotic', tracer: o.exotic.col, desc: o.exotic.desc });
+  if (o.exotic) Object.assign(WEAPONS[id], { tracer: o.exotic.col, desc: o.exotic.desc }); // named Exotics: found at every rarity, their ability always works
 }
 const EXOTIC_IDS = Object.keys(WEAPONS).filter(id => WEAPONS[id].exotic);
 // where each exotic can turn up (shown in the Armory)
-const EXOTIC_SOURCES = 'Legendary chests (always one), supply drops, the seasonal bosses and very rare floor loot (0.5%).';
+const EXOTIC_SOURCES = 'Any rarity from chests and floor loot; Exotic rarity from Legendary chests (always one), supply drops and the seasonal bosses.';
 const lootWeapons = (event) => Object.values(WEAPONS).filter(w => !w.noLoot && (!w.event || w.event === event));
 
 // ---------------------------------------------------------------------------
@@ -5066,20 +5074,13 @@ const BUILD = {
 // ---------------------------------------------------------------------------
 // Loot
 // ---------------------------------------------------------------------------
-function rollRarity(boost = 0) {
-  let r = weighted(CONFIG.lootRarity);
-  for (let i = 0; i < boost; i++) { const r2 = weighted(CONFIG.lootRarity); if (RARITY[r2].order > RARITY[r].order) r = r2; }
-  return r;
-}
-function exoticItem(wid) { const w = WEAPONS[wid || pick(EXOTIC_IDS)]; return { kind: 'weapon', wid: w.id, rarity: 'exotic', mag: w.mag }; }
-function rollWeapon(boost = 0) {
-  const pool = lootWeapons(MATCH ? MATCH.event : null);
-  const w = pick(pool); let r = rollRarity(boost);
-  if (r === 'exotic') return exoticItem(); // an Exotic roll is always a real Exotic weapon
-  if (w.cat === 'special' && RARITY[r].order < 2) r = 'rare';
-  if (w.event && RARITY[r].order < 3) r = 'epic';
+function rollRarity(src = 'floor') { return weighted(CONFIG.loot[src] || CONFIG.loot.floor); }
+// every weapon in the game can drop at every rarity; the source decides the rarity odds
+function rollWeapon(src = 'floor') {
+  const w = pick(lootWeapons(MATCH ? MATCH.event : null)), r = typeof src === 'string' && RARITY[src] ? src : rollRarity(src);
   return { kind: 'weapon', wid: w.id, rarity: r, mag: w.mag };
 }
+function exoticItem(wid) { const w = wid ? WEAPONS[wid] : pick(lootWeapons(MATCH ? MATCH.event : null)); return { kind: 'weapon', wid: w.id, rarity: 'exotic', mag: w.mag }; }
 function rollHeal() { const hid = weighted([['medsmall', 30], ['shieldcell', 30], ['medfull', 12], ['shieldbat', 18], ['stim', 6]]); return { kind: 'heal', hid, count: hid === 'shieldcell' ? 3 : 1 }; } // Minis always come in packs of 3
 function ammoFor(wid) { const w = WEAPONS[wid]; return w.ammo; }
 const AMMO_PACK = { light: 30, medium: 30, heavy: 8, shells: 10, rockets: 3, bolts: 6, cells: 20 };
@@ -5091,7 +5092,7 @@ function spawnPickup(kind, data, pos, toss) {
 }
 function spawnFloorLoot(pos) {
   const r = Math.random();
-  if (r < 0.55) { const w = rollWeapon(); spawnPickup('weapon', w, pos); const am = ammoFor(w.wid); if (am) spawnPickup('ammo', { type: am, n: AMMO_PACK[am] }, pos.clone().add(new THREE.Vector3(0.8, 0, 0.4))); }
+  if (r < 0.55) { const w = rollWeapon('floor'); spawnPickup('weapon', w, pos); const am = ammoFor(w.wid); if (am) spawnPickup('ammo', { type: am, n: AMMO_PACK[am] }, pos.clone().add(new THREE.Vector3(0.8, 0, 0.4))); }
   else if (r < 0.75) spawnPickup('heal', rollHeal(), pos);
   else if (r < 0.9) { const t = pick(['light', 'medium', 'heavy', 'shells', 'light', 'medium']); spawnPickup('ammo', { type: t, n: AMMO_PACK[t] }, pos); }
   else spawnPickup('mats', { mat: pick(['wood', 'stone', 'metal']), n: 30 }, pos);
@@ -5101,13 +5102,13 @@ function openChest(ch, a) {
   const base = ch.pos.clone(); base.y += 0.6;
   if (ch.legendary) { // always an Exotic, plus a Legendary-or-better weapon, shields and supplies
     const ex = exoticItem(); spawnPickup('weapon', ex, base, true); const am0 = ammoFor(ex.wid); if (am0) spawnPickup('ammo', { type: am0, n: AMMO_PACK[am0] * 2 }, base, true);
-    const w2 = rollWeapon(4); if (RARITY[w2.rarity].order < 4) w2.rarity = 'legendary'; spawnPickup('weapon', w2, base, true); const am2 = ammoFor(w2.wid); if (am2) spawnPickup('ammo', { type: am2, n: AMMO_PACK[am2] * 1.5 }, base, true);
+    const w2 = rollWeapon('legendaryChest'); spawnPickup('weapon', w2, base, true); const am2 = ammoFor(w2.wid); if (am2) spawnPickup('ammo', { type: am2, n: AMMO_PACK[am2] * 1.5 }, base, true);
     spawnPickup('heal', { kind: 'heal', hid: 'shieldbat', count: 1 }, base, true); spawnPickup('mats', { mat: 'metal', n: 40 }, base, true);
     AUDIO.tone('sfx', { f: 392, fEnd: 784, dur: 0.6, vol: 0.3, type: 'triangle', pos: ch.pos }); AUDIO.tone('sfx', { f: 587, fEnd: 1175, dur: 0.7, vol: 0.25, type: 'sine', pos: ch.pos, delay: 0.12 }); AUDIO.tone('sfx', { f: 784, fEnd: 1568, dur: 0.8, vol: 0.2, type: 'sine', pos: ch.pos, delay: 0.24 });
     FX.burst(base.x, base.y, base.z, 50, { col: pick([0x7ac8ff, 0xffffff, 0x3a8aff]), speed: 5, life: 1.1, size: 0.3, vy: 4 }); shockRing(ch.pos, 5, 0x7ac8ff, 0.7);
     ch.openT = 0; if (ch.mesh) ch.mesh.userData.glow.visible = false; return;
   }
-  const w = rollWeapon(1); spawnPickup('weapon', w, base, true); const am = ammoFor(w.wid); if (am) spawnPickup('ammo', { type: am, n: AMMO_PACK[am] * 1.5 }, base, true);
+  const w = rollWeapon('chest'); spawnPickup('weapon', w, base, true); const am = ammoFor(w.wid); if (am) spawnPickup('ammo', { type: am, n: AMMO_PACK[am] * 1.5 }, base, true);
   spawnPickup('heal', rollHeal(), base, true); spawnPickup('mats', { mat: 'wood', n: 30 }, base, true);
   if (Math.random() < 0.4) spawnPickup('heal', rollHeal(), base, true);
   AUDIO.tone('sfx', { f: 520, fEnd: 1040, dur: 0.4, vol: 0.3, type: 'triangle', pos: ch.pos });
@@ -5166,7 +5167,7 @@ const BEAM_GEO = new THREE.CylinderGeometry(0.06, 0.06, 6, 6, 1, true);
 function pickupMesh(p) {
   const g = new THREE.Group();
   if (p.kind === 'weapon') {
-    const m = buildWeaponModel(WEAPONS[p.data.wid], p.data.rarity); m.rotation.y = Math.PI / 2; m.scale.setScalar(1.3); g.add(m); if (WEAPONS[p.data.wid].exotic) exoticLootFx(g, p);
+    const m = buildWeaponModel(WEAPONS[p.data.wid], p.data.rarity); m.rotation.y = Math.PI / 2; m.scale.setScalar(1.3); g.add(m); if (p.data.rarity === 'exotic') exoticLootFx(g, p);
     const beam = new THREE.Mesh(BEAM_GEO, new THREE.MeshBasicMaterial({ color: RARITY[p.data.rarity].hex, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false })); beam.position.y = 3; g.add(beam);
     const ring = new THREE.Mesh(geo('lootRing', () => { const q = new THREE.RingGeometry(0.35, 0.75, 24); q.rotateX(-Math.PI / 2); return q; }), new THREE.MeshBasicMaterial({ color: RARITY[p.data.rarity].hex, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false })); ring.position.y = -0.3; g.add(ring); g.userData.ring = ring;
   } else if (p.kind === 'heal') { // the real item models; a pack of Minis shows all three
@@ -5253,17 +5254,17 @@ function clearLoot() { for (const f of FLYING) scene.remove(f.m); FLYING.length 
 function onPlayerGotItem(d) {
   if (!d || d.kind !== 'weapon') return; const w = WEAPONS[d.wid]; if (!w) return;
   const A = SAVE.data.armory || (SAVE.data.armory = {}), rec = A[d.wid] || (A[d.wid] = { first: Date.now(), picks: 0, best: d.rarity }); rec.picks++; if (RARITY[d.rarity].order > RARITY[rec.best].order) rec.best = d.rarity; SAVE.save();
-  if (!w.exotic || d.found) return; d.found = true;
-  announce('EXOTIC WEAPON DISCOVERED!', `<span style="color:${RARITY.exotic.color}">${RARITY.exotic.sym} ${esc(w.name)}</span> · ${esc(w.exotic.ability)} — open your inventory (${keyName('inventory')}) to inspect it`, 4.5);
+  if (d.rarity !== 'exotic' || d.found) return; d.found = true;
+  announce('EXOTIC WEAPON DISCOVERED!', `<span style="color:${RARITY.exotic.color}">${RARITY.exotic.sym} Exotic ${esc(w.name)}</span>${w.exotic ? ' · ' + esc(w.exotic.ability) : ''} — open your inventory (${keyName('inventory')}) to inspect it`, 4.5);
   [523, 659, 784, 1047, 1319].forEach((f, i) => AUDIO.tone('ui', { f, dur: 0.4, vol: 0.18, type: 'triangle', delay: i * 0.09 })); AUDIO.tone('ui', { f: 131, fEnd: 262, dur: 1.2, vol: 0.2, type: 'sawtooth' });
-  const p = PLAYER.pos; shockRing(p, 6, 0x1fe8ff, 0.8); FX.burst(p.x, p.y + 1.2, p.z, 60, { col: pick([0x1fe8ff, 0x9ff8ff, w.exotic.col]), speed: 6, vy: 3, life: 1.1, size: 0.3 });
+  const p = PLAYER.pos; shockRing(p, 6, 0x1fe8ff, 0.8); FX.burst(p.x, p.y + 1.2, p.z, 60, { col: pick([0x1fe8ff, 0x9ff8ff, w.exotic ? w.exotic.col : 0xffffff]), speed: 6, vy: 3, life: 1.1, size: 0.3 });
 }
 // ============================================================================
 // 06b-exotics — the one weapon database every screen reads (weaponStats), the
 // Exotic weapon mechanics, their looks and sounds, and shared firing helpers.
 // Damage shown in the inventory comes from the same functions combat uses.
 // ============================================================================
-function weaponDamage(item) { const w = WEAPONS[item.wid]; return w.dmg * (w.exotic ? 1 : RARITY[item.rarity]?.mult || 1); }
+function weaponDamage(item) { const w = WEAPONS[item.wid]; return w.dmg * (RARITY[item.rarity]?.mult || 1) / (w.exotic ? RARITY.exotic.mult : 1); } // named Exotics' listed stats are their Exotic-rarity stats
 const STAT_SCALE = { dmg: 200, rate: 15, acc: 100, range: 700, stab: 100, reload: 5 }; // fixed scales: bars compare across every weapon
 function weaponStats(item) {
   const w = WEAPONS[item.wid], raw = weaponDamage(item), body = Math.round(raw), pellets = w.pellets || 1, P = w.proj; // the game rounds every hit to a whole number
@@ -5340,8 +5341,8 @@ function updateExotics(dt) {
     if (a.ward > 0 && now - (a.wardT || 0) > 4) a.ward = Math.max(0, a.ward - dt * 15);
     if (a.pullT > 0) { a.pullT -= dt; const d = _mk.subVectors(a.pullTo, a.pos).setY(0), l = d.length(); if (l > 0.6) { a.vel.x += d.x / l * 40 * dt; a.vel.z += d.z / l * 40 * dt; a.knockT = 0.1; } }
     // exotic weapons shimmer in the hand
-    const it = a.alive && a.state === 'ground' ? heldItem(a) : null, X = exoticOf(it);
-    if (X && a.model && a.model.visible && Math.random() < dt * 10 && camera.position.distanceToSquared(a.pos) < 60 * 60) { const m = muzzlePos(a, _mk); FX.emit(m.x + rand(-0.15, 0.15), m.y + rand(-0.1, 0.1), m.z + rand(-0.15, 0.15), { col: X.col, speed: 0.3, vy: 0.5, life: 0.5, size: 0.08 }); }
+    const it = a.alive && a.state === 'ground' ? heldItem(a) : null, X = it && it.kind === 'weapon' && it.rarity === 'exotic' ? { col: pick([0x1fe8ff, 0x9ff8ff, 0x3af0ff]) } : null; /* Exotic rarity: cyan energy radiating */
+    if (X && a.model && a.model.visible && Math.random() < dt * 18 && camera.position.distanceToSquared(a.pos) < 60 * 60) { const m = muzzlePos(a, _mk); FX.emit(m.x + rand(-0.15, 0.15), m.y + rand(-0.1, 0.1), m.z + rand(-0.15, 0.15), { col: X.col, speed: 0.3, vy: 0.5, life: 0.5, size: 0.08 }); }
   }
   // Spectral Mark: a marker over marked enemies that only the shooter sees, through walls
   if (!MARKS) { MARKS = []; }
@@ -5361,20 +5362,23 @@ function fireWeaponProjectile(a, it, m, dir) {
 // --- looks: rarity finishes and exotic designs ---------------------------------------
 function dressWeaponModel(g, w, rarity) {
   const R = RARITY[rarity] || RARITY.common, ord = R.order, L = w.cat === 'sniper' ? 1 : w.cat === 'pistol' ? 0.4 : w.cat === 'melee' ? 0.6 : 0.75;
-  if (w.exotic) { // copper shell, a glowing core, spinning rings and fins in the weapon's signature colour
-    const X = w.exotic, glow = new THREE.MeshBasicMaterial({ color: X.col }), copper = getMat(0x2a6a78, { metal: 0.85, rough: 0.3, emissive: 0x003848, ei: 0.4 });
+  if (rarity === 'exotic') { // Exotic rarity: a teal shell, a glowing core, spinning rings and fins radiating cyan energy (named Exotics in their signature colour)
+    const X = { col: 0x1fe8ff }, glow = new THREE.MeshBasicMaterial({ color: X.col }), copper = getMat(0x2a6a78, { metal: 0.85, rough: 0.3, emissive: 0x003848, ei: 0.4 });
     const core = new THREE.Mesh(geo('exCore', () => new THREE.CylinderGeometry(0.035, 0.035, 0.32, 8)), glow); core.rotation.x = Math.PI / 2; core.position.set(0, 0.05, L * 0.25); g.add(core);
     for (let i = 0; i < 2; i++) { const r = new THREE.Mesh(geo('exRing', () => new THREE.TorusGeometry(0.09, 0.012, 6, 20)), i ? glow : copper); r.position.set(0, 0.02, L * (0.45 + i * 0.12)); r.onBeforeRender = () => { r.rotation.z = ART.uTime.value * (i ? -3 : 2); }; g.add(r); }
     for (const s of [-1, 1]) { const fin = new THREE.Mesh(geo('exFin', () => { const q = new THREE.BoxGeometry(0.012, 0.09, 0.22); q.translate(0, 0.04, 0); return q; }), copper); fin.position.set(s * 0.05, 0.06, L * 0.1); fin.rotation.z = s * 0.5; g.add(fin); }
     const strip = new THREE.Mesh(geo('exStrip', () => new THREE.BoxGeometry(0.088, 0.03, 0.5)), copper); strip.position.set(0, 0.07, L * 0.15); g.add(strip); const strip2 = new THREE.Mesh(geo('exStrip2', () => new THREE.BoxGeometry(0.09, 0.012, 0.42)), glow); strip2.position.set(0, -0.02, L * 0.15); g.add(strip2);
-  } else if (ord >= 4) { // legendary: polished gold trim
-    const gold = getMat(0xe8b830, { metal: 0.9, rough: 0.25, emissive: 0x3a2800, ei: 0.3 }); const t = new THREE.Mesh(geo('lgTrim', () => new THREE.BoxGeometry(0.09, 0.02, 0.4)), gold); t.position.set(0, 0.075, L * 0.15); g.add(t);
+  } else if (ord >= 5) { // Mythic: gilded trim, gold inlays and a soft golden glow
+    const gold = getMat(0xffd23a, { metal: 0.95, rough: 0.2, emissive: 0x6a4a00, ei: 0.55 }); const t = new THREE.Mesh(geo('lgTrim', () => new THREE.BoxGeometry(0.09, 0.02, 0.4)), gold); t.position.set(0, 0.075, L * 0.15); g.add(t);
+    for (const s of [-1, 1]) { const inl = new THREE.Mesh(geo('myInlay', () => new THREE.BoxGeometry(0.006, 0.03, 0.34)), new THREE.MeshBasicMaterial({ color: 0xffe680 })); inl.position.set(s * 0.042, 0.02, L * 0.15); g.add(inl); }
+  } else if (ord >= 4) { // Legendary: polished orange-gold trim
+    const orange = getMat(0xff8a1e, { metal: 0.85, rough: 0.28, emissive: 0x4a1a00, ei: 0.35 }); const t = new THREE.Mesh(geo('lgTrim', () => new THREE.BoxGeometry(0.09, 0.02, 0.4)), orange); t.position.set(0, 0.075, L * 0.15); g.add(t);
   } else if (ord >= 3) { const s = new THREE.Mesh(geo('epSight', () => new THREE.BoxGeometry(0.03, 0.03, 0.06)), new THREE.MeshBasicMaterial({ color: R.hex })); s.position.set(0, 0.1, 0); g.add(s); }
   return g;
 }
 // loot presentation: exotics get a thick copper beam with a white core, a spiral of embers and a pulsing ring
 function exoticLootFx(g, p) {
-  const X = WEAPONS[p.data.wid].exotic, col = X ? 0x1fe8ff : 0;
+  const X = WEAPONS[p.data.wid].exotic || { col: 0x1fe8ff }, col = 0x1fe8ff;
   const beam = new THREE.Mesh(geo('exBeam', () => new THREE.CylinderGeometry(0.22, 0.5, 14, 12, 1, true)), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = 7; g.add(beam);
   const core = new THREE.Mesh(geo('exBeamC', () => new THREE.CylinderGeometry(0.06, 0.06, 14, 6, 1, true)), new THREE.MeshBasicMaterial({ color: 0xfff2e0, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false })); core.position.y = 7; g.add(core);
   g.userData.exotic = X;
@@ -6777,7 +6781,7 @@ function npcInteract(n, a) {
   if (d.kind === 'merchant') {
     if (n.trades >= 3) return; const mat = ['metal', 'stone', 'wood'].find(m => a.mats[m] >= 150);
     if (!mat) { toast('You need 150 of one building material to trade.'); return; }
-    a.mats[mat] -= 150; n.trades++; const w = rollWeapon(2); if (RARITY[w.rarity].order < 2) w.rarity = 'rare';
+    a.mats[mat] -= 150; n.trades++; const w = rollWeapon('merchant');
     spawnPickup('weapon', w, a.pos.clone().add(new THREE.Vector3(0, 1, 0)), true); toast(`${d.name}: "A fine ${RARITY[w.rarity].name} ${WEAPONS[w.wid].name}. Pleasure doing business."`);
   } else if (d.kind === 'researcher') {
     if (n.used.has(a.id)) return; n.used.add(a.id); MATCH.revealArtifactsUntil = MATCH.time + 45;
@@ -6830,7 +6834,7 @@ function updateDrops(dt) {
 function openDrop(d, a) {
   if (d.opened || !d.landed) return; d.opened = true; scene.remove(d.mesh);
   const base = d.pos.clone(); base.y += 1;
-  for (let i = 0; i < 2; i++) { const w = i === 0 && Math.random() < CONFIG.chests.dropExoticChance ? exoticItem() : rollWeapon(3); if (RARITY[w.rarity].order < 3) w.rarity = 'epic'; spawnPickup('weapon', w, base, true); const am = ammoFor(w.wid); if (am) spawnPickup('ammo', { type: am, n: AMMO_PACK[am] * 2 }, base, true); }
+  for (let i = 0; i < 2; i++) { const w = i === 0 && Math.random() < CONFIG.chests.dropExoticChance ? exoticItem() : rollWeapon('drop'); spawnPickup('weapon', w, base, true); const am = ammoFor(w.wid); if (am) spawnPickup('ammo', { type: am, n: AMMO_PACK[am] * 2 }, base, true); }
   spawnPickup('heal', { kind: 'heal', hid: 'shieldbat', count: 2 }, base, true); spawnPickup('mats', { mat: 'metal', n: 60 }, base, true);
   a.stats.chests++; AUDIO.pickup();
 }
@@ -8341,15 +8345,15 @@ const _snap = new Map();
 function snap(item) { const k = item.wid + item.rarity; if (!_snap.has(k)) _snap.set(k, previewSnapshot(item)); return _snap.get(k); }
 function tabArmory(b) {
   const A = SAVE.data.armory || (SAVE.data.armory = {}), all = Object.values(WEAPONS).filter(w => !w.tool), found = all.filter(w => A[w.id]).length;
-  const card = w => { const rec = A[w.id], r = w.exotic ? 'exotic' : rec ? rec.best : (w.event ? 'epic' : 'common'), R = RARITY[r];
-    const how = w.exotic ? EXOTIC_SOURCES : w.event ? `Only during the ${CONFIG.events[w.event].name} event (Epic or better).` : `Floor loot, chests and supply drops (${w.cat === 'special' ? 'Rare' : 'Common'} to Legendary).`;
-    return `<div class="acard ${rec ? '' : 'unk'} ${w.exotic ? 'exotic' : ''}" style="--rc:${R.color}" data-wid="${w.id}"><img src="${snap({ wid: w.id, rarity: w.exotic ? 'exotic' : rec ? rec.best : 'legendary' })}" alt=""><b>${esc(w.name)}</b><div class="small">${w.exotic ? rBadge('exotic') : w.event ? rBadge('epic') + ' <span class="muted">seasonal</span>' : '<span class="muted">Common → Legendary</span>'} · ${w.label}</div>
+  const card = w => { const rec = A[w.id], r = rec ? rec.best : 'common', R = RARITY[r];
+    const how = w.exotic ? 'Named Exotic: its ability works at every rarity. ' + EXOTIC_SOURCES : w.event ? `Only during the ${CONFIG.events[w.event].name} event (Epic or better).` : `Floor loot, chests and supply drops (${w.cat === 'special' ? 'Rare' : 'Common'} to Legendary).`;
+    return `<div class="acard ${rec ? '' : 'unk'} ${w.exotic ? 'exotic' : ''}" style="--rc:${R.color}" data-wid="${w.id}"><img src="${snap({ wid: w.id, rarity: rec ? rec.best : 'legendary' })}" alt=""><b>${esc(w.name)}</b><div class="small">${w.exotic ? rBadge('exotic') : w.event ? rBadge('epic') + ' <span class="muted">seasonal</span>' : '<span class="muted">Common → Legendary</span>'} · ${w.label}</div>
       <div class="small muted">${rec ? `Found ${new Date(rec.first).toLocaleDateString()} · picked up ${rec.picks}× · best ${RARITY[rec.best].sym} ${RARITY[rec.best].name}` : 'Not discovered · ' + esc(how)}</div></div>`; };
   b.innerHTML = `<div class="full"><div class="pane"><div class="spread"><div class="head" style="font-size:32px">Armory</div><div class="chip">${found} / ${all.length} discovered</div></div><p class="muted">Every weapon in the game. Pick one up in a match to discover it. Discovered weapons show their full model and stats (click one to inspect it). Exotics come from ${esc(EXOTIC_SOURCES.toLowerCase())}</p></div>
     ${ARMORY_CATS.map(c => `<div class="pane"><div class="head" style="font-size:22px">${CAT[c].label}s</div><div class="agrid">${all.filter(w => w.cat === c).sort((x, y) => (x.exotic ? 1 : 0) - (y.exotic ? 1 : 0)).map(card).join('')}</div></div>`).join('')}</div>`;
   b.querySelectorAll('.acard').forEach(el => el.onclick = () => { const w = WEAPONS[el.dataset.wid], rec = A[w.id]; AUDIO.ui();
-    if (!rec) { overlay(`<div class="head">${esc(w.name)}</div><p>${w.label} · ${w.exotic ? rBadge('exotic') : 'rarity varies'}</p><p class="muted">Not discovered yet. ${esc(w.exotic ? EXOTIC_SOURCES : 'Find it in a match to unlock its full stats.')}</p><button class="btn" onclick="closeOverlay()">Close</button>`); return; }
-    const item = { kind: 'weapon', wid: w.id, rarity: w.exotic ? 'exotic' : rec.best, mag: w.mag };
+    if (!rec) { overlay(`<div class="head">${esc(w.name)}</div><p>${w.label} · every rarity, Common to Exotic</p><p class="muted">Not discovered yet. ${esc(w.exotic ? EXOTIC_SOURCES : 'Find it in a match to unlock its full stats.')}</p><button class="btn" onclick="closeOverlay()">Close</button>`); return; }
+    const item = { kind: 'weapon', wid: w.id, rarity: rec.best, mag: w.mag };
     overlay(`<div class="spread"><div class="head">${esc(w.name)}</div><button class="btn small" onclick="closeOverlay()">Close</button></div>${inspectHTML(item, null)}`); $('#overlay .box').style.width = 'min(1100px,96vw)'; previewMount($('#prevHost'), item); });
 }
 // ============================================================================

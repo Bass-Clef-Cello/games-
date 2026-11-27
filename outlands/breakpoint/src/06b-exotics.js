@@ -3,7 +3,7 @@
 // Exotic weapon mechanics, their looks and sounds, and shared firing helpers.
 // Damage shown in the inventory comes from the same functions combat uses.
 // ============================================================================
-function weaponDamage(item) { const w = WEAPONS[item.wid]; return w.dmg * (w.exotic ? 1 : RARITY[item.rarity]?.mult || 1); }
+function weaponDamage(item) { const w = WEAPONS[item.wid]; return w.dmg * (RARITY[item.rarity]?.mult || 1) / (w.exotic ? RARITY.exotic.mult : 1); } // named Exotics' listed stats are their Exotic-rarity stats
 const STAT_SCALE = { dmg: 200, rate: 15, acc: 100, range: 700, stab: 100, reload: 5 }; // fixed scales: bars compare across every weapon
 function weaponStats(item) {
   const w = WEAPONS[item.wid], raw = weaponDamage(item), body = Math.round(raw), pellets = w.pellets || 1, P = w.proj; // the game rounds every hit to a whole number
@@ -80,8 +80,8 @@ function updateExotics(dt) {
     if (a.ward > 0 && now - (a.wardT || 0) > 4) a.ward = Math.max(0, a.ward - dt * 15);
     if (a.pullT > 0) { a.pullT -= dt; const d = _mk.subVectors(a.pullTo, a.pos).setY(0), l = d.length(); if (l > 0.6) { a.vel.x += d.x / l * 40 * dt; a.vel.z += d.z / l * 40 * dt; a.knockT = 0.1; } }
     // exotic weapons shimmer in the hand
-    const it = a.alive && a.state === 'ground' ? heldItem(a) : null, X = exoticOf(it);
-    if (X && a.model && a.model.visible && Math.random() < dt * 10 && camera.position.distanceToSquared(a.pos) < 60 * 60) { const m = muzzlePos(a, _mk); FX.emit(m.x + rand(-0.15, 0.15), m.y + rand(-0.1, 0.1), m.z + rand(-0.15, 0.15), { col: X.col, speed: 0.3, vy: 0.5, life: 0.5, size: 0.08 }); }
+    const it = a.alive && a.state === 'ground' ? heldItem(a) : null, X = it && it.kind === 'weapon' && it.rarity === 'exotic' ? { col: pick([0x1fe8ff, 0x9ff8ff, 0x3af0ff]) } : null; /* Exotic rarity: cyan energy radiating */
+    if (X && a.model && a.model.visible && Math.random() < dt * 18 && camera.position.distanceToSquared(a.pos) < 60 * 60) { const m = muzzlePos(a, _mk); FX.emit(m.x + rand(-0.15, 0.15), m.y + rand(-0.1, 0.1), m.z + rand(-0.15, 0.15), { col: X.col, speed: 0.3, vy: 0.5, life: 0.5, size: 0.08 }); }
   }
   // Spectral Mark: a marker over marked enemies that only the shooter sees, through walls
   if (!MARKS) { MARKS = []; }
@@ -101,20 +101,23 @@ function fireWeaponProjectile(a, it, m, dir) {
 // --- looks: rarity finishes and exotic designs ---------------------------------------
 function dressWeaponModel(g, w, rarity) {
   const R = RARITY[rarity] || RARITY.common, ord = R.order, L = w.cat === 'sniper' ? 1 : w.cat === 'pistol' ? 0.4 : w.cat === 'melee' ? 0.6 : 0.75;
-  if (w.exotic) { // copper shell, a glowing core, spinning rings and fins in the weapon's signature colour
-    const X = w.exotic, glow = new THREE.MeshBasicMaterial({ color: X.col }), copper = getMat(0x2a6a78, { metal: 0.85, rough: 0.3, emissive: 0x003848, ei: 0.4 });
+  if (rarity === 'exotic') { // Exotic rarity: a teal shell, a glowing core, spinning rings and fins radiating cyan energy (named Exotics in their signature colour)
+    const X = { col: 0x1fe8ff }, glow = new THREE.MeshBasicMaterial({ color: X.col }), copper = getMat(0x2a6a78, { metal: 0.85, rough: 0.3, emissive: 0x003848, ei: 0.4 });
     const core = new THREE.Mesh(geo('exCore', () => new THREE.CylinderGeometry(0.035, 0.035, 0.32, 8)), glow); core.rotation.x = Math.PI / 2; core.position.set(0, 0.05, L * 0.25); g.add(core);
     for (let i = 0; i < 2; i++) { const r = new THREE.Mesh(geo('exRing', () => new THREE.TorusGeometry(0.09, 0.012, 6, 20)), i ? glow : copper); r.position.set(0, 0.02, L * (0.45 + i * 0.12)); r.onBeforeRender = () => { r.rotation.z = ART.uTime.value * (i ? -3 : 2); }; g.add(r); }
     for (const s of [-1, 1]) { const fin = new THREE.Mesh(geo('exFin', () => { const q = new THREE.BoxGeometry(0.012, 0.09, 0.22); q.translate(0, 0.04, 0); return q; }), copper); fin.position.set(s * 0.05, 0.06, L * 0.1); fin.rotation.z = s * 0.5; g.add(fin); }
     const strip = new THREE.Mesh(geo('exStrip', () => new THREE.BoxGeometry(0.088, 0.03, 0.5)), copper); strip.position.set(0, 0.07, L * 0.15); g.add(strip); const strip2 = new THREE.Mesh(geo('exStrip2', () => new THREE.BoxGeometry(0.09, 0.012, 0.42)), glow); strip2.position.set(0, -0.02, L * 0.15); g.add(strip2);
-  } else if (ord >= 4) { // legendary: polished gold trim
-    const gold = getMat(0xe8b830, { metal: 0.9, rough: 0.25, emissive: 0x3a2800, ei: 0.3 }); const t = new THREE.Mesh(geo('lgTrim', () => new THREE.BoxGeometry(0.09, 0.02, 0.4)), gold); t.position.set(0, 0.075, L * 0.15); g.add(t);
+  } else if (ord >= 5) { // Mythic: gilded trim, gold inlays and a soft golden glow
+    const gold = getMat(0xffd23a, { metal: 0.95, rough: 0.2, emissive: 0x6a4a00, ei: 0.55 }); const t = new THREE.Mesh(geo('lgTrim', () => new THREE.BoxGeometry(0.09, 0.02, 0.4)), gold); t.position.set(0, 0.075, L * 0.15); g.add(t);
+    for (const s of [-1, 1]) { const inl = new THREE.Mesh(geo('myInlay', () => new THREE.BoxGeometry(0.006, 0.03, 0.34)), new THREE.MeshBasicMaterial({ color: 0xffe680 })); inl.position.set(s * 0.042, 0.02, L * 0.15); g.add(inl); }
+  } else if (ord >= 4) { // Legendary: polished orange-gold trim
+    const orange = getMat(0xff8a1e, { metal: 0.85, rough: 0.28, emissive: 0x4a1a00, ei: 0.35 }); const t = new THREE.Mesh(geo('lgTrim', () => new THREE.BoxGeometry(0.09, 0.02, 0.4)), orange); t.position.set(0, 0.075, L * 0.15); g.add(t);
   } else if (ord >= 3) { const s = new THREE.Mesh(geo('epSight', () => new THREE.BoxGeometry(0.03, 0.03, 0.06)), new THREE.MeshBasicMaterial({ color: R.hex })); s.position.set(0, 0.1, 0); g.add(s); }
   return g;
 }
 // loot presentation: exotics get a thick copper beam with a white core, a spiral of embers and a pulsing ring
 function exoticLootFx(g, p) {
-  const X = WEAPONS[p.data.wid].exotic, col = X ? 0x1fe8ff : 0;
+  const X = WEAPONS[p.data.wid].exotic || { col: 0x1fe8ff }, col = 0x1fe8ff;
   const beam = new THREE.Mesh(geo('exBeam', () => new THREE.CylinderGeometry(0.22, 0.5, 14, 12, 1, true)), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = 7; g.add(beam);
   const core = new THREE.Mesh(geo('exBeamC', () => new THREE.CylinderGeometry(0.06, 0.06, 14, 6, 1, true)), new THREE.MeshBasicMaterial({ color: 0xfff2e0, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false })); core.position.y = 7; g.add(core);
   g.userData.exotic = X;

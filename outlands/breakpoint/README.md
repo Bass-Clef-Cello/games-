@@ -100,12 +100,19 @@ Xbox, PlayStation and other standard PC controllers work through the browser's G
 - **A living world:** grass parts around anyone running through it, flocks of birds circle over every biome, and each biome has its own sounds (birdsong, frogs, howling wind, volcanic rumbles, rushing water near rivers and falls).
 - **Movement:** walk, sprint with the spec's stamina numbers (100 max, 14/s drain, 1.2 s delay, 20/s regen, 20 to start), jump, crouch, slide, swim, mantle onto ledges, fall damage. Hold, toggle and auto sprint are all supported.
 - **Weapons:** all 35 named weapons across seven categories, plus the six seasonal ones. Rarities run from Common to Exotic using the spec's drop rates. Includes hitscan and projectile weapons, scopes, damage fall-off, headshots, reloading and ammo types.
-- **Rarities:** Common ●, Uncommon ◆, Rare ▲, Epic ★, Legendary ♛ (gold), Exotic ✦ (glowing cyan) and Mythical ☀ (gold, elemental artifacts only). Rarity always shows a name and symbol, not just a colour. Epic weapons get a glowing sight, and Legendary weapons get polished gold trim.
+- **Rarities — every weapon comes in all seven:** Common ● (grey), Uncommon ◆ (green), Rare ▲ (blue), Epic ★ (purple), Legendary ♛ (orange), Mythic ☀ (gold) and Exotic ✦ (cyan, radiating energy). Each step is stronger (damage ×1.00 / 1.07 / 1.14 / 1.22 / 1.30 / 1.38 / 1.46). Rarity always shows a name and symbol, not just a colour.
+  - Looks: Epic gets a glowing sight, Legendary polished orange trim, Mythic gilded trim with glowing gold inlays. Exotic gets a teal shell, glowing core and spinning cyan rings and fins, and gives off cyan energy in your hands.
+  - **Where each rarity comes from** (all set in `CONFIG.loot`):
+    - **Floor loot:** 60% Common/Uncommon (30 / 30), 30% Rare, 10% Epic, no Legendary.
+    - **Chests:** 50% Common/Uncommon (25 / 25), 30% Rare/Epic (15 / 15), 10% Legendary. The other 10% is Mythic.
+    - **Legendary chests:** always an Exotic, plus a second weapon (60% Epic, 40% Legendary).
+    - **Supply drops:** 20% Exotic, otherwise Epic / Legendary / Mythic.
+    - **Merchants:** Rare to Mythic.
+    - **Seasonal bosses:** always an Exotic.
 - **Exotic weapons (14):** Solar Vengeance, Riftbreaker AR, Aegis Carbine, Voltage-9, Ghostfire SMG, Earthshatter, Frostbite-12, Horizon Zero, Phantom Sight, Reaper's Touch, Starfall Magnum, Singularity Cannon, Tempest Launcher and Cinderfang.
   - Each one has its own working mechanic with limits: charge counters that reset, per-target cooldowns, caps on stacking, and diminishing slows. Bots use the same mechanics.
   - Each has its own look (teal-chrome shell, glowing core, spinning rings and fins in its colour), tracer, firing sound and description.
-  - Their damage is close to Legendary level. The advantage comes from the mechanic, not raw damage.
-  - **Where to find them:** a rolled 0.5% "Exotic" is always a real Exotic. Every Legendary chest holds one, supply drops have a 20% chance, and the seasonal bosses always drop one.
+  - They drop at every rarity like any other weapon, and their ability works at every rarity. Their listed stats are their Exotic-rarity stats; lower rarities scale down.
   - On the ground an Exotic shows a thick cyan beam with a white core, rising embers and a pulsing ring. Picking it up plays "EXOTIC WEAPON DISCOVERED!" with its own fanfare.
 - **Chests:** doubled again with the bigger map: about 570 a match. Every chest gets a partner beside it on the same floor, or on a free loot spot inside a building. Normal chests are gold-painted plank chests bound in dark iron, with light leaking from the lid and golden mist rolling out. **Legendary chests** (blue steel framed in silver, a glowing sigil lock and drifting blue wisps) replace 5% of chests, or 35% of the hidden cave caches. They always contain an Exotic plus a Legendary-or-better weapon, a shield battery, ammo and metal. The odds live in `CONFIG.chests`.
 - **Inventory (I):** sections for weapons, ammunition, healing, shields, utility, building materials, the elemental artifact and special equipment.
