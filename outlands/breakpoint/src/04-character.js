@@ -237,7 +237,7 @@ function animateRig(R, s, dt) {
   sm(lL.hp.rotation, 'x', -legL); sm(lR.hp.rotation, 'x', -legR); sm(lL.kn.rotation, 'x', knL); sm(lR.kn.rotation, 'x', knR);
   // feet stay roughly level with the ground through the stride
   sm(lL.ft.rotation, 'x', (legL - knL) * 0.75 + footL); sm(lR.ft.rotation, 'x', (legR - knR) * 0.75 + footR);
-  sm(R.hips.position, 'y', hipY, kh); sm(R.hips.position, 'x', hipX, kh); sm(R.hips.rotation, 'y', hipYaw); sm(R.hips.rotation, 'z', hipRoll, kh);
+  sm(R.hips.position, 'y', hipY + (R.hipOff || 0), kh); // each build's pelvis height sm(R.hips.position, 'x', hipX, kh); sm(R.hips.rotation, 'y', hipYaw); sm(R.hips.rotation, 'z', hipRoll, kh);
   sm(R.torso.rotation, 'x', torsoX, kh); sm(R.torso.rotation, 'y', torsoY); sm(R.torso.rotation, 'z', torsoZ, kh);
   sm(R.head.rotation, 'x', headX, kh); sm(R.head.rotation, 'y', headY - torsoY * 0.6, kh);
   sm(R.hips.rotation, 'x', rootRot, kh);
@@ -255,7 +255,7 @@ function animateEmote(R, kind, et, dt) {
   const [aL, aR] = R.arms, [lL, lR] = R.legs, s = Math.sin(et * 6), c = Math.cos(et * 6);
   const set = (aLx, aLz, eL, aRx, aRz, eR, lLx, lRx, kL, kR, hy = 1, ty = 0, tx = 0) => {
     aL.sh.rotation.set(aLx, 0, -aLz); aL.el.rotation.x = eL; aR.sh.rotation.set(aRx, 0, -aRz); aR.el.rotation.x = eR;
-    lL.hp.rotation.x = lLx; lR.hp.rotation.x = lRx; lL.kn.rotation.x = kL; lR.kn.rotation.x = kR; R.hips.position.y = hy; R.torso.rotation.set(tx, ty, 0); R.hips.rotation.x = 0;
+    lL.hp.rotation.x = lLx; lR.hp.rotation.x = lRx; lL.kn.rotation.x = kL; lR.kn.rotation.x = kR; R.hips.position.y = hy + (R.hipOff || 0); R.torso.rotation.set(tx, ty, 0); R.hips.rotation.x = 0;
   };
   switch (kind) {
     case 'wave': set(0.1, 0.15, -0.1, -2.6, -0.3 + s * 0.4, -0.3, 0, 0, 0.05, 0.05); break;

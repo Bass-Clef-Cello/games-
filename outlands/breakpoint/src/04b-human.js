@@ -120,23 +120,64 @@ function strandGeo(strands, sides = 4) {
 // ---------------------------------------------------------------------------
 // Body types & per-character variety
 // ---------------------------------------------------------------------------
+// Two underlying body structures, each with its own builds. Male bodies have broader shoulders and a V-taper,
+// a straighter waist and a narrower pelvis; female bodies have narrower shoulders, a shorter ribcage, a higher and
+// narrower waist, a wider pelvis set with the hip joints further apart, a slimmer neck and slightly longer legs
+// and shorter arms. Builds are looks only: every body has the same hitbox, speed, health and stats.
+//   sh shoulder half-width · chest/waist/hip widths · arm/leg girth · bust/pec/glute · tone muscle definition
+//   legK/armK limb length (the skeleton itself changes, not a scale) · neck thickness · belly · trap (trapezius)
 const BUILDS = {
-  // the house build every outfit uses: slim and straight, narrow shoulders, long legs, light muscle tone
-  standard: { sh: 0.3, chest: 0.19, waist: 0.166, hip: 0.178, arm: 0.86, leg: 0.95, bust: 0, pec: 0.008, glute: 0.016, h: 1.0, f: false, tone: 0.45 },
-  // the same shape, feminine: a touch narrower at the shoulders and waist, a little more at the hips, a light bust
-  fstandard: { sh: 0.285, chest: 0.183, waist: 0.148, hip: 0.19, arm: 0.8, leg: 0.95, bust: 0.026, pec: 0, glute: 0.022, h: 0.97, f: true, tone: 0.4 },
-  slim: { sh: 0.3, chest: 0.19, waist: 0.155, hip: 0.18, arm: 0.92, leg: 0.95, bust: 0, pec: 0.012, glute: 0.02, h: 1.0, f: false },
-  athletic: { sh: 0.325, chest: 0.208, waist: 0.168, hip: 0.185, arm: 1.02, leg: 1.0, bust: 0, pec: 0.022, glute: 0.022, h: 1.02, f: false },
-  broad: { sh: 0.345, chest: 0.228, waist: 0.198, hip: 0.2, arm: 1.12, leg: 1.08, bust: 0, pec: 0.026, glute: 0.024, h: 1.04, f: false },
-  fslim: { sh: 0.282, chest: 0.183, waist: 0.142, hip: 0.198, arm: 0.84, leg: 0.95, bust: 0.034, pec: 0, glute: 0.03, h: 0.96, f: true },
-  fathletic: { sh: 0.296, chest: 0.193, waist: 0.152, hip: 0.203, arm: 0.92, leg: 1.0, bust: 0.036, pec: 0, glute: 0.032, h: 0.98, f: true },
-  fcurvy: { sh: 0.29, chest: 0.192, waist: 0.15, hip: 0.218, arm: 0.9, leg: 1.04, bust: 0.044, pec: 0, glute: 0.04, h: 0.97, f: true },
+  mlean:     { name: 'Lean',     sex: 'm', kind: 'lean',     sh: 0.31, chest: 0.188, waist: 0.152, hip: 0.166,  arm: 0.84, leg: 0.9,  bust: 0, pec: 0.01,  glute: 0.012, tone: 0.55, legK: 1.025, armK: 1.01, neck: 0.92, f: false },
+  maverage:  { name: 'Average',  sex: 'm', kind: 'average',  sh: 0.326, chest: 0.202,   waist: 0.17, hip: 0.17, arm: 0.95, leg: 0.98, bust: 0, pec: 0.016, glute: 0.016, tone: 0.5,  legK: 1.0,   armK: 1.0,  neck: 1.0,  f: false },
+  mathletic: { name: 'Athletic', sex: 'm', kind: 'athletic', sh: 0.346, chest: 0.216, waist: 0.162, hip: 0.172, arm: 1.06, leg: 1.03, bust: 0, pec: 0.026, glute: 0.02,  tone: 0.95, legK: 1.01,  armK: 1.0,  neck: 1.08, f: false, trap: 1.1 },
+  mbroad:    { name: 'Broad',    sex: 'm', kind: 'broad',    sh: 0.366, chest: 0.236, waist: 0.192, hip: 0.186, arm: 1.14, leg: 1.1,  bust: 0, pec: 0.03,  glute: 0.022, tone: 0.75, legK: 0.99,  armK: 1.01, neck: 1.18, f: false, trap: 1.25, h: 1.012 },
+  mheavy:    { name: 'Heavyset', sex: 'm', kind: 'heavyset', sh: 0.35,  chest: 0.238, waist: 0.226, hip: 0.208, arm: 1.12, leg: 1.12, bust: 0, pec: 0.02,  glute: 0.03,  tone: 0.3,  legK: 0.975, armK: 0.99, neck: 1.15, f: false, belly: 0.028 },
+  flean:     { name: 'Lean',     sex: 'f', kind: 'lean',     sh: 0.258,  chest: 0.166, waist: 0.128, hip: 0.192, arm: 0.76, leg: 0.88, bust: 0.018, pec: 0, glute: 0.022, tone: 0.45, legK: 1.025, armK: 0.96, neck: 0.9,  f: true },
+  faverage:  { name: 'Average',  sex: 'f', kind: 'average',  sh: 0.266, chest: 0.174,  waist: 0.134, hip: 0.206, arm: 0.8,  leg: 0.96, bust: 0.03,  pec: 0, glute: 0.028, tone: 0.4,  legK: 1.012, armK: 0.96, neck: 0.95, f: true },
+  fathletic: { name: 'Athletic', sex: 'f', kind: 'athletic', sh: 0.278,  chest: 0.182, waist: 0.14, hip: 0.206, arm: 0.9,  leg: 1.0,  bust: 0.026, pec: 0, glute: 0.034, tone: 0.9,  legK: 1.015, armK: 0.97, neck: 0.98, f: true },
+  fstrong:   { name: 'Strong',   sex: 'f', kind: 'strong',   sh: 0.292, chest: 0.194,   waist: 0.152,  hip: 0.214, arm: 1.0,  leg: 1.06, bust: 0.032, pec: 0, glute: 0.036, tone: 0.95, legK: 1.0,   armK: 0.98, neck: 1.04, f: true, trap: 1.15, h: 0.985 },
+  fbroad:    { name: 'Broad',    sex: 'f', kind: 'broad',    sh: 0.29, chest: 0.2, waist: 0.165, hip: 0.236, arm: 0.98, leg: 1.1,  bust: 0.04,  pec: 0, glute: 0.042, tone: 0.45, legK: 0.99,  armK: 0.97, neck: 1.02, f: true, belly: 0.012 },
+  fcurvy:    { name: 'Curvy',    sex: 'f', kind: 'curvy',    sh: 0.272, chest: 0.184,  waist: 0.134, hip: 0.234, arm: 0.86, leg: 1.04, bust: 0.06, pec: 0, glute: 0.05, tone: 0.45, legK: 1.0,   armK: 0.96, neck: 0.95, f: true },
 };
+// older names still resolve
+Object.assign(BUILDS, { standard: BUILDS.maverage, fstandard: BUILDS.faverage, slim: BUILDS.mlean, athletic: BUILDS.mathletic, broad: BUILDS.mbroad, fslim: BUILDS.flean, fathletic2: BUILDS.fathletic });
+const BUILD_KEYS = ['maverage', 'faverage', 'mlean', 'mathletic', 'mbroad', 'mheavy', 'flean', 'fathletic', 'fstrong', 'fbroad', 'fcurvy'];
+const BUILD_LIST = { m: ['mlean', 'maverage', 'mathletic', 'mbroad', 'mheavy'], f: ['flean', 'faverage', 'fathletic', 'fstrong', 'fbroad', 'fcurvy'] };
+const FACE_VARIANTS = 8;
+// the closest build on the other body structure (for changing a skin's model in the Locker)
+function crossBuild(bk, sex) {
+  const B = BUILDS[bk] || BUILDS.maverage; if (B.sex === sex) return BUILD_KEYS.find(k => BUILDS[k] === B) || bk;
+  const want = { heavyset: 'broad', strong: 'athletic', curvy: 'average' }[B.kind] || B.kind, map = { broad: sex === 'm' ? 'mbroad' : 'fbroad' };
+  return BUILD_LIST[sex].find(k => BUILDS[k].kind === want) || map[want] || (sex === 'm' ? 'maverage' : 'faverage');
+}
+// every skin's own body
+const SKIN_BODY = {
+  recruit: 'maverage', scout: 'mlean', crooner: 'maverage', novaspark: 'fathletic', midnight: 'fcurvy', empress: 'fcurvy', blazekick: 'mathletic', dribble: 'mathletic', skyhook: 'mlean',
+  acequeen: 'fathletic', statichex: 'mlean', cometdrip: 'maverage', luckyhare: 'maverage', sugarcomet: 'flean', recon: 'mathletic', arctic: 'mbroad', desert: 'mathletic', explorer: 'mbroad',
+  neon: 'mlean', voyager: 'mathletic', labspec: 'faverage', knight: 'mbroad', guardian: 'fbroad', traveler: 'mheavy', skater: 'mlean', taco: 'mheavy', moose: 'mheavy',
+  lanternwarden: 'mlean', patchwork: 'mlean', moonlit: 'flean', hollowknight: 'mbroad', gravex: 'maverage', specguard: 'fstrong', pumpkinmon: 'mheavy', midcreature: 'mbroad',
+  auroravan: 'fathletic', snowglobe: 'maverage', frostguard: 'mbroad', winterfox: 'maverage', northpilot: 'mathletic', toymaker: 'mheavy', glacierknight: 'mbroad', polar: 'mheavy',
+  washington: 'mbroad', franklin: 'mheavy', jefferson: 'mlean', adams: 'maverage', hamilton: 'mlean', madison: 'mlean', quarantine: 'mathletic', biobruiser: 'mbroad', patientzero: 'mlean',
+  outbreakprime: 'mathletic', embervan: 'mathletic', stoneheart: 'mbroad', galeborn: 'flean', tidecaller: 'fstrong', wraithweaver: 'flean', aurorasent: 'mathletic', magmamonarch: 'mbroad',
+  zeyro: 'mlean', maelstromq: 'fcurvy', primordial: 'mbroad', founder: 'mathletic', champion: 'mathletic',
+};
+for (const S of SKINS) if (!S[4].body && SKIN_BODY[S[0]]) S[4].body = SKIN_BODY[S[0]];
 const FEM_HAIR = ['long', 'ponytail', 'bun', 'braids', 'curls'];
 function bodyFor(o) {
   if (o.body && BUILDS[o.body]) return o.body;
   const fem = FEM_HAIR.includes(o.hairStyle) && o.hairStyle !== 'curls' || ['dress', 'bodysuit'].includes(o.topType) || o.pantsType === 'skirt' || (o.hairStyle === 'curls' && o.topType !== 'jacket');
-  return fem ? 'fstandard' : 'standard'; // every skin shares one body shape
+  return fem ? 'faverage' : 'maverage';
+}
+// the player's chosen body (Locker → Body): skin default, or a male / female model and build of their choice
+function playerOutfit(skinId) {
+  const o = outfitFor(skinId), P = (SAVE.data && SAVE.data.body) || {}; if (!P.sex && !P.build) return o;
+  const base = bodyFor(o), sex = P.sex || BUILDS[base].sex, bk = P.build && BUILDS[P.build] && BUILDS[P.build].sex === sex ? P.build : crossBuild(base, sex);
+  return Object.assign({}, o, { body: bk }, P.face != null ? { face: P.face } : {});
+}
+// bots wearing the same skin don't all share one body: about half get another build of the same structure
+function botOutfit(skinId, seed) {
+  const o = outfitFor(skinId), bk = bodyFor(o), r = (seed * 2654435761 >>> 0) % 1000 / 1000; if (r < 0.5 || o.topType === 'mascot') return o;
+  const L = BUILD_LIST[BUILDS[bk].sex]; return Object.assign({}, o, { body: L[Math.floor(r * 2000) % L.length], face: seed % FACE_VARIANTS });
 }
 const EYE_COLS = [0x5a3a22, 0x6b4a2a, 0x3a2a1a, 0x4a7a4a, 0x3a6a9a, 0x7a6a3a];
 
@@ -317,21 +358,21 @@ function pantsFabric(o) { if (o.pantsType === 'cargo') return 'canvas'; if (o.pa
 function buildCharacter(outfit, opt = {}) {
   if (!scene.environment) { scene.environment = humanEnvMap(); scene.environmentIntensity = 0.55; }
   const o = outfit, root = new THREE.Group(), R = { parts: [] }, bk = bodyFor(o), bt = BUILDS[bk], fem = bt.f;
-  const variant = hHash(JSON.stringify(o) + 'v') % 5;
+  const variant = o.face != null ? o.face % FACE_VARIANTS : hHash(JSON.stringify(o) + 'v') % FACE_VARIANTS, SKL = buildSkel(bt);
   const topK = o.sparkle && ['bodysuit', 'dress'].includes(o.topType) ? 'sequin' : (TOP_FABRIC[o.topType] || 'cotton');
   const topMat = clothMat(topK, o.top), skin = skinMat(o.skin);
   const M = (g, m, x = 0, y = 0, z = 0, parent) => { const mesh = new THREE.Mesh(g, m); mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; if (parent) parent.add(mesh); return mesh; };
-  const fz = (x, y) => bodySurfaceZ(bk, x, y, true), bz = (x, y) => bodySurfaceZ(bk, x, y, false);
+  const fz = (x, y) => bodySurfaceZ(bk, x, y + SKL.d, true), bz = (x, y) => bodySurfaceZ(bk, x, y + SKL.d, false); // accessories fit this build's torso
   // --- skeleton (same joints and offsets as always: animation and hitboxes are unchanged)
-  const hips = new THREE.Group(); hips.position.y = 1.0; root.add(hips); R.hips = hips;
+  const hips = new THREE.Group(); hips.position.y = 1.0 + SKL.d; root.add(hips); R.hips = hips; R.hipOff = SKL.d; R.build = bk;
   const torso = new THREE.Group(); torso.position.y = 0.1; hips.add(torso); R.torso = torso;
   const neck = new THREE.Group(); neck.position.y = 0.6; torso.add(neck); R.neck = neck;
   const head = new THREE.Group(); head.position.y = 0.085; neck.add(head); R.head = head;
   R.arms = [-1, 1].map(s => {
     const sh = new THREE.Group(); sh.position.set(s * bt.sh, 0.52, 0); torso.add(sh);
-    const el = new THREE.Group(); el.position.y = -0.31; sh.add(el);
-    const wrist = new THREE.Group(); wrist.position.y = -0.27; el.add(wrist);
-    const grip = new THREE.Group(); grip.position.y = -0.32; el.add(grip);
+    const el = new THREE.Group(); el.position.y = -0.31 * SKL.armK; sh.add(el);
+    const wrist = new THREE.Group(); wrist.position.y = -0.27 * SKL.armK; el.add(wrist);
+    const grip = new THREE.Group(); grip.position.y = -0.32 * SKL.armK; el.add(grip);
     const handM = o.gloves ? clothMat('leather', o.gloves) : skin;
     const hRelax = M(handGeo(s, 'relax', fem), handM, 0, 0.012, 0, wrist), hGrip = M(handGeo(s, 'grip', fem), handM, 0, 0.012, 0, wrist); hGrip.visible = false;
     const hLo = M(mittenGeo(), handM, 0, 0.012, 0, wrist); hLo.visible = false;
@@ -339,8 +380,8 @@ function buildCharacter(outfit, opt = {}) {
   });
   R.legs = [-1, 1].map(s => {
     const hp = new THREE.Group(); hp.position.set(s * (bt.hip * 0.6), -0.05, 0); hips.add(hp);
-    const kn = new THREE.Group(); kn.position.y = -0.42; hp.add(kn);
-    const ft = new THREE.Group(); ft.position.y = -0.44; kn.add(ft);
+    const kn = new THREE.Group(); kn.position.y = -0.42 * SKL.legK; hp.add(kn);
+    const ft = new THREE.Group(); ft.position.y = -0.44 * SKL.legK; kn.add(ft);
     return { hp, kn, ft, side: s };
   });
   // --- one continuous skinned body with the outfit painted on (near and far detail levels)
@@ -388,7 +429,7 @@ function buildCharacter(outfit, opt = {}) {
   R.weapon = new THREE.Group(); R.arms[1].grip.add(R.weapon); R.weapon.rotation.x = Math.PI / 2;
   // soft contact shadow (ambient occlusion where the feet meet the ground)
   const blob = new THREE.Mesh(geo('blobG', () => { const g = new THREE.PlaneGeometry(1.1, 1.1); g.rotateX(-Math.PI / 2); return g; }), BLOB_MAT()); blob.position.y = 0.025; blob.renderOrder = 2; root.add(blob); R.blob = blob;
-  root.scale.setScalar(bt.h * (o.topType === 'mascot' ? 1.02 : 1));
+  root.scale.setScalar((bt.h ?? (bt.f ? 0.975 : 1)) * (o.topType === 'mascot' ? 1.02 : 1)); // a small overall height difference on top of the different skeletons
   // bind the skin in its sculpted pose (arms and legs slightly open), then return to rest
   for (const A of R.arms) A.sh.rotation.z = A.side * AP; for (const L of R.legs) L.hp.rotation.z = L.side * LP;
   root.updateMatrixWorld(true);

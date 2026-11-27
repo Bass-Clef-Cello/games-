@@ -14,7 +14,7 @@ function createActor(o) {
     element: null, superCharge: 0, superCd: 0, abCd: [0, 0, 0], m1Cd: 0, fireCd: 0, reloadT: 0, healT: 0, swingT: 0, kick: 0,
     invuln: 0, stats: newStats(), skinId: 'recruit', back: null, glider: null, wrap: null, fallVy: 0, lastPos: new THREE.Vector3(),
   }, o);
-  a.rig = buildCharacter(outfitFor(a.skinId)); a.model = a.rig.root; scene.add(a.model);
+  a.rig = buildCharacter(a.bodyVar ? botOutfit(a.skinId, a.id) : outfitFor(a.skinId)); a.model = a.rig.root; scene.add(a.model);
   if (a.back) setBack(a.rig, COSMETICS[a.back]); if (a.rig.cape === undefined) { }
   a.heldKey = ''; ACTORS.push(a); return a;
 }

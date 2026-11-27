@@ -15,13 +15,13 @@ const MINI = { list: [], shells: [], snares: [], decoys: [] };
 const MINI_STATS = { hp: 200, shield: 350, credits: 125, guardR: 75 };
 const MINIS = {
   hale: { name: 'Commander Hale', title: 'The Warmaster', poi: 'Ironwatch Outpost', weapon: 'ar42', level: 'hale', team: 910, size: 1.04, ammo: { medium: 300 }, special: 'Tactical Barrage', cd: 16,
-    outfit: O(SK.c, 0x3e4a30, 'armor', 0x2e3230, 0x2e3230, 'cargo', 0x1e1e1e, 'boot', 0x2a2218, 'short', { gloves: 0x2a2a26 }) },
+    outfit: O(SK.c, 0x3e4a30, 'armor', 0x2e3230, 0x2e3230, 'cargo', 0x1e1e1e, 'boot', 0x2a2218, 'short', { gloves: 0x2a2a26, body: 'mathletic' }) },
   ragnar: { name: 'Ragnar', title: 'The Frostborn', poi: 'Frostfang Keep', weapon: 'frostcleaver', level: 'ragnar', team: 911, size: 1.12, speedK: 1.45, ammo: {}, special: 'Berserker Rush', cd: 10, melee: true,
-    outfit: O(SK.a, 0x5a4632, 'armor', 0x8a8e94, 0x3a3026, 'pants', 0x3a2a1c, 'boot', 0xc8742a, 'long', { gloves: 0x4a3a2a }) },
+    outfit: O(SK.a, 0x5a4632, 'armor', 0x8a8e94, 0x3a3026, 'pants', 0x3a2a1c, 'boot', 0xc8742a, 'long', { gloves: 0x4a3a2a, body: 'mbroad' }) },
   morrow: { name: 'Morrow', title: 'The Relic Keeper', poi: 'Gloamwatch Ruins', weapon: 'relicburst', level: 'morrow', team: 912, size: 1.06, ammo: { medium: 300 }, special: 'Phantom Decoy', cd: 15,
-    outfit: O(0xb8a898, 0x4a1a22, 'armor', 0xc8a040, 0x262426, 'pants', 0x1e1c1e, 'boot', 0x111111, 'bald', { hat: 'hood', hatCol: 0x3a1218, back: 'cape', backCol: 0x3a1218, gloves: 0x2a2224 }) },
+    outfit: O(0xb8a898, 0x4a1a22, 'armor', 0xc8a040, 0x262426, 'pants', 0x1e1c1e, 'boot', 0x111111, 'bald', { hat: 'hood', hatCol: 0x3a1218, back: 'cape', backCol: 0x3a1218, gloves: 0x2a2224, body: 'mlean' }) },
   vexa: { name: 'Vexa', title: 'The Marsh Stalker', poi: 'Mirefang Camp', weapon: 'marshfang', level: 'vexa', team: 913, size: 1.0, speedK: 1.15, ammo: { bolts: 90 }, special: 'Thorn Snare', cd: 12,
-    outfit: O(SK.d, 0x3a4a2a, 'jacket', 0x6a4a2a, 0x3e3424, 'cargo', 0x2a2218, 'boot', 0x1a140e, 'long', { hat: 'hood', hatCol: 0x2e3a22, back: 'quiver', backCol: 0x5a3e24, gloves: 0x4a3420 }) },
+    outfit: O(SK.d, 0x3a4a2a, 'jacket', 0x6a4a2a, 0x3e3424, 'cargo', 0x2a2218, 'boot', 0x1a140e, 'long', { hat: 'hood', hatCol: 0x2e3a22, back: 'quiver', backCol: 0x5a3e24, gloves: 0x4a3420, body: 'fathletic' }) },
 };
 
 // --- looks: extra armour and gear hung on the shared rig ----------------------------------------------------

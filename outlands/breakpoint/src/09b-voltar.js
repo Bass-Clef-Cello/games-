@@ -41,7 +41,7 @@ function voltarHoloTex() {
   VOLTAR.tex = new THREE.CanvasTexture(c); VOLTAR.tex.wrapS = THREE.RepeatWrapping; return VOLTAR.tex;
 }
 function buildVoltarModel(a) {
-  const rig = buildCharacter(O(0x222428, VC.black, 'armor', VC.purple, VC.black2, 'pants', VC.black, 'boot', 0x111111, 'bald', { hat: 'knighthelm', hatCol: VC.black, glow: VC.g3, gloves: VC.black2 }));
+  const rig = buildCharacter(O(0x222428, VC.black, 'armor', VC.purple, VC.black2, 'pants', VC.black, 'boot', 0x111111, 'bald', { hat: 'knighthelm', hatCol: VC.black, glow: VC.g3, gloves: VC.black2, body: 'mbroad' }));
   const V = { spin: [], orbit: [], panels: [], glow: [], holo: [], vents: [], rig };
   const armor = new THREE.MeshStandardMaterial({ color: VC.black, metalness: 0.75, roughness: 0.62 });
   const armor2 = new THREE.MeshStandardMaterial({ color: VC.black2, metalness: 0.8, roughness: 0.4 });

@@ -38,12 +38,12 @@ function lobbySeason() { // seasonal dressing on the lobby islands
 }
 function lobbyCharacter(skinId, backId) {
   if (LOBBY.rig) LOBBY.scene.remove(LOBBY.rig.root);
-  LOBBY.rig = buildCharacter(outfitFor(skinId)); if (backId) setBack(LOBBY.rig, COSMETICS[backId]); LOBBY.scene.add(LOBBY.rig.root);
+  LOBBY.rig = buildCharacter(skinId === SAVE.data.equipped.skin || LOCK_PREVIEW_BODY ? playerOutfit(skinId) : outfitFor(skinId)); if (backId) setBack(LOBBY.rig, COSMETICS[backId]); LOBBY.scene.add(LOBBY.rig.root);
   LOBBY.rig.root.rotation.y = 0.35;
 }
 function lobbyMates(n) {
   for (const m of LOBBY.mates) LOBBY.scene.remove(m.root); LOBBY.mates = [];
-  for (let i = 0; i < n; i++) { const c = randomBotCosmetics(); const r = buildCharacter(outfitFor(c.skin)); r.root.position.set(i ? 2.9 : -2.9, 0.03, -1.6); r.root.scale.setScalar(0.92); r.root.rotation.y = i ? -0.3 : 0.3; LOBBY.scene.add(r.root); LOBBY.mates.push(r); }
+  for (let i = 0; i < n; i++) { const c = randomBotCosmetics(); const r = buildCharacter(botOutfit(c.skin, i * 7 + 3)); r.root.position.set(i ? 2.9 : -2.9, 0.03, -1.6); r.root.scale.setScalar(0.92); r.root.rotation.y = i ? -0.3 : 0.3; LOBBY.scene.add(r.root); LOBBY.mates.push(r); }
 }
 function renderLobby(dt) {
   if (LOBBY.rig) { animateRig(LOBBY.rig, { speed: 0, state: LOBBY.rig.anim.emote ? 'emote' : 'idle' }, dt); LOBBY.rig.root.rotation.y += LOBBY.spin * dt; if (LOBBY.rig.anim.emote && LOBBY.rig.anim.t - LOBBY.rig.anim.emoteT0 > 4) LOBBY.rig.anim.emote = null; }
@@ -129,15 +129,31 @@ function tabLocker(b) {
   const eq = SAVE.data.equipped; const owned = items.filter(i => SAVE.owns(i.id)).length;
   b.innerHTML = `<div class="left" style="width:min(640px,94vw)"><div class="pane"><div class="subtabs">${LOCK_CATS.map(([id, n]) => `<button class="btn small ${LOCK_CAT === id ? 'primary' : ''}" data-cat="${id}">${n}</button>`).join('')}</div>
     ${LOCK_CAT === 'emote' || LOCK_CAT === 'spray' ? `<div class="row" style="margin-top:10px"><span class="muted">Wheel slot:</span>${(LOCK_CAT === 'emote' ? eq.emotes : eq.sprays).map((id, i) => `<button class="btn small ${LOCK_SLOT === i ? 'primary' : ''}" data-slot="${i}">${i + 1}: ${esc(COSMETICS[id]?.name || '—')}</button>`).join('')}</div>` : ''}
-    <p class="muted" style="margin:10px 0">${owned} of ${items.length} owned. Cosmetics never change gameplay — every outfit uses the same body and hitbox.</p>
+    <p class="muted" style="margin:10px 0">${owned} of ${items.length} owned. Cosmetics never change gameplay: every body type and build has the same hitbox, health, speed and stats.</p>${LOCK_CAT === 'skin' ? bodyPickerHTML() : ''}
     <div class="grid">${items.map(i => cardHTML(i)).join('')}</div></div>
     <div class="pane"><div class="head" style="font-size:22px">Presets</div><div class="row" style="margin-top:8px">${SAVE.data.presets.map((p, i) => `<button class="btn small" data-load="${i}" ${p ? '' : 'disabled'}>Load ${i + 1}${p ? ': ' + esc(COSMETICS[p.skin]?.name || '') : ''}</button><button class="btn small ghost" data-save="${i}">Save ${i + 1}</button>`).join('')}</div></div></div>
     <div class="side" style="top:auto;height:auto;bottom:22px"><div class="pane" id="lockInfo"><span class="muted">Select an item to preview it.</span></div></div>`;
   $$('[data-cat]').forEach(x => x.onclick = () => { LOCK_CAT = x.dataset.cat; LOCK_SLOT = 0; tabLocker(b); });
+  wireBodyPicker(b);
   $$('[data-slot]').forEach(x => x.onclick = () => { LOCK_SLOT = +x.dataset.slot; tabLocker(b); });
   $$('[data-save]').forEach(x => x.onclick = () => { const i = +x.dataset.save; SAVE.data.presets[i] = JSON.parse(JSON.stringify(eq)); SAVE.save(); toast(`Saved preset ${i + 1}`); tabLocker(b); });
   $$('[data-load]').forEach(x => x.onclick = () => { const p = SAVE.data.presets[+x.dataset.load]; if (!p) return; Object.assign(SAVE.data.equipped, JSON.parse(JSON.stringify(p))); SAVE.save(); lobbyCharacter(eq.skin, eq.back); toast('Preset loaded'); tabLocker(b); });
   $$('#tabBody .card').forEach(x => x.onclick = () => lockerSelect(COSMETICS[x.dataset.id], b));
+}
+// --- body type: male or female base model, a build, and a face (all cosmetic) ---------------------------------------
+let LOCK_PREVIEW_BODY = true;
+function bodyPickerHTML() {
+  const P = SAVE.data.body || {}, eqo = outfitFor(SAVE.data.equipped.skin), def = bodyFor(eqo), cur = bodyFor(playerOutfit(SAVE.data.equipped.skin)), sex = BUILDS[cur].sex;
+  return `<div class="bodyPick"><div class="spread"><b>Body</b><span class="muted small">This skin's own body: ${BUILDS[def].sex === 'm' ? 'Male' : 'Female'} · ${BUILDS[def].name}</span></div>
+    <div class="row"><span class="muted small">Model</span><button class="btn small ${!P.sex ? 'primary' : ''}" data-bsex="">Skin default</button><button class="btn small ${P.sex === 'm' ? 'primary' : ''}" data-bsex="m">Male</button><button class="btn small ${P.sex === 'f' ? 'primary' : ''}" data-bsex="f">Female</button></div>
+    <div class="row"><span class="muted small">Build</span><button class="btn small ${!P.build ? 'primary' : ''}" data-bbuild="">Default</button>${BUILD_LIST[sex].map(k => `<button class="btn small ${P.build === k ? 'primary' : ''}" data-bbuild="${k}">${BUILDS[k].name}</button>`).join('')}</div>
+    <div class="row"><span class="muted small">Face</span><button class="btn small ${P.face == null ? 'primary' : ''}" data-bface="">Default</button>${Array.from({ length: FACE_VARIANTS }, (_, i) => `<button class="btn small ${P.face === i ? 'primary' : ''}" data-bface="${i}">${i + 1}</button>`).join('')}</div></div>`;
+}
+function wireBodyPicker(b) {
+  const P = () => SAVE.data.body || (SAVE.data.body = {}), re = () => { SAVE.save(); lobbyCharacter(SAVE.data.equipped.skin, SAVE.data.equipped.back); tabLocker(b); };
+  $$('[data-bsex]').forEach(x => x.onclick = () => { AUDIO.ui(); const p = P(); p.sex = x.dataset.bsex || null; p.build = null; re(); });
+  $$('[data-bbuild]').forEach(x => x.onclick = () => { AUDIO.ui(); const p = P(); p.build = x.dataset.bbuild || null; if (p.build && !p.sex) p.sex = BUILDS[p.build].sex; re(); });
+  $$('[data-bface]').forEach(x => x.onclick = () => { AUDIO.ui(); const p = P(); p.face = x.dataset.bface === '' ? null : +x.dataset.bface; re(); });
 }
 function lockerSelect(it, b) {
   AUDIO.ui(); const owned = SAVE.owns(it.id), eq = SAVE.data.equipped;

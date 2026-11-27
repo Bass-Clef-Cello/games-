@@ -88,52 +88,58 @@ function surfaceNets(fn, lo, hi, h) {
 // clusters: 0 trunk, 1/2 left/right arm, 3/4 left/right leg
 // ---------------------------------------------------------------------------
 function rotZ(p, piv, th) { const c = Math.cos(th), s = Math.sin(th), x = p[0] - piv[0], y = p[1] - piv[1]; return [piv[0] + x * c - y * s, piv[1] + x * s + y * c, p[2]]; }
+// skeleton of a build: leg and arm length, and how far the pelvis and everything above it rises or drops
+function buildSkel(bt) { const legK = bt.legK ?? 1, armK = bt.armK ?? 1; return { legK, armK, d: 0.85 * (legK - 1) }; }
 function bodySetup(bt) {
   const P = [], f = bt.f, ar = bt.arm, lg = bt.leg, tm = 0.72 + 0.28 * (bt.tone ?? 1); // tone: how pronounced the muscles are
+  const K = buildSkel(bt), d = K.d, shY = 1.62 + d;
+  const T = p => [p[0], p[1] + d, p[2]];                                  // trunk, neck and shoulders ride on the pelvis
+  const Ay = y => shY - (1.62 - y) * K.armK;                              // arm landmarks along a longer or shorter arm
+  const Ly = y => 0.1 + (y - 0.1) * K.legK;                               // leg landmarks along a longer or shorter leg (feet stay on the ground)
   const E = (c, r, g, cl, k = 0.03) => P.push(primBox({ t: 0, c, r, g, cl, k }));
   const C = (a, b, r1, r2, g, cl, k = 0.03) => P.push(primBox({ t: 1, a, bb: b, r1, r2, g, cl, k }));
   const cw = bt.chest * 1.06, cd = bt.chest * 0.66, ww = bt.waist * 1.08, wd = bt.waist * 0.74, hw = bt.hip * 1.0, hd = bt.hip * 0.7;
-  // trunk
-  E([0, 1.47, -0.012], [cw, 0.19, cd], 1, 0, 0.07);
-  E([0, 1.26, 0.0], [ww, 0.15, wd], 1, 0, 0.08);
-  E([0, 1.03, -0.01], [hw, 0.125, hd], 0, 0, 0.07);
-  E([0, 1.33, 0.012], [(ww * 0.8) * tm, 0.1, (wd * 0.62) * tm], 1, 0, 0.06); // belly / abdominals (flat front)
+  // trunk: the female ribcage is shorter and sits a little higher, with a higher, narrower waist above a wider pelvis
+  E(T([0, f ? 1.48 : 1.47, -0.012]), [cw, f ? 0.175 : 0.19, cd], 1, 0, 0.07);
+  E(T([0, f ? 1.275 : 1.26, 0.0]), [ww, f ? 0.14 : 0.15, wd], 1, 0, 0.08);
+  E(T([0, f ? 1.04 : 1.03, -0.01]), [hw, f ? 0.135 : 0.125, hd * (f ? 1.06 : 1)], 0, 0, 0.07);
+  E(T([0, 1.33, 0.012 + (bt.belly || 0) * 0.5]), [(ww * 0.8) * tm + (bt.belly || 0) * 0.5, 0.1 + (bt.belly || 0) * 0.6, (wd * 0.62) * tm + (bt.belly || 0)], 1, 0, 0.06); // belly / abdominals
   for (const s of [-1, 1]) {
     const gl = 0.85 + bt.glute * 5;
-    E([s * 0.074, 0.975, -hd * 0.5], [0.082 * gl, 0.088 * gl, 0.07 * gl], 0, 0, 0.045);
-    if (f) E([s * 0.08, 1.462, cd * 0.55], [0.06 + bt.bust * 0.35, 0.058 + bt.bust * 0.3, 0.045 + bt.bust * 0.85], 1, 0, 0.035);
-    else E([s * 0.083, 1.5, cd * 0.52], [0.085, 0.058, 0.03 + bt.pec * 1.1], 1, 0, 0.045);
-    E([s * 0.1, 1.42, -cd * 0.52], [(0.075) * tm, 0.13, (0.035) * tm], 1, 0, 0.05); // lats & shoulder blades
-    C([s * 0.035, 1.715, -0.025], [s * (bt.sh - 0.06), 1.63, -0.01], 0.04 * (f ? 0.9 : 1) * tm, 0.044 * ar * tm, 1, 0, 0.05); // trapezius / shoulder line
-    E([s * (cw * 0.82), 1.11, 0.0], [0.05, 0.06, 0.06], 0, 0, 0.05); // hip bones (iliac crest)
+    E(T([s * 0.074 * (f ? 1.06 : 1), 0.975, -hd * 0.5]), [0.082 * gl, 0.088 * gl, 0.07 * gl], 0, 0, 0.045);
+    if (f) E(T([s * 0.08, 1.462, cd * 0.55]), [0.06 + bt.bust * 0.35, 0.058 + bt.bust * 0.3, 0.045 + bt.bust * 0.85], 1, 0, 0.035);
+    else E(T([s * 0.083, 1.5, cd * 0.52]), [0.085 * (bt.sh / 0.3), 0.058, 0.03 + bt.pec * 1.1], 1, 0, 0.045);
+    E(T([s * 0.1 * (bt.sh / 0.3), 1.42, -cd * 0.52]), [(f ? 0.066 : 0.075 * (bt.sh / 0.3)) * tm, 0.13, (0.035) * tm], 1, 0, 0.05); // lats & shoulder blades (a male V-taper)
+    C(T([s * 0.035, 1.715, -0.025]), T([s * (bt.sh - 0.06), 1.63, -0.01]), 0.04 * (f ? 0.86 : 1) * tm * (bt.trap ?? 1), 0.044 * ar * tm, 1, 0, 0.05); // trapezius / shoulder line
+    E(T([s * (f ? hw * 0.92 : cw * 0.82), f ? 1.1 : 1.11, 0.0]), [0.05, 0.06, 0.06], 0, 0, 0.05); // hip bones (iliac crest): wider set on the female pelvis
   }
-  C([0, 1.6, -0.012], [0, 1.9, 0.0], f ? 0.054 : 0.064, f ? 0.05 : 0.058, 2, 0, 0.04);
+  const nk = bt.neck ?? 1; C(T([0, 1.6, -0.012]), T([0, 1.9, 0.0]), (f ? 0.05 : 0.064) * nk, (f ? 0.046 : 0.058) * nk, 2, 0, 0.04); // a slimmer female neck
   // arms, sculpted hanging straight down, then opened to the bind pose
-  const J = { sh: [], el: [], wr: [], aDir: [], hip: [], kn: [], an: [], lDir: [] };
+  const J = { sh: [], el: [], wr: [], aDir: [], hip: [], kn: [], an: [], lDir: [], d, K };
   for (const s of [-1, 1]) {
-    const cl = s < 0 ? 1 : 2, sh = [s * bt.sh, 1.62, 0], R = p => rotZ(p, sh, s * AP), x = s * bt.sh;
-    const el = R([x, 1.31, 0]), wr = R([x, 1.045, 0]);
+    const cl = s < 0 ? 1 : 2, sh = [s * bt.sh, shY, 0], R = p => rotZ(p, sh, s * AP), x = s * bt.sh;
+    const el = R([x, Ay(1.31), 0]), wr = R([x, Ay(1.045), 0]);
     J.sh.push(sh); J.el.push(el); J.wr.push(wr); const ad = [el[0] - sh[0], el[1] - sh[1], el[2] - sh[2]], al = Math.hypot(...ad); J.aDir.push(ad.map(v => v / al));
-    E(R([x + s * 0.004, 1.6, 0]), [(0.058 * ar) * tm, 0.07 * ar, (0.062 * ar) * tm], 3, cl, 0.03); // deltoid
-    C(R([x, 1.6, 0]), el, 0.046 * ar, 0.036 * ar, 3, cl, 0.03);
-    E(R([x, 1.44, 0.014]), [(0.034 * ar) * tm, 0.07, (0.034 * ar) * tm], 3, cl, 0.035); // biceps
-    E(R([x, 1.47, -0.016]), [(0.036 * ar) * tm, 0.08, (0.036 * ar) * tm], 3, cl, 0.035); // triceps
-    C(el, wr, 0.037 * ar, 0.025 * ar, 4, cl, 0.03);
-    E(R([x, 1.24, 0.004]), [(0.038 * ar) * tm, 0.075, (0.033 * ar) * tm], 4, cl, 0.035); // forearm muscles
-    E(R([x, 1.05, 0]), [0.034 * ar, 0.02, 0.022 * ar], 4, cl, 0.02); // wrist
+    E(R([x + s * 0.004, Ay(1.6), 0]), [(0.058 * ar) * tm, 0.07 * ar, (0.062 * ar) * tm], 3, cl, 0.03); // deltoid
+    C(R([x, Ay(1.6), 0]), el, 0.046 * ar, 0.036 * ar, 3, cl, 0.03);
+    E(R([x, Ay(1.44), 0.014]), [(0.034 * ar) * tm, 0.07 * K.armK, (0.034 * ar) * tm], 3, cl, 0.035); // biceps
+    E(R([x, Ay(1.47), -0.016]), [(0.036 * ar) * tm, 0.08 * K.armK, (0.036 * ar) * tm], 3, cl, 0.035); // triceps
+    C(el, wr, 0.037 * ar, 0.025 * ar * (f ? 0.92 : 1), 4, cl, 0.03);
+    E(R([x, Ay(1.24), 0.004]), [(0.038 * ar) * tm, 0.075 * K.armK, (0.033 * ar) * tm], 4, cl, 0.035); // forearm muscles
+    E(R([x, Ay(1.05), 0]), [0.034 * ar * (f ? 0.9 : 1), 0.02, 0.022 * ar], 4, cl, 0.02); // wrist
   }
   for (const s of [-1, 1]) {
-    const cl = s < 0 ? 3 : 4, hx = s * bt.hip * 0.6, hip = [hx, 0.95, 0], R = p => rotZ(p, hip, s * LP);
-    const kn = R([hx, 0.53, 0]), an = R([hx, 0.1, 0]);
+    const cl = s < 0 ? 3 : 4, hx = s * bt.hip * 0.6, hip = [hx, Ly(0.95), 0], R = p => rotZ(p, hip, s * LP * (f ? 0.8 : 1));
+    const kn = R([hx, Ly(0.53), 0]), an = R([hx, Ly(0.1), 0]);
     J.hip.push(hip); J.kn.push(kn); J.an.push(an); const ld = [kn[0] - hip[0], kn[1] - hip[1], kn[2] - hip[2]], ll = Math.hypot(...ld); J.lDir.push(ld.map(v => v / ll));
-    C(R([hx, 0.98, -0.005]), kn, 0.094 * lg, 0.056 * lg, 5, cl, 0.035);
-    E(R([hx + s * 0.006, 0.76, 0.03]), [(0.068 * lg) * tm, 0.16, (0.058 * lg) * tm], 5, cl, 0.04); // quadriceps
-    E(R([hx + s * 0.03, 0.85, -0.005]), [(0.066 * lg) * tm, 0.12, (0.07 * lg) * tm], 5, cl, 0.04); // outer thigh
-    E(R([hx - s * 0.02, 0.8, -0.02]), [(0.055 * lg) * tm, 0.12, (0.06 * lg) * tm], 5, cl, 0.04); // inner thigh / hamstring
-    E(R([hx, 0.535, 0.028]), [0.042, 0.048, 0.03], 6, cl, 0.025); // kneecap
-    C(kn, an, 0.052 * lg, 0.032 * lg, 6, cl, 0.03);
-    E(R([hx + s * 0.004, 0.39, -0.03]), [(0.046 * lg) * tm, 0.105, (0.048 * lg) * tm], 6, cl, 0.04); // calf
-    E(R([hx, 0.11, 0]), [0.036, 0.03, 0.04], 6, cl, 0.02); // ankle
+    C(R([hx, Ly(0.98), -0.005]), kn, 0.094 * lg, 0.056 * lg, 5, cl, 0.035);
+    E(R([hx + s * 0.006, Ly(0.76), 0.03]), [(0.068 * lg) * tm, 0.16 * K.legK, (0.058 * lg) * tm], 5, cl, 0.04); // quadriceps
+    E(R([hx + s * (f ? 0.036 : 0.03), Ly(f ? 0.87 : 0.85), -0.005]), [(0.066 * lg) * tm * (f ? 1.08 : 1), 0.12 * K.legK, (0.07 * lg) * tm], 5, cl, 0.04); // outer thigh (fuller and higher on the female hip)
+    E(R([hx - s * 0.02, Ly(0.8), -0.02]), [(0.055 * lg) * tm, 0.12 * K.legK, (0.06 * lg) * tm], 5, cl, 0.04); // inner thigh / hamstring
+    E(R([hx, Ly(0.535), 0.028]), [0.042, 0.048, 0.03], 6, cl, 0.025); // kneecap
+    C(kn, an, 0.052 * lg, 0.032 * lg * (f ? 0.92 : 1), 6, cl, 0.03);
+    E(R([hx + s * 0.004, Ly(0.39), -0.03]), [(0.046 * lg) * tm, 0.105 * K.legK, (0.048 * lg) * tm], 6, cl, 0.04); // calf
+    E(R([hx, Ly(0.11), 0]), [0.036 * (f ? 0.92 : 1), 0.03, 0.04], 6, cl, 0.02); // ankle
   }
   return { P, J, bt };
 }
@@ -155,11 +161,12 @@ const BODY_H = [0.0155, 0.025, 0.04], HEAD_H = [0.0075, 0.013, 0.024];
 function bodyGeo(bk, lod) {
   const key = bk + '|' + lod; if (_bgCache.has(key)) return _bgCache.get(key);
   const B = bodySetup(BUILDS[bk]), h = BODY_H[lod], o = {};
-  const M = surfaceNets((x, y, z) => evalBody(B, x, y, z), [-0.56, 0.05, -0.27], [0.56, 1.94, 0.29], h);
+  const M = surfaceNets((x, y, z) => evalBody(B, x, y, z), [-0.56, 0.05, -0.27], [0.56, 1.94 + Math.max(0, B.J.d), 0.29], h), D = B.J.d, AK = B.J.K.armK, LK = B.J.K.legK;
   const n = M.P.length / 3, lab = new Uint8Array(n), side = new Int8Array(n), tp = new Float32Array(n), uv = new Float32Array(n * 2), fold = new Float32Array(n), sI = new Uint16Array(n * 4), sW = new Float32Array(n * 4);
   const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], J = B.J;
   for (let v = 0; v < n; v++) {
-    const x = M.P[v * 3], y = M.P[v * 3 + 1], z = M.P[v * 3 + 2], p = [x, y, z]; evalBody(B, x, y, z, o);
+    const x = M.P[v * 3], y0 = M.P[v * 3 + 1], z = M.P[v * 3 + 2], p = [x, y0, z]; evalBody(B, x, y0, z, o);
+    const y = y0 - D; // trunk landmarks measured from the pelvis, so every build's clothing lines up the same way
     let L = o.lab, si = o.cl === 1 || o.cl === 3 ? 0 : o.cl === 2 || o.cl === 4 ? 1 : (x < 0 ? 0 : 1);
     if (o.cl === 0 && L >= 3) L = 1; if (L === 2 && y < 1.69) L = 1; lab[v] = L; side[v] = si;
     const W = new Float32Array(12);
@@ -167,27 +174,27 @@ function bodyGeo(bk, lod) {
       const wHip = 1 - sstep(1.04, 1.2, y), wNeck = sstep(1.64, 1.74, y), wHead = sstep(1.8, 1.88, y);
       W[0] = wHip; W[1] = (1 - wHip) * (1 - wNeck); W[2] = wNeck * (1 - wHead); W[3] = wNeck * wHead;
       for (let s = 0; s < 2; s++) { // shoulders pull the edge of the chest, hips pull the top of the thigh
-        const sx = s ? 1 : -1, sh = J.sh[s], ds = Math.hypot(x - sh[0], y - sh[1], z - sh[2]);
+        const sx = s ? 1 : -1, sh = J.sh[s], ds = Math.hypot(x - sh[0], y0 - sh[1], z - sh[2]);
         const wa = 0.3 * (1 - sstep(0.04, 0.1, ds)) * sstep(B.bt.sh * 0.5, B.bt.sh * 0.85, x * sx);
         if (wa > 0) { for (let b = 0; b < 12; b++) W[b] *= 1 - wa; W[4 + s * 2] += wa; }
-        const hp = J.hip[s], dh = Math.hypot(x - hp[0], y - hp[1], z - hp[2]);
-        const wl = 0.5 * (1 - sstep(0.05, 0.15, dh)) * (y < hp[1] + 0.03 ? 1 : 0.4) * sstep(0, 0.05, x * sx);
+        const hp = J.hip[s], dh = Math.hypot(x - hp[0], y0 - hp[1], z - hp[2]);
+        const wl = 0.5 * (1 - sstep(0.05, 0.15, dh)) * (y0 < hp[1] + 0.03 ? 1 : 0.4) * sstep(0, 0.05, x * sx);
         if (wl > 0) { for (let b = 0; b < 12; b++) W[b] *= 1 - wl; W[8 + s * 2] += wl; }
       }
       uv[v * 2] = Math.atan2(x, z) * 0.16; uv[v * 2 + 1] = y; tp[v] = y;
       fold[v] = Math.max(0, 1 - Math.abs(y - 1.13) / 0.06) * 0.8;
     } else if (L <= 4) {
-      const sh = J.sh[si], el = J.el[si], d = J.aDir[si], de = dot3([x - el[0], y - el[1], z - el[2]], d), dsh = dot3([x - sh[0], y - sh[1], z - sh[2]], d);
+      const sh = J.sh[si], el = J.el[si], d = J.aDir[si], de = dot3([x - el[0], y0 - el[1], z - el[2]], d), dsh = dot3([x - sh[0], y0 - sh[1], z - sh[2]], d);
       const wF = sstep(-0.035, 0.035, de), wArm = 0.3 + 0.7 * sstep(-0.1, -0.01, dsh); // everything from the shoulder joint down moves with the arm, so the swing pivots right at the shoulder
       W[4 + si * 2] = (1 - wF) * wArm; W[5 + si * 2] = wF; W[1] = (1 - wF) * (1 - wArm);
-      tp[v] = L === 3 ? dsh / 0.31 : 1 + de / 0.265;
-      const ax = sh[0] + d[0] * dsh, ay = sh[1] + d[1] * dsh; uv[v * 2] = Math.atan2((x - ax) * (si ? 1 : -1), z) * 0.05; uv[v * 2 + 1] = -dsh;
+      tp[v] = L === 3 ? dsh / (0.31 * AK) : 1 + de / (0.265 * AK); // sleeves end at the same point of any arm
+      const ax = sh[0] + d[0] * dsh; uv[v * 2] = Math.atan2((x - ax) * (si ? 1 : -1), z) * 0.05; uv[v * 2 + 1] = -dsh;
       fold[v] = Math.max(0, 1 - Math.abs(de) / 0.07) * (z > 0 ? 1 : 0.5) + Math.max(0, 1 - Math.abs(dsh) / 0.05) * 0.4;
     } else {
-      const hp = J.hip[si], kn = J.kn[si], d = J.lDir[si], dk = dot3([x - kn[0], y - kn[1], z - kn[2]], d), dh = dot3([x - hp[0], y - hp[1], z - hp[2]], d);
+      const hp = J.hip[si], kn = J.kn[si], d = J.lDir[si], dk = dot3([x - kn[0], y0 - kn[1], z - kn[2]], d), dh = dot3([x - hp[0], y0 - hp[1], z - hp[2]], d);
       const wS = sstep(-0.04, 0.04, dk), wLeg = 0.5 + 0.5 * sstep(-0.06, 0.07, dh); // hip joint pivots cleanly at the top of the thigh
       W[8 + si * 2] = (1 - wS) * wLeg; W[9 + si * 2] = wS; W[0] = (1 - wS) * (1 - wLeg);
-      tp[v] = L === 5 ? dh / 0.42 : 1 + dk / 0.44;
+      tp[v] = L === 5 ? dh / (0.42 * LK) : 1 + dk / (0.44 * LK); // shorts and socks end at the same point of any leg
       const ax = hp[0] + d[0] * dh; uv[v * 2] = Math.atan2((x - ax) * (si ? 1 : -1), z) * 0.07; uv[v * 2 + 1] = -dh;
       fold[v] = Math.max(0, 1 - Math.abs(dk) / 0.08) * (z < 0 ? 1 : 0.4) + Math.max(0, 1 - Math.abs(dh - 0.02) / 0.06) * (z > 0 ? 0.6 : 0.2);
     }
@@ -199,7 +206,7 @@ function bodyGeo(bk, lod) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(M.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(M.N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(sI, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sW, 4)); g.setAttribute('fold', new THREE.BufferAttribute(fold, 1));
-  g.setAttribute('lab', new THREE.BufferAttribute(new Float32Array(lab), 1)); g.setAttribute('tp', new THREE.BufferAttribute(tp, 1));
+  g.setAttribute('lab', new THREE.BufferAttribute(new Float32Array(lab), 1)); g.setAttribute('tp', new THREE.BufferAttribute(tp, 1)); g.setAttribute('yo', new THREE.BufferAttribute(new Float32Array(n).fill(D), 1));
   g.setIndex(new THREE.BufferAttribute(M.I, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.5); g.boundingBox = new THREE.Box3(new THREE.Vector3(-1, -0.2, -1), new THREE.Vector3(1, 2.4, 1));
   const res = { g, lab, side, tp, B }; _bgCache.set(key, res); return res;
 }
@@ -269,11 +276,11 @@ function bodyMaterial(o) {
   };
   const C = clothCfg(o); u.uCfg = { value: new THREE.Vector3(C.sleeve === 'none' ? 0 : C.sleeve === 'short' ? 1 : 2, ({ long: 0, shorts: 1, skirt: 2, bare: 3 })[C.legs], (C.halter ? 1 : 0) | (C.suit ? 2 : 0) | (C.socks ? 4 : 0) | (C.cuff ? 8 : 0) | (C.mascot ? 16 : 0)) };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, metalness: 0, normalMap: A.nrm, envMapIntensity: 0.55 });
-  m.userData.u = u; m.customProgramCacheKey = () => 'hbody5';
+  m.userData.u = u; m.customProgramCacheKey = () => 'hbody6';
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float fold; attribute float lab; attribute float tp; flat varying float vLab; varying float vT; varying vec3 vBody; varying vec2 vCUv; varying float vFold; uniform vec3 uThick; uniform vec3 uCfg;' + REG)
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLab = lab; vT = tp; vBody = position; vCUv = uv; vFold = fold; transformed += normal * dot(clothRegions(lab, tp, position, 1e-4).xyz, uThick);');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float fold; attribute float lab; attribute float tp; attribute float yo; flat varying float vLab; varying float vT; varying vec3 vBody; varying vec2 vCUv; varying float vFold; uniform vec3 uThick; uniform vec3 uCfg;' + REG)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvec3 bp = position - vec3(0.0, yo, 0.0); vLab = lab; vT = tp; vBody = bp; vCUv = uv; vFold = fold; transformed += normal * dot(clothRegions(lab, tp, bp, 1e-4).xyz, uThick);');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 flat varying float vLab; varying float vT; varying vec3 vBody; varying vec2 vCUv; varying float vFold; uniform vec3 uCfg;
 uniform vec3 uCol[5]; uniform float uRough[5]; uniform float uMetal[5]; uniform float uNS[5]; uniform float uFab[5]; uniform float uRep[5];
@@ -331,7 +338,7 @@ normal = normalize(hTbn * mapN);`)
 // ---------------------------------------------------------------------------
 const EYE_C = { x: 0.052, y: 0.203, z: 0.123 };
 function headSetup(v, fem) {
-  const P = [], jaw = [1, 1.05, 0.94, 1.1, 1.0][v] * (fem ? 0.9 : 1), chin = [1, 0.9, 1.1, 1.0, 0.85][v], nose = [1, 1.1, 0.95, 1.15, 1.05][v] * (fem ? 0.86 : 1), cheek = [1, 1.1, 0.9, 1.05, 1.15][v];
+  const P = [], jaw = [1, 1.05, 0.94, 1.1, 1.0, 1.14, 0.97, 1.04][v] * (fem ? 0.88 : 1.02), chin = [1, 0.9, 1.1, 1.0, 0.85, 1.06, 0.93, 1.14][v] * (fem ? 0.92 : 1.04), nose = [1, 1.1, 0.95, 1.15, 1.05, 0.9, 1.08, 1.0][v] * (fem ? 0.86 : 1.04), cheek = [1, 1.1, 0.9, 1.05, 1.15, 0.95, 1.12, 1.0][v];
   const E = (c, r, k = 0.03, sub = false, lab = 0) => P.push(primBox({ t: 0, c, r, k, sub, g: lab }, 0.05));
   const C = (a, b, r1, r2, k = 0.03, sub = false, lab = 0) => P.push(primBox({ t: 1, a, bb: b, r1, r2, k, sub, g: lab }, 0.05));
   E([0, 0.205, -0.014], [0.146, 0.157, 0.165], 0.05);                   // cranium
@@ -438,5 +445,5 @@ function corneaMat() { let m = HUMAN.mats.get('cornea'); if (!m) { m = new THREE
 
 // sculpt every body type and head ahead of time, a piece per idle moment, so nothing stalls later
 const _preQ = [];
-for (const lod of [1, 2, 0]) { for (const bk of ['standard', 'fstandard']) _preQ.push(() => bodyGeo(bk, lod)); for (let v = 0; v < 5; v++) for (const f of [false, true]) _preQ.push(() => headGeo(v, f, lod)); }
+for (const lod of [1, 2, 0]) { for (const bk of BUILD_KEYS) _preQ.push(() => bodyGeo(bk, lod)); for (let v = 0; v < FACE_VARIANTS; v++) for (const f of [false, true]) _preQ.push(() => headGeo(v, f, lod)); }
 (function humanPrecompute() { const job = _preQ.shift(); if (!job) return; try { job(); } catch (e) { console.warn(e); } setTimeout(humanPrecompute, 30); })();

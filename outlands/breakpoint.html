@@ -342,6 +342,7 @@ h1,h2,h3,.head{font-family:var(--head);font-weight:800;font-style:italic;letter-
 #bossBar .bbName{font-weight:800;letter-spacing:2px;color:#3aff8a;text-shadow:0 0 10px rgba(58,255,138,.6);font-size:18px}#bossBar .bbName span{color:#c9a8ff;font-size:13px;letter-spacing:1px}
 #bossBar .bbTrack{height:9px;margin-top:4px;background:rgba(0,0,0,.55);border:1px solid rgba(58,255,138,.4);border-radius:5px;overflow:hidden}#bossBar .bbSh{height:100%;background:linear-gradient(90deg,#2a7bff,#5ad0ff);transition:width .15s}#bossBar .bbHp{height:100%;background:linear-gradient(90deg,#1f8a4a,#3aff8a);transition:width .15s}
 #bossBar.mini .bbName{color:#ff9a32;text-shadow:0 0 10px rgba(255,154,50,.6)}#bossBar.mini .bbName span{color:#ffd8a8}#bossBar.mini .bbTrack{border-color:rgba(255,154,50,.5)}#bossBar.mini .bbHp{background:linear-gradient(90deg,#c8601a,#ff9a32)}
+.bodyPick{margin:6px 0 10px;padding:10px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid var(--line);display:flex;flex-direction:column;gap:6px}.bodyPick .row{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.bodyPick .row .muted{width:46px}
 #bossBar .bbInfo{font-size:12px;color:#cfe;margin-top:3px;text-shadow:0 1px 2px #000}#bossBar.p2 .bbName{color:#7affb0;animation:bbp .6s infinite alternate}@keyframes bbp{to{text-shadow:0 0 18px #3aff8a,0 0 4px #b07aff}}
 .acard.unk img{filter:brightness(0) opacity(.55)} .acard.unk b{opacity:.7} .acard.exotic{box-shadow:0 0 14px rgba(31,232,255,.35)}
 @media (max-width:820px){#inv .invBox,.insp{grid-template-columns:1fr} #pickCard{left:50%;transform:translateX(-50%);top:auto;bottom:150px}}
@@ -3614,7 +3615,7 @@ function animateRig(R, s, dt) {
   sm(lL.hp.rotation, 'x', -legL); sm(lR.hp.rotation, 'x', -legR); sm(lL.kn.rotation, 'x', knL); sm(lR.kn.rotation, 'x', knR);
   // feet stay roughly level with the ground through the stride
   sm(lL.ft.rotation, 'x', (legL - knL) * 0.75 + footL); sm(lR.ft.rotation, 'x', (legR - knR) * 0.75 + footR);
-  sm(R.hips.position, 'y', hipY, kh); sm(R.hips.position, 'x', hipX, kh); sm(R.hips.rotation, 'y', hipYaw); sm(R.hips.rotation, 'z', hipRoll, kh);
+  sm(R.hips.position, 'y', hipY + (R.hipOff || 0), kh); // each build's pelvis height sm(R.hips.position, 'x', hipX, kh); sm(R.hips.rotation, 'y', hipYaw); sm(R.hips.rotation, 'z', hipRoll, kh);
   sm(R.torso.rotation, 'x', torsoX, kh); sm(R.torso.rotation, 'y', torsoY); sm(R.torso.rotation, 'z', torsoZ, kh);
   sm(R.head.rotation, 'x', headX, kh); sm(R.head.rotation, 'y', headY - torsoY * 0.6, kh);
   sm(R.hips.rotation, 'x', rootRot, kh);
@@ -3632,7 +3633,7 @@ function animateEmote(R, kind, et, dt) {
   const [aL, aR] = R.arms, [lL, lR] = R.legs, s = Math.sin(et * 6), c = Math.cos(et * 6);
   const set = (aLx, aLz, eL, aRx, aRz, eR, lLx, lRx, kL, kR, hy = 1, ty = 0, tx = 0) => {
     aL.sh.rotation.set(aLx, 0, -aLz); aL.el.rotation.x = eL; aR.sh.rotation.set(aRx, 0, -aRz); aR.el.rotation.x = eR;
-    lL.hp.rotation.x = lLx; lR.hp.rotation.x = lRx; lL.kn.rotation.x = kL; lR.kn.rotation.x = kR; R.hips.position.y = hy; R.torso.rotation.set(tx, ty, 0); R.hips.rotation.x = 0;
+    lL.hp.rotation.x = lLx; lR.hp.rotation.x = lRx; lL.kn.rotation.x = kL; lR.kn.rotation.x = kR; R.hips.position.y = hy + (R.hipOff || 0); R.torso.rotation.set(tx, ty, 0); R.hips.rotation.x = 0;
   };
   switch (kind) {
     case 'wave': set(0.1, 0.15, -0.1, -2.6, -0.3 + s * 0.4, -0.3, 0, 0, 0.05, 0.05); break;
@@ -3773,23 +3774,64 @@ function strandGeo(strands, sides = 4) {
 // ---------------------------------------------------------------------------
 // Body types & per-character variety
 // ---------------------------------------------------------------------------
+// Two underlying body structures, each with its own builds. Male bodies have broader shoulders and a V-taper,
+// a straighter waist and a narrower pelvis; female bodies have narrower shoulders, a shorter ribcage, a higher and
+// narrower waist, a wider pelvis set with the hip joints further apart, a slimmer neck and slightly longer legs
+// and shorter arms. Builds are looks only: every body has the same hitbox, speed, health and stats.
+//   sh shoulder half-width · chest/waist/hip widths · arm/leg girth · bust/pec/glute · tone muscle definition
+//   legK/armK limb length (the skeleton itself changes, not a scale) · neck thickness · belly · trap (trapezius)
 const BUILDS = {
-  // the house build every outfit uses: slim and straight, narrow shoulders, long legs, light muscle tone
-  standard: { sh: 0.3, chest: 0.19, waist: 0.166, hip: 0.178, arm: 0.86, leg: 0.95, bust: 0, pec: 0.008, glute: 0.016, h: 1.0, f: false, tone: 0.45 },
-  // the same shape, feminine: a touch narrower at the shoulders and waist, a little more at the hips, a light bust
-  fstandard: { sh: 0.285, chest: 0.183, waist: 0.148, hip: 0.19, arm: 0.8, leg: 0.95, bust: 0.026, pec: 0, glute: 0.022, h: 0.97, f: true, tone: 0.4 },
-  slim: { sh: 0.3, chest: 0.19, waist: 0.155, hip: 0.18, arm: 0.92, leg: 0.95, bust: 0, pec: 0.012, glute: 0.02, h: 1.0, f: false },
-  athletic: { sh: 0.325, chest: 0.208, waist: 0.168, hip: 0.185, arm: 1.02, leg: 1.0, bust: 0, pec: 0.022, glute: 0.022, h: 1.02, f: false },
-  broad: { sh: 0.345, chest: 0.228, waist: 0.198, hip: 0.2, arm: 1.12, leg: 1.08, bust: 0, pec: 0.026, glute: 0.024, h: 1.04, f: false },
-  fslim: { sh: 0.282, chest: 0.183, waist: 0.142, hip: 0.198, arm: 0.84, leg: 0.95, bust: 0.034, pec: 0, glute: 0.03, h: 0.96, f: true },
-  fathletic: { sh: 0.296, chest: 0.193, waist: 0.152, hip: 0.203, arm: 0.92, leg: 1.0, bust: 0.036, pec: 0, glute: 0.032, h: 0.98, f: true },
-  fcurvy: { sh: 0.29, chest: 0.192, waist: 0.15, hip: 0.218, arm: 0.9, leg: 1.04, bust: 0.044, pec: 0, glute: 0.04, h: 0.97, f: true },
+  mlean:     { name: 'Lean',     sex: 'm', kind: 'lean',     sh: 0.31, chest: 0.188, waist: 0.152, hip: 0.166,  arm: 0.84, leg: 0.9,  bust: 0, pec: 0.01,  glute: 0.012, tone: 0.55, legK: 1.025, armK: 1.01, neck: 0.92, f: false },
+  maverage:  { name: 'Average',  sex: 'm', kind: 'average',  sh: 0.326, chest: 0.202,   waist: 0.17, hip: 0.17, arm: 0.95, leg: 0.98, bust: 0, pec: 0.016, glute: 0.016, tone: 0.5,  legK: 1.0,   armK: 1.0,  neck: 1.0,  f: false },
+  mathletic: { name: 'Athletic', sex: 'm', kind: 'athletic', sh: 0.346, chest: 0.216, waist: 0.162, hip: 0.172, arm: 1.06, leg: 1.03, bust: 0, pec: 0.026, glute: 0.02,  tone: 0.95, legK: 1.01,  armK: 1.0,  neck: 1.08, f: false, trap: 1.1 },
+  mbroad:    { name: 'Broad',    sex: 'm', kind: 'broad',    sh: 0.366, chest: 0.236, waist: 0.192, hip: 0.186, arm: 1.14, leg: 1.1,  bust: 0, pec: 0.03,  glute: 0.022, tone: 0.75, legK: 0.99,  armK: 1.01, neck: 1.18, f: false, trap: 1.25, h: 1.012 },
+  mheavy:    { name: 'Heavyset', sex: 'm', kind: 'heavyset', sh: 0.35,  chest: 0.238, waist: 0.226, hip: 0.208, arm: 1.12, leg: 1.12, bust: 0, pec: 0.02,  glute: 0.03,  tone: 0.3,  legK: 0.975, armK: 0.99, neck: 1.15, f: false, belly: 0.028 },
+  flean:     { name: 'Lean',     sex: 'f', kind: 'lean',     sh: 0.258,  chest: 0.166, waist: 0.128, hip: 0.192, arm: 0.76, leg: 0.88, bust: 0.018, pec: 0, glute: 0.022, tone: 0.45, legK: 1.025, armK: 0.96, neck: 0.9,  f: true },
+  faverage:  { name: 'Average',  sex: 'f', kind: 'average',  sh: 0.266, chest: 0.174,  waist: 0.134, hip: 0.206, arm: 0.8,  leg: 0.96, bust: 0.03,  pec: 0, glute: 0.028, tone: 0.4,  legK: 1.012, armK: 0.96, neck: 0.95, f: true },
+  fathletic: { name: 'Athletic', sex: 'f', kind: 'athletic', sh: 0.278,  chest: 0.182, waist: 0.14, hip: 0.206, arm: 0.9,  leg: 1.0,  bust: 0.026, pec: 0, glute: 0.034, tone: 0.9,  legK: 1.015, armK: 0.97, neck: 0.98, f: true },
+  fstrong:   { name: 'Strong',   sex: 'f', kind: 'strong',   sh: 0.292, chest: 0.194,   waist: 0.152,  hip: 0.214, arm: 1.0,  leg: 1.06, bust: 0.032, pec: 0, glute: 0.036, tone: 0.95, legK: 1.0,   armK: 0.98, neck: 1.04, f: true, trap: 1.15, h: 0.985 },
+  fbroad:    { name: 'Broad',    sex: 'f', kind: 'broad',    sh: 0.29, chest: 0.2, waist: 0.165, hip: 0.236, arm: 0.98, leg: 1.1,  bust: 0.04,  pec: 0, glute: 0.042, tone: 0.45, legK: 0.99,  armK: 0.97, neck: 1.02, f: true, belly: 0.012 },
+  fcurvy:    { name: 'Curvy',    sex: 'f', kind: 'curvy',    sh: 0.272, chest: 0.184,  waist: 0.134, hip: 0.234, arm: 0.86, leg: 1.04, bust: 0.06, pec: 0, glute: 0.05, tone: 0.45, legK: 1.0,   armK: 0.96, neck: 0.95, f: true },
 };
+// older names still resolve
+Object.assign(BUILDS, { standard: BUILDS.maverage, fstandard: BUILDS.faverage, slim: BUILDS.mlean, athletic: BUILDS.mathletic, broad: BUILDS.mbroad, fslim: BUILDS.flean, fathletic2: BUILDS.fathletic });
+const BUILD_KEYS = ['maverage', 'faverage', 'mlean', 'mathletic', 'mbroad', 'mheavy', 'flean', 'fathletic', 'fstrong', 'fbroad', 'fcurvy'];
+const BUILD_LIST = { m: ['mlean', 'maverage', 'mathletic', 'mbroad', 'mheavy'], f: ['flean', 'faverage', 'fathletic', 'fstrong', 'fbroad', 'fcurvy'] };
+const FACE_VARIANTS = 8;
+// the closest build on the other body structure (for changing a skin's model in the Locker)
+function crossBuild(bk, sex) {
+  const B = BUILDS[bk] || BUILDS.maverage; if (B.sex === sex) return BUILD_KEYS.find(k => BUILDS[k] === B) || bk;
+  const want = { heavyset: 'broad', strong: 'athletic', curvy: 'average' }[B.kind] || B.kind, map = { broad: sex === 'm' ? 'mbroad' : 'fbroad' };
+  return BUILD_LIST[sex].find(k => BUILDS[k].kind === want) || map[want] || (sex === 'm' ? 'maverage' : 'faverage');
+}
+// every skin's own body
+const SKIN_BODY = {
+  recruit: 'maverage', scout: 'mlean', crooner: 'maverage', novaspark: 'fathletic', midnight: 'fcurvy', empress: 'fcurvy', blazekick: 'mathletic', dribble: 'mathletic', skyhook: 'mlean',
+  acequeen: 'fathletic', statichex: 'mlean', cometdrip: 'maverage', luckyhare: 'maverage', sugarcomet: 'flean', recon: 'mathletic', arctic: 'mbroad', desert: 'mathletic', explorer: 'mbroad',
+  neon: 'mlean', voyager: 'mathletic', labspec: 'faverage', knight: 'mbroad', guardian: 'fbroad', traveler: 'mheavy', skater: 'mlean', taco: 'mheavy', moose: 'mheavy',
+  lanternwarden: 'mlean', patchwork: 'mlean', moonlit: 'flean', hollowknight: 'mbroad', gravex: 'maverage', specguard: 'fstrong', pumpkinmon: 'mheavy', midcreature: 'mbroad',
+  auroravan: 'fathletic', snowglobe: 'maverage', frostguard: 'mbroad', winterfox: 'maverage', northpilot: 'mathletic', toymaker: 'mheavy', glacierknight: 'mbroad', polar: 'mheavy',
+  washington: 'mbroad', franklin: 'mheavy', jefferson: 'mlean', adams: 'maverage', hamilton: 'mlean', madison: 'mlean', quarantine: 'mathletic', biobruiser: 'mbroad', patientzero: 'mlean',
+  outbreakprime: 'mathletic', embervan: 'mathletic', stoneheart: 'mbroad', galeborn: 'flean', tidecaller: 'fstrong', wraithweaver: 'flean', aurorasent: 'mathletic', magmamonarch: 'mbroad',
+  zeyro: 'mlean', maelstromq: 'fcurvy', primordial: 'mbroad', founder: 'mathletic', champion: 'mathletic',
+};
+for (const S of SKINS) if (!S[4].body && SKIN_BODY[S[0]]) S[4].body = SKIN_BODY[S[0]];
 const FEM_HAIR = ['long', 'ponytail', 'bun', 'braids', 'curls'];
 function bodyFor(o) {
   if (o.body && BUILDS[o.body]) return o.body;
   const fem = FEM_HAIR.includes(o.hairStyle) && o.hairStyle !== 'curls' || ['dress', 'bodysuit'].includes(o.topType) || o.pantsType === 'skirt' || (o.hairStyle === 'curls' && o.topType !== 'jacket');
-  return fem ? 'fstandard' : 'standard'; // every skin shares one body shape
+  return fem ? 'faverage' : 'maverage';
+}
+// the player's chosen body (Locker → Body): skin default, or a male / female model and build of their choice
+function playerOutfit(skinId) {
+  const o = outfitFor(skinId), P = (SAVE.data && SAVE.data.body) || {}; if (!P.sex && !P.build) return o;
+  const base = bodyFor(o), sex = P.sex || BUILDS[base].sex, bk = P.build && BUILDS[P.build] && BUILDS[P.build].sex === sex ? P.build : crossBuild(base, sex);
+  return Object.assign({}, o, { body: bk }, P.face != null ? { face: P.face } : {});
+}
+// bots wearing the same skin don't all share one body: about half get another build of the same structure
+function botOutfit(skinId, seed) {
+  const o = outfitFor(skinId), bk = bodyFor(o), r = (seed * 2654435761 >>> 0) % 1000 / 1000; if (r < 0.5 || o.topType === 'mascot') return o;
+  const L = BUILD_LIST[BUILDS[bk].sex]; return Object.assign({}, o, { body: L[Math.floor(r * 2000) % L.length], face: seed % FACE_VARIANTS });
 }
 const EYE_COLS = [0x5a3a22, 0x6b4a2a, 0x3a2a1a, 0x4a7a4a, 0x3a6a9a, 0x7a6a3a];
 
@@ -3970,21 +4012,21 @@ function pantsFabric(o) { if (o.pantsType === 'cargo') return 'canvas'; if (o.pa
 function buildCharacter(outfit, opt = {}) {
   if (!scene.environment) { scene.environment = humanEnvMap(); scene.environmentIntensity = 0.55; }
   const o = outfit, root = new THREE.Group(), R = { parts: [] }, bk = bodyFor(o), bt = BUILDS[bk], fem = bt.f;
-  const variant = hHash(JSON.stringify(o) + 'v') % 5;
+  const variant = o.face != null ? o.face % FACE_VARIANTS : hHash(JSON.stringify(o) + 'v') % FACE_VARIANTS, SKL = buildSkel(bt);
   const topK = o.sparkle && ['bodysuit', 'dress'].includes(o.topType) ? 'sequin' : (TOP_FABRIC[o.topType] || 'cotton');
   const topMat = clothMat(topK, o.top), skin = skinMat(o.skin);
   const M = (g, m, x = 0, y = 0, z = 0, parent) => { const mesh = new THREE.Mesh(g, m); mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; if (parent) parent.add(mesh); return mesh; };
-  const fz = (x, y) => bodySurfaceZ(bk, x, y, true), bz = (x, y) => bodySurfaceZ(bk, x, y, false);
+  const fz = (x, y) => bodySurfaceZ(bk, x, y + SKL.d, true), bz = (x, y) => bodySurfaceZ(bk, x, y + SKL.d, false); // accessories fit this build's torso
   // --- skeleton (same joints and offsets as always: animation and hitboxes are unchanged)
-  const hips = new THREE.Group(); hips.position.y = 1.0; root.add(hips); R.hips = hips;
+  const hips = new THREE.Group(); hips.position.y = 1.0 + SKL.d; root.add(hips); R.hips = hips; R.hipOff = SKL.d; R.build = bk;
   const torso = new THREE.Group(); torso.position.y = 0.1; hips.add(torso); R.torso = torso;
   const neck = new THREE.Group(); neck.position.y = 0.6; torso.add(neck); R.neck = neck;
   const head = new THREE.Group(); head.position.y = 0.085; neck.add(head); R.head = head;
   R.arms = [-1, 1].map(s => {
     const sh = new THREE.Group(); sh.position.set(s * bt.sh, 0.52, 0); torso.add(sh);
-    const el = new THREE.Group(); el.position.y = -0.31; sh.add(el);
-    const wrist = new THREE.Group(); wrist.position.y = -0.27; el.add(wrist);
-    const grip = new THREE.Group(); grip.position.y = -0.32; el.add(grip);
+    const el = new THREE.Group(); el.position.y = -0.31 * SKL.armK; sh.add(el);
+    const wrist = new THREE.Group(); wrist.position.y = -0.27 * SKL.armK; el.add(wrist);
+    const grip = new THREE.Group(); grip.position.y = -0.32 * SKL.armK; el.add(grip);
     const handM = o.gloves ? clothMat('leather', o.gloves) : skin;
     const hRelax = M(handGeo(s, 'relax', fem), handM, 0, 0.012, 0, wrist), hGrip = M(handGeo(s, 'grip', fem), handM, 0, 0.012, 0, wrist); hGrip.visible = false;
     const hLo = M(mittenGeo(), handM, 0, 0.012, 0, wrist); hLo.visible = false;
@@ -3992,8 +4034,8 @@ function buildCharacter(outfit, opt = {}) {
   });
   R.legs = [-1, 1].map(s => {
     const hp = new THREE.Group(); hp.position.set(s * (bt.hip * 0.6), -0.05, 0); hips.add(hp);
-    const kn = new THREE.Group(); kn.position.y = -0.42; hp.add(kn);
-    const ft = new THREE.Group(); ft.position.y = -0.44; kn.add(ft);
+    const kn = new THREE.Group(); kn.position.y = -0.42 * SKL.legK; hp.add(kn);
+    const ft = new THREE.Group(); ft.position.y = -0.44 * SKL.legK; kn.add(ft);
     return { hp, kn, ft, side: s };
   });
   // --- one continuous skinned body with the outfit painted on (near and far detail levels)
@@ -4041,7 +4083,7 @@ function buildCharacter(outfit, opt = {}) {
   R.weapon = new THREE.Group(); R.arms[1].grip.add(R.weapon); R.weapon.rotation.x = Math.PI / 2;
   // soft contact shadow (ambient occlusion where the feet meet the ground)
   const blob = new THREE.Mesh(geo('blobG', () => { const g = new THREE.PlaneGeometry(1.1, 1.1); g.rotateX(-Math.PI / 2); return g; }), BLOB_MAT()); blob.position.y = 0.025; blob.renderOrder = 2; root.add(blob); R.blob = blob;
-  root.scale.setScalar(bt.h * (o.topType === 'mascot' ? 1.02 : 1));
+  root.scale.setScalar((bt.h ?? (bt.f ? 0.975 : 1)) * (o.topType === 'mascot' ? 1.02 : 1)); // a small overall height difference on top of the different skeletons
   // bind the skin in its sculpted pose (arms and legs slightly open), then return to rest
   for (const A of R.arms) A.sh.rotation.z = A.side * AP; for (const L of R.legs) L.hp.rotation.z = L.side * LP;
   root.updateMatrixWorld(true);
@@ -4201,52 +4243,58 @@ function surfaceNets(fn, lo, hi, h) {
 // clusters: 0 trunk, 1/2 left/right arm, 3/4 left/right leg
 // ---------------------------------------------------------------------------
 function rotZ(p, piv, th) { const c = Math.cos(th), s = Math.sin(th), x = p[0] - piv[0], y = p[1] - piv[1]; return [piv[0] + x * c - y * s, piv[1] + x * s + y * c, p[2]]; }
+// skeleton of a build: leg and arm length, and how far the pelvis and everything above it rises or drops
+function buildSkel(bt) { const legK = bt.legK ?? 1, armK = bt.armK ?? 1; return { legK, armK, d: 0.85 * (legK - 1) }; }
 function bodySetup(bt) {
   const P = [], f = bt.f, ar = bt.arm, lg = bt.leg, tm = 0.72 + 0.28 * (bt.tone ?? 1); // tone: how pronounced the muscles are
+  const K = buildSkel(bt), d = K.d, shY = 1.62 + d;
+  const T = p => [p[0], p[1] + d, p[2]];                                  // trunk, neck and shoulders ride on the pelvis
+  const Ay = y => shY - (1.62 - y) * K.armK;                              // arm landmarks along a longer or shorter arm
+  const Ly = y => 0.1 + (y - 0.1) * K.legK;                               // leg landmarks along a longer or shorter leg (feet stay on the ground)
   const E = (c, r, g, cl, k = 0.03) => P.push(primBox({ t: 0, c, r, g, cl, k }));
   const C = (a, b, r1, r2, g, cl, k = 0.03) => P.push(primBox({ t: 1, a, bb: b, r1, r2, g, cl, k }));
   const cw = bt.chest * 1.06, cd = bt.chest * 0.66, ww = bt.waist * 1.08, wd = bt.waist * 0.74, hw = bt.hip * 1.0, hd = bt.hip * 0.7;
-  // trunk
-  E([0, 1.47, -0.012], [cw, 0.19, cd], 1, 0, 0.07);
-  E([0, 1.26, 0.0], [ww, 0.15, wd], 1, 0, 0.08);
-  E([0, 1.03, -0.01], [hw, 0.125, hd], 0, 0, 0.07);
-  E([0, 1.33, 0.012], [(ww * 0.8) * tm, 0.1, (wd * 0.62) * tm], 1, 0, 0.06); // belly / abdominals (flat front)
+  // trunk: the female ribcage is shorter and sits a little higher, with a higher, narrower waist above a wider pelvis
+  E(T([0, f ? 1.48 : 1.47, -0.012]), [cw, f ? 0.175 : 0.19, cd], 1, 0, 0.07);
+  E(T([0, f ? 1.275 : 1.26, 0.0]), [ww, f ? 0.14 : 0.15, wd], 1, 0, 0.08);
+  E(T([0, f ? 1.04 : 1.03, -0.01]), [hw, f ? 0.135 : 0.125, hd * (f ? 1.06 : 1)], 0, 0, 0.07);
+  E(T([0, 1.33, 0.012 + (bt.belly || 0) * 0.5]), [(ww * 0.8) * tm + (bt.belly || 0) * 0.5, 0.1 + (bt.belly || 0) * 0.6, (wd * 0.62) * tm + (bt.belly || 0)], 1, 0, 0.06); // belly / abdominals
   for (const s of [-1, 1]) {
     const gl = 0.85 + bt.glute * 5;
-    E([s * 0.074, 0.975, -hd * 0.5], [0.082 * gl, 0.088 * gl, 0.07 * gl], 0, 0, 0.045);
-    if (f) E([s * 0.08, 1.462, cd * 0.55], [0.06 + bt.bust * 0.35, 0.058 + bt.bust * 0.3, 0.045 + bt.bust * 0.85], 1, 0, 0.035);
-    else E([s * 0.083, 1.5, cd * 0.52], [0.085, 0.058, 0.03 + bt.pec * 1.1], 1, 0, 0.045);
-    E([s * 0.1, 1.42, -cd * 0.52], [(0.075) * tm, 0.13, (0.035) * tm], 1, 0, 0.05); // lats & shoulder blades
-    C([s * 0.035, 1.715, -0.025], [s * (bt.sh - 0.06), 1.63, -0.01], 0.04 * (f ? 0.9 : 1) * tm, 0.044 * ar * tm, 1, 0, 0.05); // trapezius / shoulder line
-    E([s * (cw * 0.82), 1.11, 0.0], [0.05, 0.06, 0.06], 0, 0, 0.05); // hip bones (iliac crest)
+    E(T([s * 0.074 * (f ? 1.06 : 1), 0.975, -hd * 0.5]), [0.082 * gl, 0.088 * gl, 0.07 * gl], 0, 0, 0.045);
+    if (f) E(T([s * 0.08, 1.462, cd * 0.55]), [0.06 + bt.bust * 0.35, 0.058 + bt.bust * 0.3, 0.045 + bt.bust * 0.85], 1, 0, 0.035);
+    else E(T([s * 0.083, 1.5, cd * 0.52]), [0.085 * (bt.sh / 0.3), 0.058, 0.03 + bt.pec * 1.1], 1, 0, 0.045);
+    E(T([s * 0.1 * (bt.sh / 0.3), 1.42, -cd * 0.52]), [(f ? 0.066 : 0.075 * (bt.sh / 0.3)) * tm, 0.13, (0.035) * tm], 1, 0, 0.05); // lats & shoulder blades (a male V-taper)
+    C(T([s * 0.035, 1.715, -0.025]), T([s * (bt.sh - 0.06), 1.63, -0.01]), 0.04 * (f ? 0.86 : 1) * tm * (bt.trap ?? 1), 0.044 * ar * tm, 1, 0, 0.05); // trapezius / shoulder line
+    E(T([s * (f ? hw * 0.92 : cw * 0.82), f ? 1.1 : 1.11, 0.0]), [0.05, 0.06, 0.06], 0, 0, 0.05); // hip bones (iliac crest): wider set on the female pelvis
   }
-  C([0, 1.6, -0.012], [0, 1.9, 0.0], f ? 0.054 : 0.064, f ? 0.05 : 0.058, 2, 0, 0.04);
+  const nk = bt.neck ?? 1; C(T([0, 1.6, -0.012]), T([0, 1.9, 0.0]), (f ? 0.05 : 0.064) * nk, (f ? 0.046 : 0.058) * nk, 2, 0, 0.04); // a slimmer female neck
   // arms, sculpted hanging straight down, then opened to the bind pose
-  const J = { sh: [], el: [], wr: [], aDir: [], hip: [], kn: [], an: [], lDir: [] };
+  const J = { sh: [], el: [], wr: [], aDir: [], hip: [], kn: [], an: [], lDir: [], d, K };
   for (const s of [-1, 1]) {
-    const cl = s < 0 ? 1 : 2, sh = [s * bt.sh, 1.62, 0], R = p => rotZ(p, sh, s * AP), x = s * bt.sh;
-    const el = R([x, 1.31, 0]), wr = R([x, 1.045, 0]);
+    const cl = s < 0 ? 1 : 2, sh = [s * bt.sh, shY, 0], R = p => rotZ(p, sh, s * AP), x = s * bt.sh;
+    const el = R([x, Ay(1.31), 0]), wr = R([x, Ay(1.045), 0]);
     J.sh.push(sh); J.el.push(el); J.wr.push(wr); const ad = [el[0] - sh[0], el[1] - sh[1], el[2] - sh[2]], al = Math.hypot(...ad); J.aDir.push(ad.map(v => v / al));
-    E(R([x + s * 0.004, 1.6, 0]), [(0.058 * ar) * tm, 0.07 * ar, (0.062 * ar) * tm], 3, cl, 0.03); // deltoid
-    C(R([x, 1.6, 0]), el, 0.046 * ar, 0.036 * ar, 3, cl, 0.03);
-    E(R([x, 1.44, 0.014]), [(0.034 * ar) * tm, 0.07, (0.034 * ar) * tm], 3, cl, 0.035); // biceps
-    E(R([x, 1.47, -0.016]), [(0.036 * ar) * tm, 0.08, (0.036 * ar) * tm], 3, cl, 0.035); // triceps
-    C(el, wr, 0.037 * ar, 0.025 * ar, 4, cl, 0.03);
-    E(R([x, 1.24, 0.004]), [(0.038 * ar) * tm, 0.075, (0.033 * ar) * tm], 4, cl, 0.035); // forearm muscles
-    E(R([x, 1.05, 0]), [0.034 * ar, 0.02, 0.022 * ar], 4, cl, 0.02); // wrist
+    E(R([x + s * 0.004, Ay(1.6), 0]), [(0.058 * ar) * tm, 0.07 * ar, (0.062 * ar) * tm], 3, cl, 0.03); // deltoid
+    C(R([x, Ay(1.6), 0]), el, 0.046 * ar, 0.036 * ar, 3, cl, 0.03);
+    E(R([x, Ay(1.44), 0.014]), [(0.034 * ar) * tm, 0.07 * K.armK, (0.034 * ar) * tm], 3, cl, 0.035); // biceps
+    E(R([x, Ay(1.47), -0.016]), [(0.036 * ar) * tm, 0.08 * K.armK, (0.036 * ar) * tm], 3, cl, 0.035); // triceps
+    C(el, wr, 0.037 * ar, 0.025 * ar * (f ? 0.92 : 1), 4, cl, 0.03);
+    E(R([x, Ay(1.24), 0.004]), [(0.038 * ar) * tm, 0.075 * K.armK, (0.033 * ar) * tm], 4, cl, 0.035); // forearm muscles
+    E(R([x, Ay(1.05), 0]), [0.034 * ar * (f ? 0.9 : 1), 0.02, 0.022 * ar], 4, cl, 0.02); // wrist
   }
   for (const s of [-1, 1]) {
-    const cl = s < 0 ? 3 : 4, hx = s * bt.hip * 0.6, hip = [hx, 0.95, 0], R = p => rotZ(p, hip, s * LP);
-    const kn = R([hx, 0.53, 0]), an = R([hx, 0.1, 0]);
+    const cl = s < 0 ? 3 : 4, hx = s * bt.hip * 0.6, hip = [hx, Ly(0.95), 0], R = p => rotZ(p, hip, s * LP * (f ? 0.8 : 1));
+    const kn = R([hx, Ly(0.53), 0]), an = R([hx, Ly(0.1), 0]);
     J.hip.push(hip); J.kn.push(kn); J.an.push(an); const ld = [kn[0] - hip[0], kn[1] - hip[1], kn[2] - hip[2]], ll = Math.hypot(...ld); J.lDir.push(ld.map(v => v / ll));
-    C(R([hx, 0.98, -0.005]), kn, 0.094 * lg, 0.056 * lg, 5, cl, 0.035);
-    E(R([hx + s * 0.006, 0.76, 0.03]), [(0.068 * lg) * tm, 0.16, (0.058 * lg) * tm], 5, cl, 0.04); // quadriceps
-    E(R([hx + s * 0.03, 0.85, -0.005]), [(0.066 * lg) * tm, 0.12, (0.07 * lg) * tm], 5, cl, 0.04); // outer thigh
-    E(R([hx - s * 0.02, 0.8, -0.02]), [(0.055 * lg) * tm, 0.12, (0.06 * lg) * tm], 5, cl, 0.04); // inner thigh / hamstring
-    E(R([hx, 0.535, 0.028]), [0.042, 0.048, 0.03], 6, cl, 0.025); // kneecap
-    C(kn, an, 0.052 * lg, 0.032 * lg, 6, cl, 0.03);
-    E(R([hx + s * 0.004, 0.39, -0.03]), [(0.046 * lg) * tm, 0.105, (0.048 * lg) * tm], 6, cl, 0.04); // calf
-    E(R([hx, 0.11, 0]), [0.036, 0.03, 0.04], 6, cl, 0.02); // ankle
+    C(R([hx, Ly(0.98), -0.005]), kn, 0.094 * lg, 0.056 * lg, 5, cl, 0.035);
+    E(R([hx + s * 0.006, Ly(0.76), 0.03]), [(0.068 * lg) * tm, 0.16 * K.legK, (0.058 * lg) * tm], 5, cl, 0.04); // quadriceps
+    E(R([hx + s * (f ? 0.036 : 0.03), Ly(f ? 0.87 : 0.85), -0.005]), [(0.066 * lg) * tm * (f ? 1.08 : 1), 0.12 * K.legK, (0.07 * lg) * tm], 5, cl, 0.04); // outer thigh (fuller and higher on the female hip)
+    E(R([hx - s * 0.02, Ly(0.8), -0.02]), [(0.055 * lg) * tm, 0.12 * K.legK, (0.06 * lg) * tm], 5, cl, 0.04); // inner thigh / hamstring
+    E(R([hx, Ly(0.535), 0.028]), [0.042, 0.048, 0.03], 6, cl, 0.025); // kneecap
+    C(kn, an, 0.052 * lg, 0.032 * lg * (f ? 0.92 : 1), 6, cl, 0.03);
+    E(R([hx + s * 0.004, Ly(0.39), -0.03]), [(0.046 * lg) * tm, 0.105 * K.legK, (0.048 * lg) * tm], 6, cl, 0.04); // calf
+    E(R([hx, Ly(0.11), 0]), [0.036 * (f ? 0.92 : 1), 0.03, 0.04], 6, cl, 0.02); // ankle
   }
   return { P, J, bt };
 }
@@ -4268,11 +4316,12 @@ const BODY_H = [0.0155, 0.025, 0.04], HEAD_H = [0.0075, 0.013, 0.024];
 function bodyGeo(bk, lod) {
   const key = bk + '|' + lod; if (_bgCache.has(key)) return _bgCache.get(key);
   const B = bodySetup(BUILDS[bk]), h = BODY_H[lod], o = {};
-  const M = surfaceNets((x, y, z) => evalBody(B, x, y, z), [-0.56, 0.05, -0.27], [0.56, 1.94, 0.29], h);
+  const M = surfaceNets((x, y, z) => evalBody(B, x, y, z), [-0.56, 0.05, -0.27], [0.56, 1.94 + Math.max(0, B.J.d), 0.29], h), D = B.J.d, AK = B.J.K.armK, LK = B.J.K.legK;
   const n = M.P.length / 3, lab = new Uint8Array(n), side = new Int8Array(n), tp = new Float32Array(n), uv = new Float32Array(n * 2), fold = new Float32Array(n), sI = new Uint16Array(n * 4), sW = new Float32Array(n * 4);
   const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], J = B.J;
   for (let v = 0; v < n; v++) {
-    const x = M.P[v * 3], y = M.P[v * 3 + 1], z = M.P[v * 3 + 2], p = [x, y, z]; evalBody(B, x, y, z, o);
+    const x = M.P[v * 3], y0 = M.P[v * 3 + 1], z = M.P[v * 3 + 2], p = [x, y0, z]; evalBody(B, x, y0, z, o);
+    const y = y0 - D; // trunk landmarks measured from the pelvis, so every build's clothing lines up the same way
     let L = o.lab, si = o.cl === 1 || o.cl === 3 ? 0 : o.cl === 2 || o.cl === 4 ? 1 : (x < 0 ? 0 : 1);
     if (o.cl === 0 && L >= 3) L = 1; if (L === 2 && y < 1.69) L = 1; lab[v] = L; side[v] = si;
     const W = new Float32Array(12);
@@ -4280,27 +4329,27 @@ function bodyGeo(bk, lod) {
       const wHip = 1 - sstep(1.04, 1.2, y), wNeck = sstep(1.64, 1.74, y), wHead = sstep(1.8, 1.88, y);
       W[0] = wHip; W[1] = (1 - wHip) * (1 - wNeck); W[2] = wNeck * (1 - wHead); W[3] = wNeck * wHead;
       for (let s = 0; s < 2; s++) { // shoulders pull the edge of the chest, hips pull the top of the thigh
-        const sx = s ? 1 : -1, sh = J.sh[s], ds = Math.hypot(x - sh[0], y - sh[1], z - sh[2]);
+        const sx = s ? 1 : -1, sh = J.sh[s], ds = Math.hypot(x - sh[0], y0 - sh[1], z - sh[2]);
         const wa = 0.3 * (1 - sstep(0.04, 0.1, ds)) * sstep(B.bt.sh * 0.5, B.bt.sh * 0.85, x * sx);
         if (wa > 0) { for (let b = 0; b < 12; b++) W[b] *= 1 - wa; W[4 + s * 2] += wa; }
-        const hp = J.hip[s], dh = Math.hypot(x - hp[0], y - hp[1], z - hp[2]);
-        const wl = 0.5 * (1 - sstep(0.05, 0.15, dh)) * (y < hp[1] + 0.03 ? 1 : 0.4) * sstep(0, 0.05, x * sx);
+        const hp = J.hip[s], dh = Math.hypot(x - hp[0], y0 - hp[1], z - hp[2]);
+        const wl = 0.5 * (1 - sstep(0.05, 0.15, dh)) * (y0 < hp[1] + 0.03 ? 1 : 0.4) * sstep(0, 0.05, x * sx);
         if (wl > 0) { for (let b = 0; b < 12; b++) W[b] *= 1 - wl; W[8 + s * 2] += wl; }
       }
       uv[v * 2] = Math.atan2(x, z) * 0.16; uv[v * 2 + 1] = y; tp[v] = y;
       fold[v] = Math.max(0, 1 - Math.abs(y - 1.13) / 0.06) * 0.8;
     } else if (L <= 4) {
-      const sh = J.sh[si], el = J.el[si], d = J.aDir[si], de = dot3([x - el[0], y - el[1], z - el[2]], d), dsh = dot3([x - sh[0], y - sh[1], z - sh[2]], d);
+      const sh = J.sh[si], el = J.el[si], d = J.aDir[si], de = dot3([x - el[0], y0 - el[1], z - el[2]], d), dsh = dot3([x - sh[0], y0 - sh[1], z - sh[2]], d);
       const wF = sstep(-0.035, 0.035, de), wArm = 0.3 + 0.7 * sstep(-0.1, -0.01, dsh); // everything from the shoulder joint down moves with the arm, so the swing pivots right at the shoulder
       W[4 + si * 2] = (1 - wF) * wArm; W[5 + si * 2] = wF; W[1] = (1 - wF) * (1 - wArm);
-      tp[v] = L === 3 ? dsh / 0.31 : 1 + de / 0.265;
-      const ax = sh[0] + d[0] * dsh, ay = sh[1] + d[1] * dsh; uv[v * 2] = Math.atan2((x - ax) * (si ? 1 : -1), z) * 0.05; uv[v * 2 + 1] = -dsh;
+      tp[v] = L === 3 ? dsh / (0.31 * AK) : 1 + de / (0.265 * AK); // sleeves end at the same point of any arm
+      const ax = sh[0] + d[0] * dsh; uv[v * 2] = Math.atan2((x - ax) * (si ? 1 : -1), z) * 0.05; uv[v * 2 + 1] = -dsh;
       fold[v] = Math.max(0, 1 - Math.abs(de) / 0.07) * (z > 0 ? 1 : 0.5) + Math.max(0, 1 - Math.abs(dsh) / 0.05) * 0.4;
     } else {
-      const hp = J.hip[si], kn = J.kn[si], d = J.lDir[si], dk = dot3([x - kn[0], y - kn[1], z - kn[2]], d), dh = dot3([x - hp[0], y - hp[1], z - hp[2]], d);
+      const hp = J.hip[si], kn = J.kn[si], d = J.lDir[si], dk = dot3([x - kn[0], y0 - kn[1], z - kn[2]], d), dh = dot3([x - hp[0], y0 - hp[1], z - hp[2]], d);
       const wS = sstep(-0.04, 0.04, dk), wLeg = 0.5 + 0.5 * sstep(-0.06, 0.07, dh); // hip joint pivots cleanly at the top of the thigh
       W[8 + si * 2] = (1 - wS) * wLeg; W[9 + si * 2] = wS; W[0] = (1 - wS) * (1 - wLeg);
-      tp[v] = L === 5 ? dh / 0.42 : 1 + dk / 0.44;
+      tp[v] = L === 5 ? dh / (0.42 * LK) : 1 + dk / (0.44 * LK); // shorts and socks end at the same point of any leg
       const ax = hp[0] + d[0] * dh; uv[v * 2] = Math.atan2((x - ax) * (si ? 1 : -1), z) * 0.07; uv[v * 2 + 1] = -dh;
       fold[v] = Math.max(0, 1 - Math.abs(dk) / 0.08) * (z < 0 ? 1 : 0.4) + Math.max(0, 1 - Math.abs(dh - 0.02) / 0.06) * (z > 0 ? 0.6 : 0.2);
     }
@@ -4312,7 +4361,7 @@ function bodyGeo(bk, lod) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(M.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(M.N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(sI, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sW, 4)); g.setAttribute('fold', new THREE.BufferAttribute(fold, 1));
-  g.setAttribute('lab', new THREE.BufferAttribute(new Float32Array(lab), 1)); g.setAttribute('tp', new THREE.BufferAttribute(tp, 1));
+  g.setAttribute('lab', new THREE.BufferAttribute(new Float32Array(lab), 1)); g.setAttribute('tp', new THREE.BufferAttribute(tp, 1)); g.setAttribute('yo', new THREE.BufferAttribute(new Float32Array(n).fill(D), 1));
   g.setIndex(new THREE.BufferAttribute(M.I, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.5); g.boundingBox = new THREE.Box3(new THREE.Vector3(-1, -0.2, -1), new THREE.Vector3(1, 2.4, 1));
   const res = { g, lab, side, tp, B }; _bgCache.set(key, res); return res;
 }
@@ -4382,11 +4431,11 @@ function bodyMaterial(o) {
   };
   const C = clothCfg(o); u.uCfg = { value: new THREE.Vector3(C.sleeve === 'none' ? 0 : C.sleeve === 'short' ? 1 : 2, ({ long: 0, shorts: 1, skirt: 2, bare: 3 })[C.legs], (C.halter ? 1 : 0) | (C.suit ? 2 : 0) | (C.socks ? 4 : 0) | (C.cuff ? 8 : 0) | (C.mascot ? 16 : 0)) };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, metalness: 0, normalMap: A.nrm, envMapIntensity: 0.55 });
-  m.userData.u = u; m.customProgramCacheKey = () => 'hbody5';
+  m.userData.u = u; m.customProgramCacheKey = () => 'hbody6';
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float fold; attribute float lab; attribute float tp; flat varying float vLab; varying float vT; varying vec3 vBody; varying vec2 vCUv; varying float vFold; uniform vec3 uThick; uniform vec3 uCfg;' + REG)
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLab = lab; vT = tp; vBody = position; vCUv = uv; vFold = fold; transformed += normal * dot(clothRegions(lab, tp, position, 1e-4).xyz, uThick);');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float fold; attribute float lab; attribute float tp; attribute float yo; flat varying float vLab; varying float vT; varying vec3 vBody; varying vec2 vCUv; varying float vFold; uniform vec3 uThick; uniform vec3 uCfg;' + REG)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvec3 bp = position - vec3(0.0, yo, 0.0); vLab = lab; vT = tp; vBody = bp; vCUv = uv; vFold = fold; transformed += normal * dot(clothRegions(lab, tp, bp, 1e-4).xyz, uThick);');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 flat varying float vLab; varying float vT; varying vec3 vBody; varying vec2 vCUv; varying float vFold; uniform vec3 uCfg;
 uniform vec3 uCol[5]; uniform float uRough[5]; uniform float uMetal[5]; uniform float uNS[5]; uniform float uFab[5]; uniform float uRep[5];
@@ -4444,7 +4493,7 @@ normal = normalize(hTbn * mapN);`)
 // ---------------------------------------------------------------------------
 const EYE_C = { x: 0.052, y: 0.203, z: 0.123 };
 function headSetup(v, fem) {
-  const P = [], jaw = [1, 1.05, 0.94, 1.1, 1.0][v] * (fem ? 0.9 : 1), chin = [1, 0.9, 1.1, 1.0, 0.85][v], nose = [1, 1.1, 0.95, 1.15, 1.05][v] * (fem ? 0.86 : 1), cheek = [1, 1.1, 0.9, 1.05, 1.15][v];
+  const P = [], jaw = [1, 1.05, 0.94, 1.1, 1.0, 1.14, 0.97, 1.04][v] * (fem ? 0.88 : 1.02), chin = [1, 0.9, 1.1, 1.0, 0.85, 1.06, 0.93, 1.14][v] * (fem ? 0.92 : 1.04), nose = [1, 1.1, 0.95, 1.15, 1.05, 0.9, 1.08, 1.0][v] * (fem ? 0.86 : 1.04), cheek = [1, 1.1, 0.9, 1.05, 1.15, 0.95, 1.12, 1.0][v];
   const E = (c, r, k = 0.03, sub = false, lab = 0) => P.push(primBox({ t: 0, c, r, k, sub, g: lab }, 0.05));
   const C = (a, b, r1, r2, k = 0.03, sub = false, lab = 0) => P.push(primBox({ t: 1, a, bb: b, r1, r2, k, sub, g: lab }, 0.05));
   E([0, 0.205, -0.014], [0.146, 0.157, 0.165], 0.05);                   // cranium
@@ -4551,7 +4600,7 @@ function corneaMat() { let m = HUMAN.mats.get('cornea'); if (!m) { m = new THREE
 
 // sculpt every body type and head ahead of time, a piece per idle moment, so nothing stalls later
 const _preQ = [];
-for (const lod of [1, 2, 0]) { for (const bk of ['standard', 'fstandard']) _preQ.push(() => bodyGeo(bk, lod)); for (let v = 0; v < 5; v++) for (const f of [false, true]) _preQ.push(() => headGeo(v, f, lod)); }
+for (const lod of [1, 2, 0]) { for (const bk of BUILD_KEYS) _preQ.push(() => bodyGeo(bk, lod)); for (let v = 0; v < FACE_VARIANTS; v++) for (const f of [false, true]) _preQ.push(() => headGeo(v, f, lod)); }
 (function humanPrecompute() { const job = _preQ.shift(); if (!job) return; try { job(); } catch (e) { console.warn(e); } setTimeout(humanPrecompute, 30); })();
 // ============================================================================
 // 04d-guns — detailed procedural models for every gun and every heal, in the
@@ -5736,7 +5785,7 @@ function createActor(o) {
     element: null, superCharge: 0, superCd: 0, abCd: [0, 0, 0], m1Cd: 0, fireCd: 0, reloadT: 0, healT: 0, swingT: 0, kick: 0,
     invuln: 0, stats: newStats(), skinId: 'recruit', back: null, glider: null, wrap: null, fallVy: 0, lastPos: new THREE.Vector3(),
   }, o);
-  a.rig = buildCharacter(outfitFor(a.skinId)); a.model = a.rig.root; scene.add(a.model);
+  a.rig = buildCharacter(a.bodyVar ? botOutfit(a.skinId, a.id) : outfitFor(a.skinId)); a.model = a.rig.root; scene.add(a.model);
   if (a.back) setBack(a.rig, COSMETICS[a.back]); if (a.rig.cape === undefined) { }
   a.heldKey = ''; ACTORS.push(a); return a;
 }
@@ -6814,7 +6863,7 @@ function voltarHoloTex() {
   VOLTAR.tex = new THREE.CanvasTexture(c); VOLTAR.tex.wrapS = THREE.RepeatWrapping; return VOLTAR.tex;
 }
 function buildVoltarModel(a) {
-  const rig = buildCharacter(O(0x222428, VC.black, 'armor', VC.purple, VC.black2, 'pants', VC.black, 'boot', 0x111111, 'bald', { hat: 'knighthelm', hatCol: VC.black, glow: VC.g3, gloves: VC.black2 }));
+  const rig = buildCharacter(O(0x222428, VC.black, 'armor', VC.purple, VC.black2, 'pants', VC.black, 'boot', 0x111111, 'bald', { hat: 'knighthelm', hatCol: VC.black, glow: VC.g3, gloves: VC.black2, body: 'mbroad' }));
   const V = { spin: [], orbit: [], panels: [], glow: [], holo: [], vents: [], rig };
   const armor = new THREE.MeshStandardMaterial({ color: VC.black, metalness: 0.75, roughness: 0.62 });
   const armor2 = new THREE.MeshStandardMaterial({ color: VC.black2, metalness: 0.8, roughness: 0.4 });
@@ -7164,13 +7213,13 @@ const MINI = { list: [], shells: [], snares: [], decoys: [] };
 const MINI_STATS = { hp: 200, shield: 350, credits: 125, guardR: 75 };
 const MINIS = {
   hale: { name: 'Commander Hale', title: 'The Warmaster', poi: 'Ironwatch Outpost', weapon: 'ar42', level: 'hale', team: 910, size: 1.04, ammo: { medium: 300 }, special: 'Tactical Barrage', cd: 16,
-    outfit: O(SK.c, 0x3e4a30, 'armor', 0x2e3230, 0x2e3230, 'cargo', 0x1e1e1e, 'boot', 0x2a2218, 'short', { gloves: 0x2a2a26 }) },
+    outfit: O(SK.c, 0x3e4a30, 'armor', 0x2e3230, 0x2e3230, 'cargo', 0x1e1e1e, 'boot', 0x2a2218, 'short', { gloves: 0x2a2a26, body: 'mathletic' }) },
   ragnar: { name: 'Ragnar', title: 'The Frostborn', poi: 'Frostfang Keep', weapon: 'frostcleaver', level: 'ragnar', team: 911, size: 1.12, speedK: 1.45, ammo: {}, special: 'Berserker Rush', cd: 10, melee: true,
-    outfit: O(SK.a, 0x5a4632, 'armor', 0x8a8e94, 0x3a3026, 'pants', 0x3a2a1c, 'boot', 0xc8742a, 'long', { gloves: 0x4a3a2a }) },
+    outfit: O(SK.a, 0x5a4632, 'armor', 0x8a8e94, 0x3a3026, 'pants', 0x3a2a1c, 'boot', 0xc8742a, 'long', { gloves: 0x4a3a2a, body: 'mbroad' }) },
   morrow: { name: 'Morrow', title: 'The Relic Keeper', poi: 'Gloamwatch Ruins', weapon: 'relicburst', level: 'morrow', team: 912, size: 1.06, ammo: { medium: 300 }, special: 'Phantom Decoy', cd: 15,
-    outfit: O(0xb8a898, 0x4a1a22, 'armor', 0xc8a040, 0x262426, 'pants', 0x1e1c1e, 'boot', 0x111111, 'bald', { hat: 'hood', hatCol: 0x3a1218, back: 'cape', backCol: 0x3a1218, gloves: 0x2a2224 }) },
+    outfit: O(0xb8a898, 0x4a1a22, 'armor', 0xc8a040, 0x262426, 'pants', 0x1e1c1e, 'boot', 0x111111, 'bald', { hat: 'hood', hatCol: 0x3a1218, back: 'cape', backCol: 0x3a1218, gloves: 0x2a2224, body: 'mlean' }) },
   vexa: { name: 'Vexa', title: 'The Marsh Stalker', poi: 'Mirefang Camp', weapon: 'marshfang', level: 'vexa', team: 913, size: 1.0, speedK: 1.15, ammo: { bolts: 90 }, special: 'Thorn Snare', cd: 12,
-    outfit: O(SK.d, 0x3a4a2a, 'jacket', 0x6a4a2a, 0x3e3424, 'cargo', 0x2a2218, 'boot', 0x1a140e, 'long', { hat: 'hood', hatCol: 0x2e3a22, back: 'quiver', backCol: 0x5a3e24, gloves: 0x4a3420 }) },
+    outfit: O(SK.d, 0x3a4a2a, 'jacket', 0x6a4a2a, 0x3e3424, 'cargo', 0x2a2218, 'boot', 0x1a140e, 'long', { hat: 'hood', hatCol: 0x2e3a22, back: 'quiver', backCol: 0x5a3e24, gloves: 0x4a3420, body: 'fathletic' }) },
 };
 
 // --- looks: extra armour and gear hung on the shared rig ----------------------------------------------------
@@ -8075,13 +8124,13 @@ function startMatch(modeId, opt = {}) {
   spawnWildlife(); spawnBirdFlocks(); spawnNPCs(ev); weatherInit();
   // the human player
   PLAYER = createActor({ name: SAVE.data.name, team: 0, skinId: SAVE.data.equipped.skin });
-  cosmeticFor(PLAYER, SAVE.data.equipped); scene.remove(PLAYER.model); PLAYER.rig = buildCharacter(outfitFor(PLAYER.skinId)); PLAYER.model = PLAYER.rig.root; scene.add(PLAYER.model); if (PLAYER.back) setBack(PLAYER.rig, COSMETICS[PLAYER.back]);
+  cosmeticFor(PLAYER, SAVE.data.equipped); scene.remove(PLAYER.model); PLAYER.rig = buildCharacter(playerOutfit(PLAYER.skinId)); PLAYER.model = PLAYER.rig.root; scene.add(PLAYER.model); if (PLAYER.back) setBack(PLAYER.rig, COSMETICS[PLAYER.back]);
   PLAYER.slots = [null, null, null, null, null];
   if (mode.training) return startTraining();
   // bots fill the remaining places — clearly labelled as bots
   const total = CONFIG.maxParticipants, teams = makeTeams(total, mode.team);
   for (let i = 1; i < total; i++) {
-    const c = randomBotCosmetics(); const a = createActor({ name: BOT_NAMES[(i - 1) % BOT_NAMES.length] + (i > BOT_NAMES.length ? ' ' + Math.ceil(i / BOT_NAMES.length) : ''), team: teams[i], skinId: c.skin });
+    const c = randomBotCosmetics(); const a = createActor({ name: BOT_NAMES[(i - 1) % BOT_NAMES.length] + (i > BOT_NAMES.length ? ' ' + Math.ceil(i / BOT_NAMES.length) : ''), team: teams[i], skinId: c.skin, bodyVar: true });
     cosmeticFor(a, c); if (a.back) setBack(a.rig, COSMETICS[a.back]); initBot(a, weighted(CONFIG.botDifficulty));
   }
   for (const a of ACTORS) { a.state = 'plane'; }
@@ -9459,12 +9508,12 @@ function lobbySeason() { // seasonal dressing on the lobby islands
 }
 function lobbyCharacter(skinId, backId) {
   if (LOBBY.rig) LOBBY.scene.remove(LOBBY.rig.root);
-  LOBBY.rig = buildCharacter(outfitFor(skinId)); if (backId) setBack(LOBBY.rig, COSMETICS[backId]); LOBBY.scene.add(LOBBY.rig.root);
+  LOBBY.rig = buildCharacter(skinId === SAVE.data.equipped.skin || LOCK_PREVIEW_BODY ? playerOutfit(skinId) : outfitFor(skinId)); if (backId) setBack(LOBBY.rig, COSMETICS[backId]); LOBBY.scene.add(LOBBY.rig.root);
   LOBBY.rig.root.rotation.y = 0.35;
 }
 function lobbyMates(n) {
   for (const m of LOBBY.mates) LOBBY.scene.remove(m.root); LOBBY.mates = [];
-  for (let i = 0; i < n; i++) { const c = randomBotCosmetics(); const r = buildCharacter(outfitFor(c.skin)); r.root.position.set(i ? 2.9 : -2.9, 0.03, -1.6); r.root.scale.setScalar(0.92); r.root.rotation.y = i ? -0.3 : 0.3; LOBBY.scene.add(r.root); LOBBY.mates.push(r); }
+  for (let i = 0; i < n; i++) { const c = randomBotCosmetics(); const r = buildCharacter(botOutfit(c.skin, i * 7 + 3)); r.root.position.set(i ? 2.9 : -2.9, 0.03, -1.6); r.root.scale.setScalar(0.92); r.root.rotation.y = i ? -0.3 : 0.3; LOBBY.scene.add(r.root); LOBBY.mates.push(r); }
 }
 function renderLobby(dt) {
   if (LOBBY.rig) { animateRig(LOBBY.rig, { speed: 0, state: LOBBY.rig.anim.emote ? 'emote' : 'idle' }, dt); LOBBY.rig.root.rotation.y += LOBBY.spin * dt; if (LOBBY.rig.anim.emote && LOBBY.rig.anim.t - LOBBY.rig.anim.emoteT0 > 4) LOBBY.rig.anim.emote = null; }
@@ -9550,15 +9599,31 @@ function tabLocker(b) {
   const eq = SAVE.data.equipped; const owned = items.filter(i => SAVE.owns(i.id)).length;
   b.innerHTML = `<div class="left" style="width:min(640px,94vw)"><div class="pane"><div class="subtabs">${LOCK_CATS.map(([id, n]) => `<button class="btn small ${LOCK_CAT === id ? 'primary' : ''}" data-cat="${id}">${n}</button>`).join('')}</div>
     ${LOCK_CAT === 'emote' || LOCK_CAT === 'spray' ? `<div class="row" style="margin-top:10px"><span class="muted">Wheel slot:</span>${(LOCK_CAT === 'emote' ? eq.emotes : eq.sprays).map((id, i) => `<button class="btn small ${LOCK_SLOT === i ? 'primary' : ''}" data-slot="${i}">${i + 1}: ${esc(COSMETICS[id]?.name || '—')}</button>`).join('')}</div>` : ''}
-    <p class="muted" style="margin:10px 0">${owned} of ${items.length} owned. Cosmetics never change gameplay — every outfit uses the same body and hitbox.</p>
+    <p class="muted" style="margin:10px 0">${owned} of ${items.length} owned. Cosmetics never change gameplay: every body type and build has the same hitbox, health, speed and stats.</p>${LOCK_CAT === 'skin' ? bodyPickerHTML() : ''}
     <div class="grid">${items.map(i => cardHTML(i)).join('')}</div></div>
     <div class="pane"><div class="head" style="font-size:22px">Presets</div><div class="row" style="margin-top:8px">${SAVE.data.presets.map((p, i) => `<button class="btn small" data-load="${i}" ${p ? '' : 'disabled'}>Load ${i + 1}${p ? ': ' + esc(COSMETICS[p.skin]?.name || '') : ''}</button><button class="btn small ghost" data-save="${i}">Save ${i + 1}</button>`).join('')}</div></div></div>
     <div class="side" style="top:auto;height:auto;bottom:22px"><div class="pane" id="lockInfo"><span class="muted">Select an item to preview it.</span></div></div>`;
   $$('[data-cat]').forEach(x => x.onclick = () => { LOCK_CAT = x.dataset.cat; LOCK_SLOT = 0; tabLocker(b); });
+  wireBodyPicker(b);
   $$('[data-slot]').forEach(x => x.onclick = () => { LOCK_SLOT = +x.dataset.slot; tabLocker(b); });
   $$('[data-save]').forEach(x => x.onclick = () => { const i = +x.dataset.save; SAVE.data.presets[i] = JSON.parse(JSON.stringify(eq)); SAVE.save(); toast(`Saved preset ${i + 1}`); tabLocker(b); });
   $$('[data-load]').forEach(x => x.onclick = () => { const p = SAVE.data.presets[+x.dataset.load]; if (!p) return; Object.assign(SAVE.data.equipped, JSON.parse(JSON.stringify(p))); SAVE.save(); lobbyCharacter(eq.skin, eq.back); toast('Preset loaded'); tabLocker(b); });
   $$('#tabBody .card').forEach(x => x.onclick = () => lockerSelect(COSMETICS[x.dataset.id], b));
+}
+// --- body type: male or female base model, a build, and a face (all cosmetic) ---------------------------------------
+let LOCK_PREVIEW_BODY = true;
+function bodyPickerHTML() {
+  const P = SAVE.data.body || {}, eqo = outfitFor(SAVE.data.equipped.skin), def = bodyFor(eqo), cur = bodyFor(playerOutfit(SAVE.data.equipped.skin)), sex = BUILDS[cur].sex;
+  return `<div class="bodyPick"><div class="spread"><b>Body</b><span class="muted small">This skin's own body: ${BUILDS[def].sex === 'm' ? 'Male' : 'Female'} · ${BUILDS[def].name}</span></div>
+    <div class="row"><span class="muted small">Model</span><button class="btn small ${!P.sex ? 'primary' : ''}" data-bsex="">Skin default</button><button class="btn small ${P.sex === 'm' ? 'primary' : ''}" data-bsex="m">Male</button><button class="btn small ${P.sex === 'f' ? 'primary' : ''}" data-bsex="f">Female</button></div>
+    <div class="row"><span class="muted small">Build</span><button class="btn small ${!P.build ? 'primary' : ''}" data-bbuild="">Default</button>${BUILD_LIST[sex].map(k => `<button class="btn small ${P.build === k ? 'primary' : ''}" data-bbuild="${k}">${BUILDS[k].name}</button>`).join('')}</div>
+    <div class="row"><span class="muted small">Face</span><button class="btn small ${P.face == null ? 'primary' : ''}" data-bface="">Default</button>${Array.from({ length: FACE_VARIANTS }, (_, i) => `<button class="btn small ${P.face === i ? 'primary' : ''}" data-bface="${i}">${i + 1}</button>`).join('')}</div></div>`;
+}
+function wireBodyPicker(b) {
+  const P = () => SAVE.data.body || (SAVE.data.body = {}), re = () => { SAVE.save(); lobbyCharacter(SAVE.data.equipped.skin, SAVE.data.equipped.back); tabLocker(b); };
+  $$('[data-bsex]').forEach(x => x.onclick = () => { AUDIO.ui(); const p = P(); p.sex = x.dataset.bsex || null; p.build = null; re(); });
+  $$('[data-bbuild]').forEach(x => x.onclick = () => { AUDIO.ui(); const p = P(); p.build = x.dataset.bbuild || null; if (p.build && !p.sex) p.sex = BUILDS[p.build].sex; re(); });
+  $$('[data-bface]').forEach(x => x.onclick = () => { AUDIO.ui(); const p = P(); p.face = x.dataset.bface === '' ? null : +x.dataset.bface; re(); });
 }
 function lockerSelect(it, b) {
   AUDIO.ui(); const owned = SAVE.owns(it.id), eq = SAVE.data.equipped;

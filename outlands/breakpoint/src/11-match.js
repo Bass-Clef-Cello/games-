@@ -37,13 +37,13 @@ function startMatch(modeId, opt = {}) {
   spawnWildlife(); spawnBirdFlocks(); spawnNPCs(ev); weatherInit();
   // the human player
   PLAYER = createActor({ name: SAVE.data.name, team: 0, skinId: SAVE.data.equipped.skin });
-  cosmeticFor(PLAYER, SAVE.data.equipped); scene.remove(PLAYER.model); PLAYER.rig = buildCharacter(outfitFor(PLAYER.skinId)); PLAYER.model = PLAYER.rig.root; scene.add(PLAYER.model); if (PLAYER.back) setBack(PLAYER.rig, COSMETICS[PLAYER.back]);
+  cosmeticFor(PLAYER, SAVE.data.equipped); scene.remove(PLAYER.model); PLAYER.rig = buildCharacter(playerOutfit(PLAYER.skinId)); PLAYER.model = PLAYER.rig.root; scene.add(PLAYER.model); if (PLAYER.back) setBack(PLAYER.rig, COSMETICS[PLAYER.back]);
   PLAYER.slots = [null, null, null, null, null];
   if (mode.training) return startTraining();
   // bots fill the remaining places — clearly labelled as bots
   const total = CONFIG.maxParticipants, teams = makeTeams(total, mode.team);
   for (let i = 1; i < total; i++) {
-    const c = randomBotCosmetics(); const a = createActor({ name: BOT_NAMES[(i - 1) % BOT_NAMES.length] + (i > BOT_NAMES.length ? ' ' + Math.ceil(i / BOT_NAMES.length) : ''), team: teams[i], skinId: c.skin });
+    const c = randomBotCosmetics(); const a = createActor({ name: BOT_NAMES[(i - 1) % BOT_NAMES.length] + (i > BOT_NAMES.length ? ' ' + Math.ceil(i / BOT_NAMES.length) : ''), team: teams[i], skinId: c.skin, bodyVar: true });
     cosmeticFor(a, c); if (a.back) setBack(a.rig, COSMETICS[a.back]); initBot(a, weighted(CONFIG.botDifficulty));
   }
   for (const a of ACTORS) { a.state = 'plane'; }
