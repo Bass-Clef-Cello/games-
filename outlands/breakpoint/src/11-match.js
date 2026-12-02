@@ -5,7 +5,7 @@ let ZONE_R0 = 1100; // the first storm circle covers the whole expanded map
 // end-of-match results and progression.
 // ============================================================================
 let MATCH = null;
-const _stormC = new THREE.Color(0x5a2a8a);
+const _stormC = new THREE.Color(0x24083e); // the storm's air: a deep, nearly black violet
 const STORM_MESH = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 700, 96, 1, true), stormMaterial());
 STORM_MESH.visible = false; scene.add(STORM_MESH);
 const NEXT_RING = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 700, 72, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false, fog: false }));
@@ -154,10 +154,15 @@ function updateZone(dt) {
   STORM_MESH.visible = true; STORM_MESH.position.set(z.cur.x, 200, z.cur.z); STORM_MESH.scale.set(z.cur.r, 1, z.cur.r);
   NEXT_RING.visible = !!z.next && z.state !== 'final'; if (z.next) { NEXT_RING.position.set(z.next.x, 200, z.next.z); NEXT_RING.scale.set(z.next.r + 0.01, 1, z.next.r + 0.01); }
   $('#vignette').style.opacity = PLAYER && PLAYER.inStorm && PLAYER.alive ? 1 : 0;
+  $('#stormFx').style.opacity = (MATCH.stormK || 0).toFixed(3);
   // inside the storm the air turns violet and fills with drifting energy; lightning flashes on the wall
   const inS = PLAYER && PLAYER.inStorm && PLAYER.alive ? 1 : 0; MATCH.stormK = lerp(MATCH.stormK || 0, inS, Math.min(1, dt * 1.5));
   // the storm's fog is blended in by updateWeather (10b-weather), on top of the weather's own
-  if (inS && Math.random() < 0.7 * GFXQ.q.particles) { const c = camera.position; FX.emit(c.x + rand(-14, 14), c.y + rand(-3, 6), c.z + rand(-14, 14), { col: pick([0xb06bff, 0x7a3dff, 0xe0b0ff]), speed: 1.5, vy: -1, life: 1.6, size: 0.35 }); }
+  if (inS && Math.random() < 0.9 * GFXQ.q.particles) { const c = camera.position; FX.emit(c.x + rand(-14, 14), c.y + rand(-3, 6), c.z + rand(-14, 14), { col: pick([0xb06bff, 0x7a3dff, 0x9b4dff, 0xe0b0ff]), speed: 1.5, vy: -1, life: 1.6, size: 0.35 }); }
+  // dark wisps tearing past, violet lightning close by, and a low drone under everything
+  if (inS && Math.random() < 0.5 * GFXQ.q.particles) { const c = camera.position, an = rand(0, 6.28); FX.emit(c.x + Math.cos(an) * 10, c.y + rand(-2, 5), c.z + Math.sin(an) * 10, { col: pick([0x12021e, 0x1e0636, 0x2a0a40]), speed: 0.4, vx: -Math.sin(an) * 7, vz: Math.cos(an) * 7, life: 1.8, size: 2.4, grow: 1.5, solid: true, drag: 0.3 }); }
+  if (inS && Math.random() < dt * 0.45) { const c = PLAYER.pos, an = rand(0, 6.28), d = rand(25, 70), x = c.x + Math.cos(an) * d, z = c.z + Math.sin(an) * d, g = H(x, z); for (let k = 0; k < 2; k++) boltLine(new THREE.Vector3(x + rand(-6, 6), g + 90, z + rand(-6, 6)), new THREE.Vector3(x, g, z), k ? 0x7a3dff : 0xd8a8ff, 0.35, 5); WEATHER.flash = Math.max(WEATHER.flash, 0.35); $('#stormFx').classList.remove('flash'); void $('#stormFx').offsetWidth; $('#stormFx').classList.add('flash'); setTimeout(() => AUDIO.noise('ambient', { dur: 1.6, vol: 0.5, f: 180, fEnd: 40 }), 200 + d * 4); }
+  if (AUDIO.ctx) { const L = noiseLoop('stormDrone', 'ambient', 'lowpass', 110, 1.2); if (L) L.g.gain.setTargetAtTime((MATCH.stormK || 0) * 0.22, AUDIO.ctx.currentTime, 0.4); }
   const u = STORM_MESH.material.uniforms; u.uFlash.value = Math.max(0, u.uFlash.value - dt * 3); if (Math.random() < dt * 0.25) { u.uFlash.value = 1; if (inS) AUDIO.noise('ambient', { dur: 1.2, vol: 0.35, f: 200, fEnd: 50 }); }
 }
 
@@ -348,7 +353,7 @@ function endMatchCleanup() {
   for (const p of PINGS) scene.remove(p.m); PINGS.length = 0; ARTS.length = 0;
   clearLoot(); clearVehicles(); clearWildlife(); clearNPCs(); clearDrops(); BUILD.hideGhost();
   VANGUARD.visible = false; STORM_MESH.visible = false; NEXT_RING.visible = false; AUDIO.stopLoops();
-  $('#trainPanel').classList.add('hidden'); $('#scope').classList.add('hidden'); $('#vignette').style.opacity = 0;
+  $('#trainPanel').classList.add('hidden'); $('#scope').classList.add('hidden'); $('#vignette').style.opacity = 0; $('#stormFx').style.opacity = 0; if (AUDIO.loops && AUDIO.loops.stormDrone) AUDIO.loops.stormDrone.g.gain.value = 0;
   if (document.pointerLockElement) document.exitPointerLock();
 }
 function updateMatch(dt) {

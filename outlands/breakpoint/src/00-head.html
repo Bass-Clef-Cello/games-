@@ -159,6 +159,11 @@ table.stats td:last-child{text-align:right;font-weight:700}
 #scope:after{content:'';position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(0,0,0,.8)}
 #scope:before{content:'';position:absolute;top:50%;left:0;right:0;height:1px;background:rgba(0,0,0,.8)}
 #vignette{position:fixed;inset:0;pointer-events:none;z-index:3;box-shadow:inset 0 0 160px rgba(160,40,255,.55);opacity:0;transition:opacity .3s}
+#stormFx{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:radial-gradient(ellipse at 50% 55%,rgba(40,6,70,.18) 0%,rgba(30,4,56,.55) 55%,rgba(8,0,16,.92) 100%);mix-blend-mode:multiply;animation:stormBeat 1.6s ease-in-out infinite}
+#stormFx::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 40%,rgba(120,40,220,.35) 100%);mix-blend-mode:screen;opacity:.6}
+#stormFx.flash::after{animation:stormFlash .5s ease-out}
+@keyframes stormBeat{0%,100%{filter:brightness(1)}45%{filter:brightness(.82)}55%{filter:brightness(.92)}}
+@keyframes stormFlash{0%{opacity:1;background:radial-gradient(ellipse at 50% 50%,rgba(200,150,255,.35) 0%,rgba(140,60,255,.5) 100%)}100%{opacity:.6}}
 #hurt{position:fixed;inset:0;pointer-events:none;z-index:3;box-shadow:inset 0 0 120px rgba(255,30,30,.7);opacity:0}
 #wheel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:340px;height:340px;border-radius:50%;background:rgba(0,0,0,.6);z-index:7;pointer-events:auto}
 #wheel button{position:absolute;width:96px;height:56px;margin:-28px 0 0 -48px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);cursor:pointer;font-size:.8em;font-weight:600}
@@ -436,7 +441,7 @@ h1,h2,h3,.head{font-family:var(--head);font-weight:800;font-style:italic;letter-
   <div id="modeTag"></div>
   <div id="hudTR"><span class="chip" id="aliveChip">👤 60</span><span class="chip" id="elimChip">✖ 0</span></div>
   <div id="feed"></div>
-  <div id="cross"><i></i><i></i><i></i><i></i><b></b><u></u></div>
+  <div id="stormFx"></div><div id="cross"><i></i><i></i><i></i><i></i><b></b><u></u></div>
   <div id="hitm"><i></i><i></i><i></i><i></i></div>
   <div id="buildInd"></div>
   <div id="prompt" class="hidden"></div>
