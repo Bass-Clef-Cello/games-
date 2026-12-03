@@ -146,5 +146,7 @@ tail = ('<script id="three-js">/* three.js r170, MIT License, https://threejs.or
 rep('</body>', tail + '</body>')
 # the 3-D city lives inside the interface script, next to the game it draws
 rep('window.FBUI = {', read('src', 'world3d.js') + 'window.__world3d = World3D;\nwindow.FBUI = {')
+if 'test' in os.path.basename(dst):
+    s = s.replace('<title>Faith & Betrayal</title>', '<title>Jerusalem at Night</title>', 1)
 open(dst, 'w', encoding='utf-8').write(s)
 print('wrote', dst, round(len(s.encode()) / 1e6, 2), 'MB')
