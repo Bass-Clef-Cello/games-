@@ -298,6 +298,22 @@ Every character, whether player, bot, NPC, training dummy, boss, or in the lobby
 - **Animation library (Quaternius).** Everything else people do also uses motion-captured clips, from the *Universal Animation Library*: standing idle (eased to a natural, upright stance with the feet under the hips), walking, jogging and sprinting (the run stays Mixamo's), crouching and crouch-walking, jumping (take-off, mid-air, landing) and a roll after a long drop, driving, kneeling to revive a teammate or to patch up with a med item, melee swings (an overhead slash, or a straight strike for light weapons), spellcasting, reloading, opening chests, doors and supply drops, picking things up, flinching when hit, vendors and squadmates chatting in the lobby, and the Side Groove emote. Like the Mixamo clips, each is converted once into the game's skeleton. Every walk and run cycle is lined up so the same foot leads, and the stride follows how fast you're actually moving. Walking backwards plays the cycle in reverse, and strafing turns the legs toward where you travel while the chest keeps facing the aim. Clips that only involve the hands (reloading, casting, picking up) drive just the upper body, so you can still move while they play. The Moonwalker walks with a formal stride. Skydiving, gliding, sliding, being knocked down, building and aiming a gun have no matching clip, so they keep the hand-made animation.
 - **Level of detail.** There are three detail levels: close-up (within about 11 m), near (within about 38 m) and far. Faces, fingers and strand hair are hidden on far characters. Every body and head is sculpted ahead of time while the menus are open, so nothing stalls mid-match.
 
+## Owner codes
+
+Settings has a hidden **Codes** tab. To show it, click the **Network** tab five times quickly (within about six seconds). Enter a 16-character owner code (dashes and letter case don't matter) to unlock a group of owner abilities on that device:
+
+- **Owner** — every ability below.
+- **Survival** — god mode and a full heal.
+- **Supplies** — infinite ammo (no reloads) and infinite building materials.
+- **Vault** — unlock every cosmetic, max both passes, add credits.
+- **Arsenal** — a top weapon loadout and supply drops on demand.
+- **Mobility** — fly (Jump rises, Crouch descends), super speed, teleport by clicking the full map.
+- **World** — freeze or advance the storm, lock the weather, become invisible to bots, eliminate every opponent.
+
+Unlocked groups and switched-on abilities are saved with your profile. **Lock owner abilities on this device** clears them. The tab works from the main menu and from the pause menu during a match. After five wrong codes, entry is locked for 30 seconds.
+
+The codes are not in the source. `src/14b-admin.js` holds only salted SHA-256 hashes of them. This is an offline browser game, so the check runs on the player's device. That stops casual guessing, but it is not server-grade security.
+
 ## Not included (needs a server or wasn't built)
 
 - **Online multiplayer.** Matches are offline (so the Skybus route, weather and riders are simulated locally rather than synced over a network): you against 99 bots, all labelled `BOT`. Real players, matchmaking, parties, voice chat, friends, and cloud accounts (Supabase) need a backend.

@@ -239,7 +239,7 @@ function tabCareer(b) {
 // Settings
 let SET_TAB = 'game';
 function renderSettings(tab = SET_TAB, host = $('#setHost')) {
-  if (!host) return; SET_TAB = tab; const S = SET.data;
+  if (!host) return; if (tab === 'owner' && !ADMIN.shown) tab = 'game'; if (tab !== 'owner') SET_TAB = tab; const S = SET.data;
   const tabs = [['game', 'Gameplay'], ['gfx', 'Graphics'], ['audio', 'Audio'], ['controls', 'Keyboard'], ['pad', 'Controller'], ['acc', 'Accessibility'], ['net', 'Network']];
   const rng = (grp, k, min, max, step, label) => `<div class="set-row"><label>${label}</label><input type="range" min="${min}" max="${max}" step="${step}" value="${S[grp][k]}" data-g="${grp}" data-k="${k}"></div>`;
   const chk = (grp, k, label) => `<div class="set-row"><label>${label}</label><input type="checkbox" ${S[grp][k] ? 'checked' : ''} data-g="${grp}" data-k="${k}"></div>`;
@@ -252,13 +252,14 @@ function renderSettings(tab = SET_TAB, host = $('#setHost')) {
   if (tab === 'pad') body = padSettingsHTML();
   if (tab === 'acc') body = sel('acc', 'colorblind', [['none', 'Off'], ['deut', 'Deuteranopia'], ['prot', 'Protanopia'], ['trit', 'Tritanopia']], 'Colour-blind mode') + chk('acc', 'subtitles', 'Subtitles for announcements') + rng('acc', 'textScale', 0.8, 1.6, 0.05, 'Text size') + rng('acc', 'hudScale', 0.7, 1.5, 0.05, 'HUD size') + chk('acc', 'shake', 'Camera shake') + chk('acc', 'flash', 'Full-strength damage flashes') + chk('acc', 'highContrast', 'High-contrast HUD outlines') + chk('acc', 'audioVis', 'Visual cues for damage sounds');
   if (tab === 'net') body = `<table class="stats"><tr><td>Connection</td><td>Offline (single-player)</td></tr><tr><td>Matchmaking region</td><td>—</td></tr><tr><td>Latency</td><td>0 ms (local)</td></tr><tr><td>Party, voice chat, mute, block, report</td><td>Need online servers</td></tr></table><p class="notice" style="margin-top:10px">This build runs entirely in your browser. Real 60-player online matches, accounts in the cloud, friends and voice chat need an authoritative game server and a database. They aren't faked here.</p>`;
-  host.innerHTML = `<div class="subtabs">${tabs.map(([id, n]) => `<button class="btn small ${tab === id ? 'primary' : ''}" data-st="${id}">${n}</button>`).join('')}</div><div style="margin-top:10px">${body}</div>`;
+  host.innerHTML = `<div class="subtabs">${tabs.map(([id, n]) => `<button class="btn small ${tab === id ? 'primary' : ''}" data-st="${id}">${n}</button>`).join('')}</div><div id="setBody" style="margin-top:10px">${body}</div>`;
   host.querySelectorAll('[data-st]').forEach(x => x.onclick = () => renderSettings(x.dataset.st, host));
   host.querySelectorAll('input[data-g],select[data-g]').forEach(x => x.onchange = x.oninput = () => { const g = x.dataset.g, k = x.dataset.k; let v = x.type === 'checkbox' ? x.checked : x.type === 'range' ? +x.value : x.value; if (k === 'fpsCap' || k === 'grass') v = +v; S[g][k] = v; if (k === 'preset') { Object.assign(S.gfx, gfxPresetValues(v)); GFXQ.auto = 0; SET.save(); renderSettings(tab, host); return; } SET.save(); });
   host.querySelectorAll('[data-bind]').forEach(x => x.onclick = () => { INPUT.rebinding = x.dataset.bind; x.textContent = 'Press a key…'; });
   host.querySelectorAll('[data-padbind]').forEach(x => x.onchange = () => { S.pad.binds = Object.assign({}, S.pad.binds || {}, { [x.dataset.padbind]: +x.value }); SET.save(); });
   const rb = host.querySelector('#resetBinds'); if (rb) rb.onclick = () => { S.binds = Object.assign({}, DEFAULT_BINDS); SET.save(); renderSettings(tab, host); };
   if (tab === 'pad') wirePadSettings(host);
+  adminSettingsHook(tab, host);
   const rp = host.querySelector('#resetPad'); if (rp) rp.onclick = () => { S.pad.binds = {}; SET.save(); renderSettings(tab, host); };
 }
 

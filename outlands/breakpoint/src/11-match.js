@@ -139,7 +139,7 @@ function beginWait() {
 }
 function updateZone(dt) {
   const z = MATCH.zone; if (!z || z.state === 'idle' || z.state === 'off') return;
-  z.timer -= dt;
+  z.timer -= adminStormFrozen() ? 0 : dt; // owner code: storm can be frozen
   if (z.state === 'wait' && z.timer <= 0) { z.state = 'shrink'; z.from = Object.assign({}, z.cur); z.timer = CONFIG.storm[z.phase].shrink; z.dur = z.timer; announce('THE STORM IS CLOSING', '', 2); AUDIO.alert(); }
   else if (z.state === 'shrink') {
     const f = 1 - Math.max(0, z.timer) / z.dur; z.cur = { x: lerp(z.from.x, z.next.x, f), z: lerp(z.from.z, z.next.z, f), r: lerp(z.from.r, z.next.r, f) };
@@ -358,7 +358,7 @@ function endMatchCleanup() {
 }
 function updateMatch(dt) {
   if (!MATCH || MATCH.paused) return;
-  MATCH.time += dt;
+  MATCH.time += dt; adminTick(dt);
   if (MATCH.plane) updatePlane(dt);
   updateElevators(dt); updateVoltar(dt); updateMinis(dt);
   if (!MATCH.awakened && MATCH.liveAt != null && MATCH.time - MATCH.liveAt >= (MATCH.mode.chaos ? 10 : CONFIG.elementAwakenDelay)) { MATCH.awakened = true; awakenArtifacts(); }

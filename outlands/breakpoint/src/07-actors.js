@@ -98,7 +98,7 @@ function moveActor(a, wish, flags, dt) {
   a.crouch = !!flags.crouch && !a.sprinting;
   let speed = swimming ? M.swim : a.crouch ? M.crouch : a.sprinting ? M.sprint : a.ads ? M.ads : M.walk;
   if (a.state === 'downed') speed = 1.6;
-  if (a.speedK) speed *= a.speedK; // Ragnar and Vexa are quicker than anyone
+  if (a.speedK) speed *= a.speedK; speed *= adminSpeed(a); // Ragnar and Vexa are quicker than anyone
   speed *= moveK(a); // bigger bodies cover ground faster (everyone the same size gets the same speed)
   if (a.healT > 0) speed = Math.min(speed, M.ads);
   speed *= slowMul; if (a.element && a.element.id === 'air') speed *= 1.12; // Air: lighter on your feet
@@ -112,6 +112,7 @@ function moveActor(a, wish, flags, dt) {
   if (a.knockT > 0) a.knockT -= dt; if (a.windDash > 0) a.windDash -= dt;
   // vertical
   if (swimming) { a.state = a.state === 'ground' ? 'ground' : a.state; a.swim = true; const target = (a.wl ?? WORLD.water) - 1.35 * actorK(a); a.vel.y += (target - a.pos.y) * 6 * dt - a.vel.y * 3 * dt; if (flags.jump) a.vel.y = 3; }
+  else if (adminFly(a)) { a.swim = false; a.vel.y = flags.jump ? 14 : flags.crouch ? -14 : 0; a.onGround = false; a.fallVy = 0; }
   else { a.swim = false; a.vel.y -= M.gravity * dt * (a.windDash > 0 ? 0.35 : 1); if (flags.jump && a.onGround && a.state === 'ground' && !a.crouch) { a.vel.y = M.jump; a.onGround = false; } }
   if (a.vel.y < a.fallVy) a.fallVy = a.vel.y;
   const ox = a.pos.x, oz = a.pos.z;

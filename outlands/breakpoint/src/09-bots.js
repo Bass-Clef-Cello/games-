@@ -27,7 +27,7 @@ const _bo = new THREE.Vector3(), _bd = new THREE.Vector3(), _ba = new THREE.Vect
 function botFindTarget(a) {
   const B = a.bot, L = B.L, fx = -Math.sin(a.yaw), fz = -Math.cos(a.yaw); let best = null, bd = 1e9;
   for (const t of ACTORS) {
-    if (!t.alive || t === a || t.team === a.team || t.state === 'plane' || t.dummy) continue;
+    if (!t.alive || t === a || t.team === a.team || t.state === 'plane' || t.dummy || adminGhost(t)) continue;
     if (a.isBoss && dist2(t.pos.x, t.pos.z, a.home.x, a.home.z) > (a.guardR || 70) ** 2) continue;
     const dx = t.pos.x - a.pos.x, dz = t.pos.z - a.pos.z, d = Math.hypot(dx, dz); if (d > Math.min(botDetect(L), engageRange(a)) || d > bd) continue;
     const dot = (dx * fx + dz * fz) / (d || 1);
