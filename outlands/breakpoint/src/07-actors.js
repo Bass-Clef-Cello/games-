@@ -233,7 +233,7 @@ function cycleSlot(a, dir) {
 // ---------------------------------------------------------------------------
 function syncModel(a, dt) {
   if (a.state === 'plane') { syncBusRider(a, dt); return; }
-  const m = a.model; m.visible = a.state !== 'plane' && (a.alive || MATCH.time - a.deathT < 2.5) && !(a.invisT > 0 && a !== PLAYER);
+  const m = a.model; m.visible = a.state !== 'plane' && (a.alive || MATCH.time - a.deathT < 4.2) && !(a.invisT > 0 && a !== PLAYER);
   if (a.invisT > 0) a.invisT -= dt;
   if (!m.visible) { if (a.gliderMesh) a.gliderMesh.visible = false; return; }
   const cd2 = dist2(a.pos.x, a.pos.z, camera.position.x, camera.position.z); if (a !== PLAYER && cd2 > 190 * 190) { m.visible = false; return; }
@@ -242,7 +242,7 @@ function syncModel(a, dt) {
   // body turns smoothly toward where the player faces (never snaps), and remembers how fast it is turning
   a.visYaw = a.visYaw == null ? a.yaw : turnTo(a.visYaw, a.yaw, dt * (a === PLAYER ? 22 : 10)); m.rotation.y = a.visYaw + Math.PI;
   const dyaw = angDiff(a.prevYaw ?? a.yaw, a.yaw); a.prevYaw = a.yaw; a.turnRate = lerp(a.turnRate || 0, dt > 0 ? dyaw / dt : 0, Math.min(1, dt * 6));
-  if (!a.alive) { m.rotation.z = Math.min(1.5, (MATCH.time - a.deathT) * 3); m.position.y -= Math.min(0.6 * actorK(a), (MATCH.time - a.deathT) * 0.2 * actorK(a)); return; }
+  if (!a.alive) { if (a.rig && deathPose(a.rig, MATCH.time - a.deathT, dt)) { m.rotation.z = 0; humanPost(a.rig, { state: 'dead' }, dt); return; } m.rotation.z = Math.min(1.5, (MATCH.time - a.deathT) * 3); m.position.y -= Math.min(0.6 * actorK(a), (MATCH.time - a.deathT) * 0.2 * actorK(a)); return; }
   m.rotation.z = 0;
   const sp = Math.hypot(a.vel.x, a.vel.z);
   let st = a.state === 'downed' ? 'downed' : a.state === 'vehicle' ? 'drive' : a.state === 'glide' ? 'glide' : a.state === 'fall' ? 'fall' : a.swim ? 'swim' : !a.onGround ? 'air' : sp > 0.6 ? (a.sprinting ? 'sprint' : a.crouch ? 'crouch' : 'run') : 'idle';

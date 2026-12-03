@@ -158,51 +158,56 @@ function evalBody(B, x, y, z, out) {
 }
 // bones: 0 hips 1 torso 2 neck 3 head 4 shL 5 elL 6 shR 7 elR 8 hpL 9 knL 10 hpR 11 knR
 const BODY_H = [0.0155, 0.025, 0.04], HEAD_H = [0.0075, 0.013, 0.024];
+// clothing labels, skin weights and fabric coordinates of one point on (or near) a build's body
+function bodyVertex(B, x, y0, z, v, A) {
+  const o = {}, J = B.J, D = J.d, AK = J.K.armK, LK = J.K.legK, dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], { lab, side, tp, uv, fold, sI, sW } = A;
+  evalBody(B, x, y0, z, o);
+  const y = y0 - D; // trunk landmarks measured from the pelvis, so every build's clothing lines up the same way
+  let L = o.lab, si = o.cl === 1 || o.cl === 3 ? 0 : o.cl === 2 || o.cl === 4 ? 1 : (x < 0 ? 0 : 1);
+  if (o.cl === 0 && L >= 3) L = 1; if (L === 2 && y < 1.69) L = 1; if (A.force && A.force[v] >= 0) L = A.force[v]; lab[v] = L; side[v] = si;
+  const W = new Float32Array(12);
+  if (L <= 2) {
+    const wHip = 1 - sstep(1.04, 1.2, y), wNeck = sstep(1.64, 1.74, y), wHead = sstep(1.8, 1.88, y);
+    W[0] = wHip; W[1] = (1 - wHip) * (1 - wNeck); W[2] = wNeck * (1 - wHead); W[3] = wNeck * wHead;
+    for (let s = 0; s < 2; s++) { // shoulders pull the edge of the chest, hips pull the top of the thigh
+      const sx = s ? 1 : -1, sh = J.sh[s], ds = Math.hypot(x - sh[0], y0 - sh[1], z - sh[2]);
+      const wa = 0.3 * (1 - sstep(0.04, 0.1, ds)) * sstep(B.bt.sh * 0.5, B.bt.sh * 0.85, x * sx);
+      if (wa > 0) { for (let b = 0; b < 12; b++) W[b] *= 1 - wa; W[4 + s * 2] += wa; }
+      const hp = J.hip[s], dh = Math.hypot(x - hp[0], y0 - hp[1], z - hp[2]);
+      const wl = 0.5 * (1 - sstep(0.05, 0.15, dh)) * (y0 < hp[1] + 0.03 ? 1 : 0.4) * sstep(0, 0.05, x * sx);
+      if (wl > 0) { for (let b = 0; b < 12; b++) W[b] *= 1 - wl; W[8 + s * 2] += wl; }
+    }
+    uv[v * 2] = Math.atan2(x, z) * 0.16; uv[v * 2 + 1] = y; tp[v] = y;
+    fold[v] = Math.max(0, 1 - Math.abs(y - 1.13) / 0.06) * 0.8;
+  } else if (L <= 4) {
+    const sh = J.sh[si], el = J.el[si], d = J.aDir[si], de = dot3([x - el[0], y0 - el[1], z - el[2]], d), dsh = dot3([x - sh[0], y0 - sh[1], z - sh[2]], d);
+    const wF = sstep(-0.035, 0.035, de), wArm = 0.3 + 0.7 * sstep(-0.1, -0.01, dsh); // everything from the shoulder joint down moves with the arm, so the swing pivots right at the shoulder
+    W[4 + si * 2] = (1 - wF) * wArm; W[5 + si * 2] = wF; W[1] = (1 - wF) * (1 - wArm);
+    tp[v] = L === 3 ? dsh / (0.31 * AK) : 1 + de / (0.265 * AK); // sleeves end at the same point of any arm
+    const ax = sh[0] + d[0] * dsh; uv[v * 2] = Math.atan2((x - ax) * (si ? 1 : -1), z) * 0.05; uv[v * 2 + 1] = -dsh;
+    fold[v] = Math.max(0, 1 - Math.abs(de) / 0.07) * (z > 0 ? 1 : 0.5) + Math.max(0, 1 - Math.abs(dsh) / 0.05) * 0.4;
+  } else {
+    const hp = J.hip[si], kn = J.kn[si], d = J.lDir[si], dk = dot3([x - kn[0], y0 - kn[1], z - kn[2]], d), dh = dot3([x - hp[0], y0 - hp[1], z - hp[2]], d);
+    const wS = sstep(-0.04, 0.04, dk), wLeg = 0.5 + 0.5 * sstep(-0.06, 0.07, dh); // hip joint pivots cleanly at the top of the thigh
+    W[8 + si * 2] = (1 - wS) * wLeg; W[9 + si * 2] = wS; W[0] = (1 - wS) * (1 - wLeg);
+    tp[v] = L === 5 ? dh / (0.42 * LK) : 1 + dk / (0.44 * LK); // shorts and socks end at the same point of any leg
+    const ax = hp[0] + d[0] * dh; uv[v * 2] = Math.atan2((x - ax) * (si ? 1 : -1), z) * 0.07; uv[v * 2 + 1] = -dh;
+    fold[v] = Math.max(0, 1 - Math.abs(dk) / 0.08) * (z < 0 ? 1 : 0.4) + Math.max(0, 1 - Math.abs(dh - 0.02) / 0.06) * (z > 0 ? 0.6 : 0.2);
+  }
+  if (A.wHook) A.wHook(W, v);
+  // keep the four strongest influences
+  const order = [...W.keys()].sort((a, b) => W[b] - W[a]).slice(0, 4); let sum = 0; for (const b of order) sum += W[b];
+  order.forEach((b, i) => { sI[v * 4 + i] = b; sW[v * 4 + i] = sum > 0 ? W[b] / sum : (i === 0 ? 1 : 0); });
+  if (sum <= 0) sI[v * 4] = 1;
+}
 function bodyGeo(bk, lod) {
   const key = bk + '|' + lod; if (_bgCache.has(key)) return _bgCache.get(key);
   const B = bodySetup(BUILDS[bk]), h = BODY_H[lod], o = {};
   const M = surfaceNets((x, y, z) => evalBody(B, x, y, z), [-0.56, 0.05, -0.27], [0.56, 1.94 + Math.max(0, B.J.d), 0.29], h), D = B.J.d, AK = B.J.K.armK, LK = B.J.K.legK;
   const n = M.P.length / 3, lab = new Uint8Array(n), side = new Int8Array(n), tp = new Float32Array(n), uv = new Float32Array(n * 2), fold = new Float32Array(n), sI = new Uint16Array(n * 4), sW = new Float32Array(n * 4);
   const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], J = B.J;
-  for (let v = 0; v < n; v++) {
-    const x = M.P[v * 3], y0 = M.P[v * 3 + 1], z = M.P[v * 3 + 2], p = [x, y0, z]; evalBody(B, x, y0, z, o);
-    const y = y0 - D; // trunk landmarks measured from the pelvis, so every build's clothing lines up the same way
-    let L = o.lab, si = o.cl === 1 || o.cl === 3 ? 0 : o.cl === 2 || o.cl === 4 ? 1 : (x < 0 ? 0 : 1);
-    if (o.cl === 0 && L >= 3) L = 1; if (L === 2 && y < 1.69) L = 1; lab[v] = L; side[v] = si;
-    const W = new Float32Array(12);
-    if (L <= 2) {
-      const wHip = 1 - sstep(1.04, 1.2, y), wNeck = sstep(1.64, 1.74, y), wHead = sstep(1.8, 1.88, y);
-      W[0] = wHip; W[1] = (1 - wHip) * (1 - wNeck); W[2] = wNeck * (1 - wHead); W[3] = wNeck * wHead;
-      for (let s = 0; s < 2; s++) { // shoulders pull the edge of the chest, hips pull the top of the thigh
-        const sx = s ? 1 : -1, sh = J.sh[s], ds = Math.hypot(x - sh[0], y0 - sh[1], z - sh[2]);
-        const wa = 0.3 * (1 - sstep(0.04, 0.1, ds)) * sstep(B.bt.sh * 0.5, B.bt.sh * 0.85, x * sx);
-        if (wa > 0) { for (let b = 0; b < 12; b++) W[b] *= 1 - wa; W[4 + s * 2] += wa; }
-        const hp = J.hip[s], dh = Math.hypot(x - hp[0], y0 - hp[1], z - hp[2]);
-        const wl = 0.5 * (1 - sstep(0.05, 0.15, dh)) * (y0 < hp[1] + 0.03 ? 1 : 0.4) * sstep(0, 0.05, x * sx);
-        if (wl > 0) { for (let b = 0; b < 12; b++) W[b] *= 1 - wl; W[8 + s * 2] += wl; }
-      }
-      uv[v * 2] = Math.atan2(x, z) * 0.16; uv[v * 2 + 1] = y; tp[v] = y;
-      fold[v] = Math.max(0, 1 - Math.abs(y - 1.13) / 0.06) * 0.8;
-    } else if (L <= 4) {
-      const sh = J.sh[si], el = J.el[si], d = J.aDir[si], de = dot3([x - el[0], y0 - el[1], z - el[2]], d), dsh = dot3([x - sh[0], y0 - sh[1], z - sh[2]], d);
-      const wF = sstep(-0.035, 0.035, de), wArm = 0.3 + 0.7 * sstep(-0.1, -0.01, dsh); // everything from the shoulder joint down moves with the arm, so the swing pivots right at the shoulder
-      W[4 + si * 2] = (1 - wF) * wArm; W[5 + si * 2] = wF; W[1] = (1 - wF) * (1 - wArm);
-      tp[v] = L === 3 ? dsh / (0.31 * AK) : 1 + de / (0.265 * AK); // sleeves end at the same point of any arm
-      const ax = sh[0] + d[0] * dsh; uv[v * 2] = Math.atan2((x - ax) * (si ? 1 : -1), z) * 0.05; uv[v * 2 + 1] = -dsh;
-      fold[v] = Math.max(0, 1 - Math.abs(de) / 0.07) * (z > 0 ? 1 : 0.5) + Math.max(0, 1 - Math.abs(dsh) / 0.05) * 0.4;
-    } else {
-      const hp = J.hip[si], kn = J.kn[si], d = J.lDir[si], dk = dot3([x - kn[0], y0 - kn[1], z - kn[2]], d), dh = dot3([x - hp[0], y0 - hp[1], z - hp[2]], d);
-      const wS = sstep(-0.04, 0.04, dk), wLeg = 0.5 + 0.5 * sstep(-0.06, 0.07, dh); // hip joint pivots cleanly at the top of the thigh
-      W[8 + si * 2] = (1 - wS) * wLeg; W[9 + si * 2] = wS; W[0] = (1 - wS) * (1 - wLeg);
-      tp[v] = L === 5 ? dh / (0.42 * LK) : 1 + dk / (0.44 * LK); // shorts and socks end at the same point of any leg
-      const ax = hp[0] + d[0] * dh; uv[v * 2] = Math.atan2((x - ax) * (si ? 1 : -1), z) * 0.07; uv[v * 2 + 1] = -dh;
-      fold[v] = Math.max(0, 1 - Math.abs(dk) / 0.08) * (z < 0 ? 1 : 0.4) + Math.max(0, 1 - Math.abs(dh - 0.02) / 0.06) * (z > 0 ? 0.6 : 0.2);
-    }
-    // keep the four strongest influences
-    const order = [...W.keys()].sort((a, b) => W[b] - W[a]).slice(0, 4); let sum = 0; for (const b of order) sum += W[b];
-    order.forEach((b, i) => { sI[v * 4 + i] = b; sW[v * 4 + i] = sum > 0 ? W[b] / sum : (i === 0 ? 1 : 0); });
-    if (sum <= 0) sI[v * 4] = 1;
-  }
+  const A = { lab, side, tp, uv, fold, sI, sW };
+  for (let v = 0; v < n; v++) bodyVertex(B, M.P[v * 3], M.P[v * 3 + 1], M.P[v * 3 + 2], v, A);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(M.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(M.N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(sI, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sW, 4)); g.setAttribute('fold', new THREE.BufferAttribute(fold, 1));

@@ -392,6 +392,7 @@ function buildCharacter(outfit, opt = {}) {
   const bodyMatl = bodyMaterial(o);
   R.bodies = [0, 1, 2].map(l => new THREE.SkinnedMesh(bodyRegions(bk, l), bodyMatl));
   for (const b of R.bodies) { b.castShadow = b.receiveShadow = true; b.frustumCulled = true; b.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.5); root.add(b); }
+  const HB = o.topType !== 'mascot' && !opt.noHero && !['taco', 'pumpkin', 'knighthelm'].includes(o.hat) && typeof heroBody === 'function' ? heroBody(bk) : null; R.hero = !!HB; // the Quaternius character design up close
   // --- clothing pieces that hang off the body
   const pantsMat = clothMat(pantsFabric(o), o.pants);
   if (o.pantsType === 'skirt') { const sk = new THREE.Group(); sk.position.y = 0.0; hips.add(sk); const m = M(geo('skirtB' + bk, () => { const g = latheP([[bt.waist * 1.14, 0.12], [bt.hip * 1.16, 0.0], [bt.hip * 1.22, -0.14], [bt.hip * 1.32, -0.27]], 30); g.scale(1.04, 1, 0.8); return g; }), clothMat(pantsFabric(o), o.pants), 0, 0, 0, sk); m.material.side = THREE.DoubleSide; R.skirt = sk; }
@@ -412,8 +413,9 @@ function buildCharacter(outfit, opt = {}) {
   // --- head: sculpted skull and face, eyes, brows, ears, hair, headwear
   R.heads = [0, 1, 2].map(l => M(headGeo(variant, fem, l), skinMat(o.skin, true), 0, 0, 0, head));
   const coverFace = ['taco', 'pumpkin', 'knighthelm'].includes(o.hat);
-  if (o.topType === 'mascot') buildMascotFace(head, o, R); else if (!coverFace) buildHumanFace(head, o, R, variant, fem);
-  buildHumanHair(head, o, R); buildHeadgear(head, o);
+  if (o.topType === 'mascot') buildMascotFace(head, o, R); else if (!coverFace && !HB) buildHumanFace(head, o, R, variant, fem);
+  if (HB) applyHero(R, o, HB, head);
+  buildHumanHair(head, o, R); if (HB) heroHair(head, o, R); buildHeadgear(head, o);
   if (o.glasses) { const gl = new THREE.Group(); gl.position.set(0, 0.205, 0.158); head.add(gl); for (const sx of [-1, 1]) { const lens = M(geo('lensH', () => { const g = new THREE.SphereGeometry(0.03, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.35); g.rotateX(Math.PI / 2); g.scale(1.15, 0.85, 0.5); return g; }), clothMat('metal', o.glasses, { opacity: 0.92 }), sx * 0.05, 0, 0, gl); lens.castShadow = false; } M(geo('bridgeH', () => new THREE.BoxGeometry(0.03, 0.006, 0.006)), clothMat('metal', 0x2a2a2a), 0, 0.006, 0.004, gl); for (const sx of [-1, 1]) { const arm = M(geo('templeH', () => new THREE.BoxGeometry(0.005, 0.005, 0.15)), clothMat('metal', 0x2a2a2a), sx * 0.083, 0.006, -0.07, gl); arm.rotation.y = sx * 0.12; } }
   if (o.band) M(geo('bandH', () => { const g = new THREE.TorusGeometry(0.168, 0.014, 6, 30); g.rotateX(Math.PI / 2); g.scale(0.93, 1, 1.05); return g; }), clothMat('athletic', o.band), 0, 0.27, -0.01, head);
   if (o.mark) { const m = M(geo('arrowH', () => { const g = new THREE.ConeGeometry(0.035, 0.08, 3); g.rotateX(Math.PI); return g; }), clothMat('plastic', o.mark, { emissive: o.mark }), 0, 0.29, 0.14, head); m.rotation.x = -0.5; }

@@ -292,6 +292,8 @@ Every character, whether player, bot, NPC, training dummy, boss, or in the lobby
 - **Faces.** Each head is sculpted in one piece in five shapes: skull, jaw, chin, cheekbones, brow, nose and lips. Eyes have a fibrous iris, pupil, glossy cornea and highlight, and the lids blink. Brows and lashes sit on top. Eyes glance around and follow your aim, and expressions change for effort, a wince when hit, a squint when aiming and a smile when emoting.
 - **Hair.** Flowing styles (long waves, ponytails, short cuts, buns) are layered cards of fine strands. Curls, afros, braids, locs and dreads (with coloured tips) are individual strands. Long hair, skirts and coat tails swing with movement.
 - **Movement.** Walking and running follow a human gait. The opposite arm swings with each leg as a whole from the shoulder joint, and the shoulder rolls forward and back with it. Elbows stay relaxed (only a moderate bend when running) and bend a little more on the forward swing, and the wrist follows a beat behind. The hip swings the thigh, the knee folds as the leg swings through and straightens for the heel strike, and the ankle lifts the toe and then pushes off behind. The pelvis dips toward the swinging leg. The legs point where the body travels, so strafing and backpedalling look different from running forward. Characters shuffle their feet when turning on the spot, flinch when hit, and reach to interact. Hands grip whatever they hold.
+- **Character design (Quaternius).** Up close (the close-up and near levels), every human body uses the Quaternius *Universal Base Characters* superhero meshes, male or female. Each of the 11 builds gets its own copy, posed into the game's skeleton and fitted part of the way toward that build's shape (lean, broad, heavyset, curvy…), so the builds still differ. It is skinned to the same 12 joints, so animation, hitboxes, hands, shoes, hats and the painted-on outfits work as before. The kit also provides the face (eyes, brows, painted lips and shading), the skin normal map, and the buzzed, side-parted, long, bun and beard hairstyles, tinted to the outfit's hair colour. Other hairstyles, and hats that cover the whole head, keep the game's own. Mascot costumes and far-away characters use the game's own body.
+- **Motion capture (Mixamo).** Running and sprinting, swimming, treading water and dying are motion-captured clips. Each was converted once into joint rotations for the game's skeleton and blended over the hand-made animation. The run's stride is locked to the feet's travel. While you hold a weapon the clip drives only the legs and hips, so aiming stays steady. Swimming blends into treading water as you slow down. Eliminated players play out the death fall instead of tipping over.
 - **Level of detail.** There are three detail levels: close-up (within about 11 m), near (within about 38 m) and far. Faces, fingers and strand hair are hidden on far characters. Every body and head is sculpted ahead of time while the menus are open, so nothing stalls mid-match.
 
 ## Not included (needs a server or wasn't built)
@@ -315,6 +317,7 @@ The source is in `src/`, numbered in load order:
 | `02b-art` | art kit: palette, quality presets, foliage/building/water/storm materials, trees, clouds, ground cover |
 | `03-world`, `03b-biomes`, `03c-towers` | terrain and locations; the expanded world (biomes, rivers, lakes, bridges, new locations, chunked terrain); skyscrapers with interiors |
 | `04-character`, `04b-human`, `04c-body` | hats, gliders, weapons and animation; characters, faces and hair; the sculpted skinned body, head and cloth shader |
+| `04e-heroes`, `04f-anim` | the Quaternius character meshes fitted to each build; the motion-captured clips |
 | `05-combat` | combat |
 | `06-build-loot` | building and loot |
 | `08-elements`, `08b-auras` | elemental powers; auras and the new abilities |
@@ -323,4 +326,6 @@ The source is in `src/`, numbered in load order:
 | `11-match`, `11b-skybus` | match flow; the Skybus and skydive |
 | `14-menus` | menus |
 
-Run `./build.sh` to rebuild `../breakpoint.html`. Balance numbers such as prices, drop rates, storm timings, bot skill and event dates all live in `CONFIG` in `src/01-core.js`.
+Run `./build.sh` to rebuild `../breakpoint.html`. Files in `assets/` (images, `.glb` models and `.json` clip data) are embedded into the page by the build.
+
+**Third-party assets:** the character meshes, faces and hairstyles are *Universal Base Characters* by Quaternius (CC0). The sky and lighting come from the *Kloofendal 48d Partly Cloudy* and *Meadow* HDRIs from Poly Haven (CC0). The run, swim, tread-water and dying motions are from Mixamo (Adobe), used under Mixamo's terms, which allow them in games. Balance numbers such as prices, drop rates, storm timings, bot skill and event dates all live in `CONFIG` in `src/01-core.js`.
