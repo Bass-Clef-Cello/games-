@@ -6,7 +6,7 @@ const path = require('path');
 const passSplash = require('./splash');
 const URL = 'file://' + path.join(__dirname, '..', 'faith-and-betrayal.html');
 (async () => {
-  const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
+  const browser = await chromium.launch(require('./browser'));
   const page = await browser.newPage({ viewport: { width: 1280, height: 860 } });
   const errors = [], leaks = [];
   page.on('pageerror', e => errors.push(e.message));

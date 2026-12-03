@@ -12,7 +12,7 @@ const WANT = {
   apostle: {},
 };
 (async () => {
-  const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
+  const browser = await chromium.launch(require('./browser'));
   let fail = 0;
   for (const role of Object.keys(WANT)) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } }); const errors = [];

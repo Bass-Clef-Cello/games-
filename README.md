@@ -25,6 +25,18 @@ There are no dice anywhere in the game. Outcomes come from what players say, not
 - **Accessibility and comfort.** Text scaling, high contrast, text labels on every marker, reduced motion, subtitles, full keyboard play (Escape closes dialogs and skips cinematics), and screen-reader announcements for phase changes. There are 11 interface languages, including right-to-left Hebrew.
 - **Sound.** The game synthesises its own room tone, phase music and effects. To use your own tracks, put a file in any `MUSIC_CUES` entry's `src`.
 
+## Open world test: Jerusalem at Night
+
+`faith-and-betrayal-open-world-test.html` is a separate test copy. It has not been added to the real game yet. In single-player, the first stage of each round becomes a third-person walk through Jerusalem at night, from the Upper Room to the house of the Pharisees. The faithful do tasks for clues and fill a shared work bar. Judas fakes tasks, sabotages the streets, and slips into the Pharisees' house. Then everyone returns for a short Gathering at the table. It is built from `openworld/`:
+
+```sh
+python3 openworld/build.py   # faith-and-betrayal.html -> faith-and-betrayal-open-world-test.html
+node tests/open-world.js     # plays the walk as an apostle and Judas on desktop and as Jesus on a phone
+node tests/world-sim.js 200  # Judas's win rate with and without the open world
+```
+
+Assets (all CC0): Universal Base Characters and the Universal Animation Library by Quaternius (idle, talk, walk, jog, interact and pick-up clips, packed by `openworld/tools/pack_anims.py`), and the kloofendal_48d_partly_cloudy_puresky sky by Poly Haven, turned to night by `openworld/tools/night_sky.py`. three.js r170 is MIT.
+
 ## Tests
 
 The game engines contain no DOM code, so whole games can be simulated headlessly:

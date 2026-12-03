@@ -6,7 +6,7 @@ const URL = 'file://' + path.join(__dirname, '..', 'faith-and-betrayal.html');
 const DIR = process.env.SHOTS || path.join(__dirname, 'shots');
 const mobile = process.argv[2] === 'mobile';
 (async () => {
-  const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
+  const browser = await chromium.launch(require('./browser'));
   const page = await browser.newPage({ viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 } });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message + '\n' + e.stack));

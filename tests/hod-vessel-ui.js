@@ -7,7 +7,7 @@ const URL = 'file://' + path.join(__dirname, '..', 'faith-and-betrayal.html');
 const DIR = process.env.SHOTS || path.join(__dirname, 'shots');
 const CODE = process.argv[2] || '731945286';
 (async () => {
-  const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
+  const browser = await chromium.launch(require('./browser'));
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const errors = [], seen = { vesselCard: false, plan: 0, chatAnswered: false, david: false };
   page.on('pageerror', e => errors.push(e.message + '\n' + e.stack));

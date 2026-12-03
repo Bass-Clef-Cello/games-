@@ -4,7 +4,7 @@ const path = require('path');
 const passSplash = require('./splash');
 const URL = 'file://' + path.join(__dirname, '..', 'faith-and-betrayal.html');
 (async () => {
-  const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
+  const browser = await chromium.launch(require('./browser'));
   const vp = process.argv[2] === 'mobile' ? { width: 390, height: 844 } : { width: 1440, height: 900 };
   const page = await browser.newPage({ viewport: vp });
   const errors = [];

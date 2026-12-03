@@ -1,7 +1,7 @@
 // Pulls the DOM-free engines out of the single-file game so they can be simulated headlessly.
 const fs = require('fs');
 const path = require('path');
-const src = fs.readFileSync(path.join(__dirname, '..', 'faith-and-betrayal.html'), 'utf8');
+const src = fs.readFileSync(process.env.FB_FILE || path.join(__dirname, '..', 'faith-and-betrayal.html'), 'utf8');
 function engine() {
   const m = src.match(/<script id="engine">([\s\S]*?)<\/script>/);
   const g = {};

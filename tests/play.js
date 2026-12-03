@@ -11,7 +11,7 @@ const DIR = process.env.SHOTS || path.join(__dirname, 'shots');
 fs.mkdirSync(DIR, { recursive: true });
 const shot = (page, n) => page.screenshot({ path: path.join(DIR, `${role}${mobile ? '-m' : ''}-${n}.png`) });
 (async () => {
-  const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
+  const browser = await chromium.launch(require('./browser'));
   const page = await browser.newPage({ viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 } });
   const errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message + '\n' + e.stack));
