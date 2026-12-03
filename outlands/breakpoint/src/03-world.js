@@ -449,7 +449,7 @@ function buildPropInstances() {
   }
   for (const key in groups) {
     const list = groups[key], [kind, v] = key.split(':'), geo = G[kind][+v];
-    const mat = PROP_KINDS[kind].crystal ? new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x5a2a9a, emissiveIntensity: 0.6 }) : foliageMat({ sway: PROP_SWAY[kind] });
+    const mat = PROP_KINDS[kind].crystal ? new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x5a2a9a, emissiveIntensity: 0.6 }) : PROP_KINDS[kind].rock ? rockMaterial() : foliageMat({ sway: PROP_SWAY[kind] });
     const im = new THREE.InstancedMesh(geo, mat, list.length); im.castShadow = true; im.receiveShadow = true;
     list.forEach((p, i) => { p.idx = i; p.im = im; im.setMatrixAt(i, propMatrix(p, _m4)); const k = 0.86 + ((p.x * 7 + p.z * 3) % 1 + 1) % 1 * 0.28; im.setColorAt(i, _tc.setRGB(k, k, k)); });
     im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.boundingSphere.radius += 12; scene.add(im); (PROP_MESHES[kind] = PROP_MESHES[kind] || []).push(im);

@@ -121,6 +121,90 @@ function foliageMat(o = {}) {
   };
   return m;
 }
+// ---------------------------------------------------------------------------
+// Photo-scanned surface textures (Poly Haven, CC0): colour + normal map per set, laid on in world space.
+// They are used as *detail*: the surface keeps its own colour, the texture adds grain, seams and relief.
+// ---------------------------------------------------------------------------
+const WTEX = { on: { value: 0 }, sets: {}, need: 0, got: 0 };
+const WTEX_INFO = { // mean colour (for turning the photo into a brightness ratio), tile size in metres, how much of the photo's own colour shows
+  planks: { mean: [0.599, 0.465, 0.322], tile: 2.2, chroma: 0.55, nAmt: 0.8 },
+  concrete: { mean: [0.630, 0.599, 0.547], tile: 3.2, chroma: 0.25, nAmt: 0.9 },
+  iron: { mean: [0.666, 0.700, 0.684], tile: 1.6, chroma: 0.1, nAmt: 1.0 },
+  rockyground: { mean: [0.313, 0.307, 0.110], tile: 4.5, chroma: 0.12, nAmt: 0.7 },
+  darkrock: { mean: [0.229, 0.203, 0.173], tile: 3.4, chroma: 0.3, nAmt: 1.0 },
+};
+function wtex(name) {
+  let S = WTEX.sets[name]; if (S) return S;
+  const blank = () => { const t = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1, THREE.RGBAFormat); t.needsUpdate = true; return t; };
+  S = WTEX.sets[name] = { map: blank(), nrm: blank(), info: WTEX_INFO[name] };
+  if (typeof ASSETS === 'undefined' || !ASSETS['tex_' + name]) return S;
+  for (const [k, key] of [['map', 'tex_' + name], ['nrm', 'tex_' + name + '_n']]) { if (!ASSETS[key]) continue; WTEX.need++;
+    new THREE.TextureLoader().load(ASSETS[key], t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; S[k] = t; for (const u of S.users || []) u[k].value = t; if (++WTEX.got >= WTEX.need) WTEX.on.value = 1; }); }
+  return S;
+}
+// uniforms for one texture set (kept in sync when the image arrives)
+function wtexUniforms(name, pre) { const S = wtex(name), u = { map: { value: S.map }, nrm: { value: S.nrm } }; (S.users = S.users || []).push(u);
+  return { [pre]: u.map, [pre + 'N']: u.nrm, [pre + 'M']: { value: new THREE.Vector3(...S.info.mean) }, [pre + 'P']: { value: new THREE.Vector3(1 / S.info.tile, S.info.chroma, S.info.nAmt) } }; }
+const WTEX_GLSL = `uniform float uTexOn;
+vec3 detRatio(vec3 t, vec3 m, float chroma) { float l = dot(t, vec3(0.299, 0.587, 0.114)) / max(1e-3, dot(m, vec3(0.299, 0.587, 0.114))); return clamp(mix(vec3(l), t / m, chroma), 0.25, 2.4); }
+vec3 nrmT(sampler2D n, vec2 uv) { return texture2D(n, uv).xyz * 2.0 - 1.0; }
+`;
+// ground: rocky grass on the flat, dark rock on steep slopes (three-way projection so cliffs don't smear)
+function terrainMaterial() {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true }), tg = wtexUniforms('rockyground', 'tG'), tr = wtexUniforms('darkrock', 'tR');
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, tg, tr); sh.uniforms.uTexOn = WTEX.on;
+    sh.vertexShader = 'varying vec3 vWP; varying vec3 vWN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = 'varying vec3 vWP; varying vec3 vWN;\n' + WTEX_GLSL + wtexDecl('tG') + wtexDecl('tR') + sh.fragmentShader
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      if (uTexOn > 0.5) {
+        vec3 n = normalize(vWN), w = pow(abs(n), vec3(4.0)); w /= (w.x + w.y + w.z);
+        float dist = distance(vWP, cameraPosition), fd = 1.0 - smoothstep(90.0, 650.0, dist), steep = smoothstep(0.82, 0.6, n.y);
+        vec3 g = texture2D(tG, vWP.xz * tGP.x).rgb, g2 = texture2D(tG, vWP.xz * tGP.x * 0.13 + 0.37).rgb; // (a second, much larger pass hides the tiling)
+        vec3 r = texture2D(tR, vWP.zy * tRP.x).rgb * w.x + texture2D(tR, vWP.xz * tRP.x).rgb * w.y + texture2D(tR, vWP.xy * tRP.x).rgb * w.z;
+        vec3 d = mix(detRatio(g, tGM, tGP.y) * mix(vec3(1.0), detRatio(g2, tGM, 0.0), 0.35), detRatio(r, tRM, tRP.y), steep);
+        float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+        float amt = mix(0.45, 0.85, fd) * (1.0 - 0.6 * smoothstep(0.6, 0.85, lum)); // (snow and pale sand get a lighter touch)
+        diffuseColor.rgb *= mix(vec3(1.0), d, amt);
+      }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      if (uTexOn > 0.5) {
+        vec3 n = normalize(vWN); float dist = distance(vWP, cameraPosition), k = 1.0 - smoothstep(40.0, 220.0, dist), steep = smoothstep(0.82, 0.6, n.y);
+        vec3 nt;
+        if (steep < 0.5) { nt = nrmT(tGN, vWP.xz * tGP.x); nt.xy *= tGP.z * k; }
+        else { vec3 an = abs(n); nt = an.x > an.z ? nrmT(tRN, vWP.zy * tRP.x) : nrmT(tRN, vWP.xy * tRP.x); nt.xy *= tRP.z * k; }
+        vec3 T = steep < 0.5 ? vec3(1.0, 0.0, 0.0) : (abs(n.x) > abs(n.z) ? vec3(0.0, 0.0, -sign(n.x)) : vec3(sign(n.z), 0.0, 0.0)), B = steep < 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+        normal = normalize((viewMatrix * vec4(normalize(n * nt.z + T * nt.x + B * nt.y), 0.0)).xyz);
+      }`);
+  };
+  m.customProgramCacheKey = () => 'terrainTex'; return m;
+}
+// boulders and stones: dark rock, projected three ways in world space
+let _rockMat = null;
+function rockMaterial() {
+  if (_rockMat) return _rockMat;
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true }), tr = wtexUniforms('darkrock', 'tR');
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, tr); sh.uniforms.uTexOn = WTEX.on;
+    sh.vertexShader = 'varying vec3 vWP; varying vec3 vWN;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+        vWP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal);
+      #else
+        vWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);
+      #endif`);
+    sh.fragmentShader = 'varying vec3 vWP; varying vec3 vWN;\n' + WTEX_GLSL + wtexDecl('tR') + sh.fragmentShader
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      vec3 rw = pow(abs(normalize(vWN)), vec3(4.0)); rw /= (rw.x + rw.y + rw.z);
+      if (uTexOn > 0.5) { vec3 r = texture2D(tR, vWP.zy * tRP.x).rgb * rw.x + texture2D(tR, vWP.xz * tRP.x).rgb * rw.y + texture2D(tR, vWP.xy * tRP.x).rgb * rw.z;
+        diffuseColor.rgb *= mix(vec3(1.0), detRatio(r, tRM, tRP.y), 0.9); }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      if (uTexOn > 0.5) { vec3 n = normalize(vWN);
+        vec3 nx = nrmT(tRN, vWP.zy * tRP.x), ny = nrmT(tRN, vWP.xz * tRP.x), nz = nrmT(tRN, vWP.xy * tRP.x);
+        vec3 p = vec3(0.0, nx.y, -nx.x * sign(n.x)) * rw.x + vec3(ny.x, 0.0, ny.y) * rw.y + vec3(nz.x * sign(n.z), nz.y, 0.0) * rw.z;
+        normal = normalize((viewMatrix * vec4(normalize(n + p * tRP.z), 0.0)).xyz); }`);
+  };
+  m.customProgramCacheKey = () => 'rockTex'; return (_rockMat = m);
+}
+const wtexDecl = pre => `uniform sampler2D ${pre}; uniform sampler2D ${pre}N; uniform vec3 ${pre}M; uniform vec3 ${pre}P;\n`;
+
 // Building surfaces: world-space planks / bricks / panels / ice so every wall reads as a material
 const SURF = { wood: 0, stone: 1, metal: 2, plain: 3, ice: 4, glass: 5, brick: 6, roof: 7 };
 const SURF_MATS = new Map();
@@ -129,11 +213,19 @@ function surfaceMat(hex, kind, o = {}) {
   let m = SURF_MATS.get(key); if (m) return m;
   m = kind === 'glass' ? new THREE.MeshPhongMaterial({ color: hex, transparent: true, opacity: o.opacity ?? 0.45, shininess: 90, specular: 0xffffff })
     : new THREE.MeshLambertMaterial({ color: hex, transparent: (o.opacity ?? 1) < 1, opacity: o.opacity ?? 1, emissive: o.emissive || 0 });
-  const k = SURF[kind] ?? 3;
+  const k = SURF[kind] ?? 3, tset = { wood: 'planks', stone: 'concrete', brick: 'concrete', plain: 'concrete', metal: 'iron' }[kind], tAmt = { wood: 1, stone: 0.8, brick: 0.45, plain: 0.55, metal: 1 }[kind] || 0;
+  const tu = tset ? wtexUniforms(tset, 'tD') : null;
   m.onBeforeCompile = sh => {
-    sh.uniforms.uKind = { value: k };
+    sh.uniforms.uKind = { value: k }; sh.uniforms.uTexOn = WTEX.on; sh.uniforms.uTAmt = { value: tu ? tAmt : 0 };
+    if (tu) Object.assign(sh.uniforms, tu); else Object.assign(sh.uniforms, wtexUniforms('concrete', 'tD'));
     sh.vertexShader = 'varying vec3 vSP; varying vec3 vSN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSP = (modelMatrix * vec4(transformed, 1.0)).xyz; vSN = normalize(mat3(modelMatrix) * objectNormal);');
-    sh.fragmentShader = 'uniform float uKind; varying vec3 vSP; varying vec3 vSN;\nfloat sh1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    sh.fragmentShader = 'uniform float uKind; uniform float uTAmt; varying vec3 vSP; varying vec3 vSN;\n' + WTEX_GLSL + wtexDecl('tD') + 'float sh1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      if (uTexOn > 0.5 && uTAmt > 0.0) { // the photo's relief, laid on the wall's own plane
+        vec3 an = abs(vSN); vec2 uv = an.y > 0.6 ? vSP.xz : (an.x > an.z ? vSP.zy : vSP.xy); vec3 T = an.y > 0.6 ? vec3(1.0, 0.0, 0.0) : (an.x > an.z ? vec3(0.0, 0.0, -sign(vSN.x)) : vec3(sign(vSN.z), 0.0, 0.0)); vec3 B = an.y > 0.6 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+        if (an.y <= 0.6) uv.x *= (an.x > an.z ? -sign(vSN.x) : sign(vSN.z));
+        vec3 nt = nrmT(tDN, uv * tDP.x); nt.xy *= tDP.z * uTAmt * (1.0 - smoothstep(60.0, 260.0, distance(vSP, cameraPosition)));
+        normal = normalize((viewMatrix * vec4(normalize(vSN * nt.z + T * nt.x + B * nt.y), 0.0)).xyz);
+      }`).replace('#include <color_fragment>', `#include <color_fragment>
       {
         vec3 an = abs(vSN); vec2 uv = an.y > 0.6 ? vSP.xz : (an.x > an.z ? vSP.zy : vSP.xy);
         float f = 1.0;
@@ -156,6 +248,11 @@ function surfaceMat(hex, kind, o = {}) {
         } else if (uKind < 3.5) { f = 0.95 + 0.07 * sh1(floor(uv * 2.0)); }
         else if (uKind < 4.5) { f = 1.0 + 0.12 * sin(uv.x * 3.0 + uv.y * 5.0); }
         else if (uKind > 6.5) { float row = fract(uv.y / 0.35); f = 0.86 + 0.18 * smoothstep(0.0, 0.25, row) * (0.9 + 0.1 * sh1(vec2(floor(uv.x / 0.5), floor(uv.y / 0.35)))); }
+        if (uTexOn > 0.5 && uTAmt > 0.0) { // photo grain: wood and metal replace the drawn pattern, stone and brick keep their joints
+          vec3 tc = texture2D(tD, uv * tDP.x).rgb; float fd = (1.0 - smoothstep(70.0, 320.0, distance(vSP, cameraPosition)));
+          if (uKind < 0.5 || (uKind > 1.5 && uKind < 2.5)) f = mix(f, 1.0, 0.85 * fd);
+          diffuseColor.rgb *= mix(vec3(1.0), detRatio(tc, tDM, tDP.y), uTAmt * mix(0.55, 1.0, fd));
+        }
         // soft ground contact shading and a little weathering
         f *= 0.86 + 0.14 * smoothstep(0.0, 1.6, fract(vSP.y / 4.0) * 4.0) * 1.0;
         diffuseColor.rgb *= f;

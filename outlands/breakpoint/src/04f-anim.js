@@ -65,6 +65,9 @@ animateRig = function (R, s, dt) {
     const lo = { legsOnly: busy }, walkN = R.formal && C.walkF ? 'walkF' : 'walk';
     A.idleT = (A.idleT || 0) + dt;
     if (s.talk && C.talk) playClip(R, 'talk', A.idleT, G, lo); else playClip(R, 'idle', A.idleT, G, lo);
+    { const st0 = G * (1 - m1) * (1 - cr); if (st0 > 0.01 && !s.talk) for (const L of R.legs) { // standing still: feet at a natural width, knees nearly straight (the clip's ready stance is wide)
+        L.hp.rotation.z = lerp(L.hp.rotation.z, L.side * LP, 0.7 * st0); L.hp.rotation.x *= 1 - 0.55 * st0; L.kn.rotation.x *= 1 - 0.45 * st0; L.ft.rotation.z *= 1 - 0.7 * st0; }
+      if (st0 > 0.01 && !busy && !s.talk) { R.hips.rotation.x *= 1 - 0.6 * st0; R.torso.rotation.x *= 1 - 0.6 * st0; R.neck.rotation.x *= 1 - 0.4 * st0; } } // (and upright)
     playClip(R, walkN, cyc(walkN), G * m1, lo); playClip(R, 'jog', cyc('jog'), G * m2, lo);
     playClip(R, 'run', cyc('run'), G * m3, lo); playClip(R, 'sprint', cyc('sprint'), G * m3 * spr, lo);
     if (cr > 0.01) { playClip(R, 'cIdle', A.idleT, G * cr, lo); playClip(R, 'cWalk', cyc('cWalk'), G * cr * m1, lo); }

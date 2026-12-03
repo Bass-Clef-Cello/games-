@@ -245,7 +245,7 @@ function chunkGeo(cx, cz, segs) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeBoundingSphere(); return g;
 }
 function buildTerrainChunks() {
-  TERRAIN.mat = new THREE.MeshLambertMaterial({ vertexColors: true }); const N = Math.ceil(WORLD.size / TERRAIN.chunk), S = TERRAIN.chunk;
+  TERRAIN.mat = terrainMaterial(); const N = Math.ceil(WORLD.size / TERRAIN.chunk), S = TERRAIN.chunk;
   for (let cz = 0; cz < N; cz++) for (let cx = 0; cx < N; cx++) {
     const x0 = -WORLD.half + cx * S, z0 = -WORLD.half + cz * S; let hmax = -99; for (let j = 0; j <= 10; j++) for (let i = 0; i <= 10; i++) hmax = Math.max(hmax, H(x0 + i / 10 * S, z0 + j / 10 * S));
     if (hmax < WORLD.water - 3) continue; // open sea: the sea floor plane covers it
