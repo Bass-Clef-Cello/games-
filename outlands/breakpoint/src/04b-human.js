@@ -443,7 +443,7 @@ function buildCharacter(outfit, opt = {}) {
   const blob = new THREE.Mesh(geo('blobG', () => { const g = new THREE.PlaneGeometry(1.1, 1.1); g.rotateX(-Math.PI / 2); return g; }), BLOB_MAT()); blob.position.y = 0.025; blob.renderOrder = 2; root.add(blob); R.blob = blob;
   root.scale.setScalar((bt.h ?? (bt.f ? 0.975 : 1)) * (o.topType === 'mascot' ? 1.02 : 1)); // a small overall height difference on top of the different skeletons
   // bind the skin in its sculpted pose (arms and legs slightly open), then return to rest
-  for (const A of R.arms) A.sh.rotation.z = A.side * (bt.ap ?? AP); R.apX = (bt.ap ?? AP) - AP; for (const L of R.legs) L.hp.rotation.z = L.side * LP;
+  for (const A of R.arms) A.sh.rotation.z = A.side * (bt.ap ?? AP); R.apX = (bt.ap ?? AP) - AP; R.formal = !!o.mannequin; for (const L of R.legs) L.hp.rotation.z = L.side * LP;
   root.updateMatrixWorld(true);
   const skel = new THREE.Skeleton([hips, torso, neck, head, R.arms[0].sh, R.arms[0].el, R.arms[1].sh, R.arms[1].el, R.legs[0].hp, R.legs[0].kn, R.legs[1].hp, R.legs[1].kn]);
   for (const b of R.bodies) b.bind(skel);

@@ -296,7 +296,7 @@ function updateNPCs(dt) {
   for (const n of NPCS) {
     const near = PLAYER && dist2(n.pos.x, n.pos.z, PLAYER.pos.x, PLAYER.pos.z) < 120 * 120; n.rig.root.visible = near; if (!near) continue;
     if (PLAYER.pos.distanceTo(n.pos) < 10) n.yaw = turnTo(n.yaw, Math.atan2(PLAYER.pos.x - n.pos.x, PLAYER.pos.z - n.pos.z), dt * 3);
-    n.rig.root.rotation.y = n.yaw; animateRig(n.rig, { speed: 0, state: 'idle' }, dt);
+    n.rig.root.rotation.y = n.yaw; animateRig(n.rig, { speed: 0, state: 'idle', talk: true }, dt);
   }
   const q = MATCH.quest; if (q && !q.done && PLAYER && PLAYER.alive && Math.hypot(PLAYER.pos.x - q.x, PLAYER.pos.z - q.z) < q.r) { q.done = true; MATCH.bonusXP += 500; healActor(PLAYER, 0, 0, 50, 100); announce('QUEST COMPLETE', `${q.giver}'s expedition: +500 XP and +50 shield`, 3); MATCH.quest = null; }
 }
@@ -324,7 +324,7 @@ function updateDrops(dt) {
   }
 }
 function openDrop(d, a) {
-  if (d.opened || !d.landed) return; d.opened = true; scene.remove(d.mesh);
+  if (d.opened || !d.landed) return; d.opened = true; actGesture(a, 'interact', 0.9); scene.remove(d.mesh);
   const base = d.pos.clone(); base.y += 1;
   for (let i = 0; i < 2; i++) { const w = i === 0 && Math.random() < CONFIG.chests.dropExoticChance ? exoticItem() : rollWeapon('drop'); spawnPickup('weapon', w, base, true); const am = ammoFor(w.wid); if (am) spawnPickup('ammo', { type: am, n: AMMO_PACK[am] * 2 }, base, true); }
   spawnPickup('heal', { kind: 'heal', hid: 'shieldbat', count: 2 }, base, true); spawnPickup('mats', { mat: 'metal', n: 60 }, base, true);

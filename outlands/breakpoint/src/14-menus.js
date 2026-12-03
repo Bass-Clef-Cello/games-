@@ -47,7 +47,7 @@ function lobbyMates(n) {
 }
 function renderLobby(dt) {
   if (LOBBY.rig) { animateRig(LOBBY.rig, { speed: 0, state: LOBBY.rig.anim.emote ? 'emote' : 'idle' }, dt); LOBBY.rig.root.rotation.y += LOBBY.spin * dt; if (LOBBY.rig.anim.emote && LOBBY.rig.anim.t - LOBBY.rig.anim.emoteT0 > 4) LOBBY.rig.anim.emote = null; }
-  for (const m of LOBBY.mates) animateRig(m, { speed: 0, state: 'idle' }, dt);
+  for (const m of LOBBY.mates) animateRig(m, { speed: 0, state: 'idle', talk: true }, dt);
   LOBBY.cam.aspect = innerWidth / innerHeight; LOBBY.cam.fov = 40 / (LOBBY.zoom || 1); LOBBY.cam.updateProjectionMatrix();
   const wide = innerWidth > 820, t = ART.uTime.value; const oxT = wide ? clamp(2.1 * (1366 / innerWidth), 1.2, 2.6) * (TAB === 'play' ? 1 : -1) : 0; LOBBY.ox = LOBBY.ox == null ? oxT : lerp(LOBBY.ox, oxT, Math.min(1, (LOBBY.dtc || 0.016) * 6)); const ox = LOBBY.ox; LOBBY.cam.position.set(ox + Math.sin(t * 0.15) * 0.12, 1.45 + Math.sin(t * 0.21) * 0.05, 8.2); LOBBY.cam.lookAt(ox, 1.05, 0);
   LOBBY.stars.material.opacity = 0.65 + Math.sin(t * 1.3) * 0.15; LOBBY.pads.forEach((g, i) => { g.children[2].material.color.setHSL(0.25, 1, 0.55 + Math.sin(t * 2 + i) * 0.06); });

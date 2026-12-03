@@ -280,7 +280,7 @@ function updateInteraction(a, dt) {
   // auto pickup of ammo / materials / stackable heals
   if (SET.data.game.autoPickup) for (const p of PICKUPS) if (p.alive && !p.vel && (p.kind === 'ammo' || p.kind === 'mats' || p.kind === 'heal') && dist2(p.pos.x, p.pos.z, a.pos.x, a.pos.z) < 1.6 && Math.abs(p.pos.y - a.pos.y) < 1.8) { tryPickup(a, p, false); break; }
   if (!best) { PC.holdE = 0; return; }
-  if (best.state === 'downed') { if (I.down('interact')) { PC.holdE += dt; best.reviveT = PC.holdE; if (PC.holdE >= 5) { revive(best); PC.holdE = 0; } pr.innerHTML += ` <b>${Math.floor(PC.holdE / 5 * 100)}%</b>`; } else PC.holdE = 0; return; }
+  if (best.state === 'downed') { if (I.down('interact')) { PC.holdE += dt; best.reviveT = PC.holdE; a.revivingT = MATCH.time; if (PC.holdE >= 5) { revive(best); PC.holdE = 0; } pr.innerHTML += ` <b>${Math.floor(PC.holdE / 5 * 100)}%</b>`; } else PC.holdE = 0; return; }
   if (!I.pressed('interact')) return;
   if (best.kind) { tryPickup(a, best, true) || (best.kind === 'weapon' && toast('Inventory full')); }
   else if (best.door) toggleDoor(best, a);

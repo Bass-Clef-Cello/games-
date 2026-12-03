@@ -231,6 +231,8 @@ function cycleSlot(a, dir) {
 // ---------------------------------------------------------------------------
 // Model sync
 // ---------------------------------------------------------------------------
+// a short hand gesture (opening a chest or door, picking something up), played by the rig
+function actGesture(a, kind, dur) { if (!a) return; a.interactT = a.interactDur = dur; a.interactKind = kind; }
 function syncModel(a, dt) {
   if (a.state === 'plane') { syncBusRider(a, dt); return; }
   const m = a.model; m.visible = a.state !== 'plane' && (a.alive || MATCH.time - a.deathT < 4.2) && !(a.invisT > 0 && a !== PLAYER);
@@ -253,8 +255,8 @@ function syncModel(a, dt) {
   if (a.state === 'glide') a.glideT = Math.min(1, (a.glideT || 0) + dt / 0.45); else a.glideT = 0;
   const fy = a.visYaw + Math.PI, fx2 = Math.sin(fy), fz2 = Math.cos(fy), fwd = sp > 0.3 ? (a.vel.x * fx2 + a.vel.z * fz2) / sp : 1, side = sp > 0.3 ? (a.vel.x * fz2 - a.vel.z * fx2) / sp : 0;
   setCharLOD(a.rig, a === PLAYER || cd2 < 11 * 11 ? 0 : cd2 < 38 * 38 ? 1 : 2);
-  if (a.castT > 0) a.castT -= dt;
-  animateRig(a.rig, { castT: a.castT, castKind: a.castKind, fwd, side, hurt: a.lastHit && MATCH ? 0.35 - (MATCH.time - a.lastHit.t) : 0, interact: a.interactT > 0, speed: sp, state: st, crouch: a.crouch && a.state === 'ground', slide: a.slide, aim: aim === null && (a.mode === 'tool') ? null : aim, pitch: a.pitch, kick: a.kick, swing: a.swinging > 0 ? 1 - a.swinging / (a.swingDur || 0.25) : 0, swingDir: a.swingDir || 0, heavy: a.swingW === 'harvester' || a.swingW === 'hammer', building: a.mode === 'build', vy: a.vel.y, turn: a.turnRate, glideT: a.glideT, dive: a.state === 'fall' ? a.dive || 0 : 0 }, dt);
+  if (a.castT > 0) a.castT -= dt; if (a.interactT > 0) a.interactT -= dt;
+  animateRig(a.rig, { castT: a.castT, castKind: a.castKind, fwd, side, hurt: a.lastHit && MATCH ? 0.35 - (MATCH.time - a.lastHit.t) : 0, interact: a.interactT > 0 ? 1 - a.interactT / a.interactDur : 0, interactKind: a.interactKind, reviving: MATCH.time - (a.revivingT ?? -9) < 0.25, reload: a.reloadT > 0 && a.reloadFor && WEAPONS[a.reloadFor.wid] ? clamp(1 - a.reloadT / WEAPONS[a.reloadFor.wid].reload, 0, 1) : 0, speed: sp, state: st, crouch: a.crouch && a.state === 'ground', slide: a.slide, aim: aim === null && (a.mode === 'tool') ? null : aim, pitch: a.pitch, kick: a.kick, swing: a.swinging > 0 ? 1 - a.swinging / (a.swingDur || 0.25) : 0, swingDir: a.swingDir || 0, heavy: a.swingW === 'harvester' || a.swingW === 'hammer', building: a.mode === 'build', vy: a.vel.y, turn: a.turnRate, glideT: a.glideT, dive: a.state === 'fall' ? a.dive || 0 : 0 }, dt);
   actorFX(a, st, sp, cd2, dt);
   refreshHeldModel(a); a.rig.weapon.visible = !a.emote && a.state === 'ground';
   // glider

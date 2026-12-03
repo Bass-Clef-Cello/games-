@@ -306,7 +306,7 @@ function door(x, y, z, alongX, hex) { // a real, openable, destructible door
   return piece;
 }
 function toggleDoor(p, opener) {
-  if (!p.alive) return; p.open = !p.open; p.collider.on = !p.open; // collider stays in grid; on flag toggles
+  if (!p.alive) return; if (opener && opener.rig) actGesture(opener, 'interact', 0.6); p.open = !p.open; p.collider.on = !p.open; // collider stays in grid; on flag toggles
   let sign = 1; if (opener) { const rel = p.alongX ? opener.pos.z - p.pos.z : opener.pos.x - p.pos.x; sign = rel > 0 ? -1 : 1; }
   p.target = p.open ? sign * Math.PI / 2 : 0; AUDIO.noise('sfx', { dur: 0.25, vol: 0.25, f: 400, type: 'bandpass', pos: p.pos });
 }

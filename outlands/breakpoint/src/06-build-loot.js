@@ -192,7 +192,7 @@ function spawnFloorLoot(pos) {
   else spawnPickup('mats', { mat: pick(['wood', 'stone', 'metal']), n: 30 }, pos);
 }
 function openChest(ch, a) {
-  if (ch.opened) return; ch.opened = true; a.stats.chests++;
+  if (ch.opened) return; ch.opened = true; a.stats.chests++; actGesture(a, 'interact', 0.9);
   const base = ch.pos.clone(); base.y += 0.6;
   if (ch.legendary) { // always an Exotic, plus a Legendary-or-better weapon, shields and supplies
     const ex = exoticItem(); spawnPickup('weapon', ex, base, true); const am0 = ammoFor(ex.wid); if (am0) spawnPickup('ammo', { type: am0, n: AMMO_PACK[am0] * 2 }, base, true);
@@ -230,7 +230,7 @@ function giveItem(a, item) { // returns true if fully taken
   return false;
 }
 function tryPickup(a, p, swap) {
-  if (!p.alive) return false;
+  if (!p.alive) return false; if (swap && a) actGesture(a, 'pickup', 0.75);
   if (p.kind === 'artifact') return pickupArtifact(a, p);
   const item = p.kind === 'ammo' ? { kind: 'ammo', type: p.data.type, n: p.data.n } : p.kind === 'mats' ? { kind: 'mats', mat: p.data.mat, n: p.data.n } : Object.assign({}, p.data);
   if (giveItem(a, item)) { removePickup(p, a); if (a === PLAYER) { AUDIO.pickup(); onPlayerGotItem(p.data); } return true; }

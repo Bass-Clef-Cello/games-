@@ -160,7 +160,7 @@ function botUpdate(a, dt) {
     const it = heldItem(a); if (it && it.kind === 'heal') { if (a.healT <= 0) useHeld(a, { down: true, pressed: true }, a.pos, false); } else B.state = 'roam';
     if (a.healT <= 0 && !(it && it.kind === 'heal' && canHeal(a, it))) B.thinkT = 0;
   } else if (B.state === 'revive' && B.reviveTarget) {
-    if (goTo(B.reviveTarget.pos, true) || a.pos.distanceTo(B.reviveTarget.pos) < 2.4 * actorK(a)) { if (B.reviveTarget.state === 'downed') { B.reviveTarget.reviveT = (B.reviveTarget.reviveT || 0) + dt; B.reviveTarget.reviver = a; if (B.reviveTarget.reviveT >= 5) { revive(B.reviveTarget); B.state = 'roam'; } } else B.state = 'roam'; }
+    if (goTo(B.reviveTarget.pos, true) || a.pos.distanceTo(B.reviveTarget.pos) < 2.4 * actorK(a)) { if (B.reviveTarget.state === 'downed') { B.reviveTarget.reviveT = (B.reviveTarget.reviveT || 0) + dt; a.revivingT = MATCH.time; B.reviveTarget.reviver = a; if (B.reviveTarget.reviveT >= 5) { revive(B.reviveTarget); B.state = 'roam'; } } else B.state = 'roam'; }
   } else if (B.goal) {
     const arrived = goTo(B.goal, B.state === 'rotate' || B.state === 'artifact' || B.state === 'roam' || B.state === 'follow');
     if (arrived) { if (B.goalChest) { openChest(B.goalChest, a); B.goalChest = null; } B.goal = null; B.thinkT = 0; }
