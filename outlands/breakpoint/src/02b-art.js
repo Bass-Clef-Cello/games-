@@ -132,6 +132,8 @@ const WTEX_INFO = { // mean colour (for turning the photo into a brightness rati
   iron: { mean: [0.666, 0.700, 0.684], tile: 1.6, chroma: 0.1, nAmt: 1.0 },
   rockyground: { mean: [0.313, 0.307, 0.110], tile: 4.5, chroma: 0.12, nAmt: 0.7 },
   darkrock: { mean: [0.229, 0.203, 0.173], tile: 3.4, chroma: 0.3, nAmt: 1.0 },
+  floortiles: { mean: [0.537, 0.433, 0.330], tile: 2.8, chroma: 0.85, nAmt: 1.0 },
+  rubber: { mean: [0.125, 0.129, 0.144], tile: 2.4, chroma: 0.2, nAmt: 1.0 },
 };
 function wtex(name) {
   let S = WTEX.sets[name]; if (S) return S;
@@ -206,14 +208,14 @@ function rockMaterial() {
 const wtexDecl = pre => `uniform sampler2D ${pre}; uniform sampler2D ${pre}N; uniform vec3 ${pre}M; uniform vec3 ${pre}P;\n`;
 
 // Building surfaces: world-space planks / bricks / panels / ice so every wall reads as a material
-const SURF = { wood: 0, stone: 1, metal: 2, plain: 3, ice: 4, glass: 5, brick: 6, roof: 7 };
+const SURF = { wood: 0, stone: 1, metal: 2, plain: 3, ice: 4, glass: 5, brick: 6, roof: 7, tile: 8, rubber: 9 };
 const SURF_MATS = new Map();
 function surfaceMat(hex, kind, o = {}) {
   const key = hex + '|' + kind + '|' + (o.opacity ?? 1) + '|' + (o.emissive || 0);
   let m = SURF_MATS.get(key); if (m) return m;
   m = kind === 'glass' ? new THREE.MeshPhongMaterial({ color: hex, transparent: true, opacity: o.opacity ?? 0.45, shininess: 90, specular: 0xffffff })
     : new THREE.MeshLambertMaterial({ color: hex, transparent: (o.opacity ?? 1) < 1, opacity: o.opacity ?? 1, emissive: o.emissive || 0 });
-  const k = SURF[kind] ?? 3, tset = { wood: 'planks', stone: 'concrete', brick: 'concrete', plain: 'concrete', metal: 'iron' }[kind], tAmt = { wood: 1, stone: 0.8, brick: 0.45, plain: 0.55, metal: 1 }[kind] || 0;
+  const k = SURF[kind] ?? 3, tset = { wood: 'planks', stone: 'concrete', brick: 'concrete', plain: 'concrete', metal: 'iron', tile: 'floortiles', rubber: 'rubber' }[kind], tAmt = { wood: 1, stone: 0.8, brick: 0.45, plain: 0.55, metal: 1, tile: 1, rubber: 1 }[kind] || 0;
   const tu = tset ? wtexUniforms(tset, 'tD') : null;
   m.onBeforeCompile = sh => {
     sh.uniforms.uKind = { value: k }; sh.uniforms.uTexOn = WTEX.on; sh.uniforms.uTAmt = { value: tu ? tAmt : 0 };
@@ -247,7 +249,7 @@ function surfaceMat(hex, kind, o = {}) {
           f += 0.06 * sh1(floor(uv / 1.6));
         } else if (uKind < 3.5) { f = 0.95 + 0.07 * sh1(floor(uv * 2.0)); }
         else if (uKind < 4.5) { f = 1.0 + 0.12 * sin(uv.x * 3.0 + uv.y * 5.0); }
-        else if (uKind > 6.5) { float row = fract(uv.y / 0.35); f = 0.86 + 0.18 * smoothstep(0.0, 0.25, row) * (0.9 + 0.1 * sh1(vec2(floor(uv.x / 0.5), floor(uv.y / 0.35)))); }
+        else if (uKind > 6.5 && uKind < 7.5) { float row = fract(uv.y / 0.35); f = 0.86 + 0.18 * smoothstep(0.0, 0.25, row) * (0.9 + 0.1 * sh1(vec2(floor(uv.x / 0.5), floor(uv.y / 0.35)))); }
         if (uTexOn > 0.5 && uTAmt > 0.0) { // photo grain: wood and metal replace the drawn pattern, stone and brick keep their joints
           vec3 tc = texture2D(tD, uv * tDP.x).rgb; float fd = (1.0 - smoothstep(70.0, 320.0, distance(vSP, cameraPosition)));
           if (uKind < 0.5 || (uKind > 1.5 && uKind < 2.5)) f = mix(f, 1.0, 0.85 * fd);

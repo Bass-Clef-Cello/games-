@@ -31,7 +31,8 @@ function clipShader(sh) {
 }
 function cityMats() {
   if (CITY.mats) return CITY.mats; const M = {}, tile = { brick: 2.4, plank: 2.6, checker: 2.4, carpet: 3 };
-  for (const k of ['plain', 'brick', 'plank', 'checker', 'carpet']) { const m = new THREE.MeshLambertMaterial({ vertexColors: true, map: k === 'plain' ? null : cityTex(k) }); if (m.map) m.map.repeat.set(1 / tile[k], 1 / tile[k]); m.onBeforeCompile = clipShader; m.customProgramCacheKey = () => 'clip' + k; M[k] = m; }
+  for (const k of ['plain', 'brick', 'plank', 'checker', 'carpet']) { const m = new THREE.MeshLambertMaterial({ vertexColors: true, map: k === 'plain' ? null : cityTex(k) });
+    if (k === 'checker' && typeof ASSETS !== 'undefined' && ASSETS.tex_floortiles) new THREE.TextureLoader().load(ASSETS.tex_floortiles, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.repeat.set(1 / 2.8, 1 / 2.8); m.map = t; m.needsUpdate = true; }); /* lobbies and offices: the photo floor tiles */ if (m.map) m.map.repeat.set(1 / tile[k], 1 / tile[k]); m.onBeforeCompile = clipShader; m.customProgramCacheKey = () => 'clip' + k; M[k] = m; }
   M.ceil = new THREE.MeshBasicMaterial({ vertexColors: true }); M.ceil.onBeforeCompile = clipShader; M.ceil.customProgramCacheKey = () => 'clipC';
   M.light = new THREE.MeshBasicMaterial({ vertexColors: true }); M.light.onBeforeCompile = clipShader; M.light.customProgramCacheKey = () => 'clipL';
   M.glass = new THREE.MeshPhongMaterial({ color: 0x9ec8e8, transparent: true, opacity: 0.32, shininess: 120, specular: 0xffffff, depthWrite: false, side: THREE.DoubleSide, vertexColors: true }); M.glass.onBeforeCompile = clipShader; M.glass.customProgramCacheKey = () => 'clipG';

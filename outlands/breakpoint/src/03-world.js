@@ -258,7 +258,7 @@ function sbox(x, y, z, w, h, d, hex, o = {}) { // y = bottom
   const g = new THREE.BoxGeometry(w, h, d);
   if (o.win) { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * Math.max(1, Math.round((i < 16 ? d : w) / 4)), uv.getY(i) * Math.max(1, Math.round(h / 4))); }
   const mo = Object.assign({}, o, { map: o.win ? WIN_TEX : null });
-  batchGeo(g, hex + (o.win ? 'w' : '') + (o.emissive || ''), getMat(hex, mo), x, y + h / 2, z, o.ry || 0);
+  batchGeo(g, hex + (o.win ? 'w' : '') + (o.emissive || '') + (o.surf || ''), o.surf ? surfaceMat(hex, o.surf) : getMat(hex, mo), x, y + h / 2, z, o.ry || 0);
   if (o.collide !== false) {
     const rot = Math.abs(Math.sin(o.ry || 0)) > 0.5; const hw = rot ? d / 2 : w / 2, hd = rot ? w / 2 : d / 2;
     boxCollider(x - hw, y, z - hd, x + hw, y + h, z + hd, null, { mat: o.mat || 'stone', indestructible: true });
@@ -329,7 +329,7 @@ function house(x, z, w, d, h, o = {}) {
   // the house stands on its highest corner, on a stone foundation that reaches down to the lowest: never sunk into a slope, never floating
   const y = o.y != null ? Math.max(o.y, gHi - 0.05) : gHi + 0.02;
   if (y - gLo > 0.15) sbox(x, gLo - 0.6, z, w + 0.3, y - gLo + 0.6 - 0.02, d + 0.3, mat === 'metal' ? 0x6a7078 : 0x8a847a, { mat: 'stone' });
-  sbox(x, y - 0.22, z, w - 0.5, 0.24, d - 0.5, mat === 'wood' ? 0x8a6440 : mat === 'metal' ? 0x7a828c : 0xa8a49a, { mat: mat === 'wood' ? 'wood' : 'stone' }); // floor
+  sbox(x, y - 0.22, z, w - 0.5, 0.24, d - 0.5, mat === 'wood' ? 0x8a6440 : mat === 'metal' ? 0x4a4c52 : 0xc8a888, { mat: mat === 'wood' ? 'wood' : 'stone', surf: mat === 'wood' ? 'wood' : mat === 'metal' ? 'rubber' : 'tile' }); // floor: planks, rubber tiles in metal buildings, terracotta tiles in stone ones
   const grp = { parts: [], walls: 0, roof: null };
   const t = 0.4, doorSide = o.doorSide ?? Math.floor(Math.random() * 4);
   const sides = [[0, -d / 2, w, true], [0, d / 2, w, true], [-w / 2, 0, d, false], [w / 2, 0, d, false]];
