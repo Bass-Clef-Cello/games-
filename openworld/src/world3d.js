@@ -406,7 +406,11 @@ const World3D = (() => {
     if (R.stick) { ix += R.stick.x; iz += R.stick.y; }
     if (K.q) R.yaw += dt * 1.8; if (K.r) R.yaw -= dt * 1.8;
     let mvx = 0, mvz = 0;
-    if (Math.hypot(ix, iz) > 0.12) { const m = Math.min(1, Math.hypot(ix, iz)); const ang = Math.atan2(ix, iz) + R.yaw; mvx = Math.sin(ang) * m; mvz = Math.cos(ang) * m; R.goto = null; }
+    if (Math.hypot(ix, iz) > 0.12) {
+      /* W/up goes where the camera looks, S/down back toward it, A/D strafe left and right on screen */
+      const m = Math.min(1, Math.hypot(ix, iz)) / Math.hypot(ix, iz), fw = -iz * m, rt = ix * m, fx = Math.sin(R.yaw), fz = Math.cos(R.yaw);
+      mvx = fx * fw - fz * rt; mvz = fz * fw + fx * rt; R.goto = null;
+    }
     else if (R.goto) { const dx = R.goto.x - p.x, dz = R.goto.z - p.z, d = Math.hypot(dx, dz); if (d < 0.35) R.goto = null; else { mvx = dx / d; mvz = dz / d; } }
     const holding = R.hold && R.act;
     const speed = (K.shift ? 2.2 : 4.3) * (W.darkUntil > game.phaseElapsed ? 0.85 : 1);

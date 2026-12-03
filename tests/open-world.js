@@ -36,6 +36,21 @@ const DIR = process.env.SHOTS || path.join(__dirname, 'shots');
     await page.keyboard.down('w'); await page.waitForTimeout(1600); await page.keyboard.up('w');
     const s1 = await page.evaluate(() => ({ ...__world3d._debug().R.me }));
     check(Math.hypot(s1.x - s0.me.x, s1.z - s0.me.z) > 0.5, `${role}/${tag}: walking with W moves you (${Math.hypot(s1.x - s0.me.x, s1.z - s0.me.z).toFixed(1)} m)`);
+    /* each key moves the right way on screen: W away from the camera, S toward it, A to the left, D to the right */
+    if (tag !== 'phone') for (const [key, want] of [['w', 'forward'], ['s', 'back'], ['a', 'left'], ['d', 'right']]) {
+      await page.evaluate(() => { const R = __world3d._debug().R; R.me.x = -2; R.me.z = 0; R.yaw = 2.2; });
+      await page.waitForTimeout(700);
+      const a = await page.evaluate(() => ({ ...__world3d._debug().R.me }));
+      await page.keyboard.down(key); await page.waitForTimeout(500); await page.keyboard.up(key);
+      const r = await page.evaluate(([a, want]) => {
+        const { built, R } = __world3d._debug(), cam = built.cam, f = new THREE.Vector3(); cam.getWorldDirection(f); f.y = 0; f.normalize();
+        const rt = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0); rt.y = 0; rt.normalize();
+        const d = new THREE.Vector3(R.me.x - a.x, 0, R.me.z - a.z), len = d.length(); d.normalize();
+        const exp = { forward: f, back: f.clone().negate(), right: rt, left: rt.clone().negate() }[want];
+        return { len, dot: d.dot(exp) };
+      }, [a, want]);
+      check(r.len > 0.3 && r.dot > 0.9, `${role}/${tag}: ${key.toUpperCase()} moves you ${want} on screen (dot ${r.dot.toFixed(2)}, ${r.len.toFixed(1)} m)`);
+    }
     /* go to a task and hold E */
     const tid = await page.evaluate(() => { const t = __game.W.tasks[__game.humans()[0].id].find(t => !t.done); const s = FB.JERUSALEM.tasks.find(k => k.id === t.id); const R = __world3d._debug().R; R.me.x = s.x + 0.6; R.me.z = s.z + 0.6; R.yaw = 0.7; return t.id; });
     await page.waitForTimeout(700);
