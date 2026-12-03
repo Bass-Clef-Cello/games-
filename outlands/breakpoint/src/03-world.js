@@ -32,13 +32,21 @@ function applyGraphics() {
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
 // Sky dome
-const skyUni = { top: { value: new THREE.Color(PAL.skyTop) }, mid: { value: new THREE.Color(PAL.skyMid) }, bot: { value: new THREE.Color(PAL.skyLow) }, sunDir: { value: new THREE.Vector3(0.45, 0.85, 0.3).normalize() }, sunCol: { value: new THREE.Color(0xfff2d8) } };
+const skyUni = { uPhoto: { value: null }, uPhotoOn: { value: 0 }, baseTop: { value: new THREE.Color(PAL.skyTop) }, baseMid: { value: new THREE.Color(PAL.skyMid) }, top: { value: new THREE.Color(PAL.skyTop) }, mid: { value: new THREE.Color(PAL.skyMid) }, bot: { value: new THREE.Color(PAL.skyLow) }, sunDir: { value: new THREE.Vector3(0.45, 0.85, 0.3).normalize() }, sunCol: { value: new THREE.Color(0xfff2d8) } };
 const sky = new THREE.Mesh(new THREE.SphereGeometry(1800, 24, 12), new THREE.ShaderMaterial({
   uniforms: skyUni, side: THREE.BackSide, depthWrite: false, fog: false,
   vertexShader: 'varying vec3 vp; void main(){ vp = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-  fragmentShader: 'uniform vec3 top,mid,bot,sunDir,sunCol; varying vec3 vp; void main(){ float h = vp.y; vec3 c = h>0. ? mix(mid, top, pow(clamp(h*1.4,0.,1.),.7)) : mix(mid, bot, min(1.,-h*4.)); c = mix(bot, c, smoothstep(-0.02, 0.18, h)); float s = max(0., dot(normalize(vp), sunDir)); c += sunCol * (pow(s, 40.) * 0.6 + pow(s, 6.) * 0.18); gl_FragColor = vec4(c,1.); }',
+  fragmentShader: 'uniform vec3 top,mid,bot,sunDir,sunCol,baseTop,baseMid; uniform sampler2D uPhoto; uniform float uPhotoOn; varying vec3 vp; void main(){ vec3 d = normalize(vp); float h = d.y; vec3 c = h>0. ? mix(mid, top, pow(clamp(h*1.4,0.,1.),.7)) : mix(mid, bot, min(1.,-h*4.)); c = mix(bot, c, smoothstep(-0.02, 0.18, h)); float s = max(0., dot(d, sunDir));'
+    + ' if (uPhotoOn > 0.) { vec2 uv = vec2(atan(d.z, d.x) * 0.15915494 + 0.5, 0.5 + asin(clamp(h, -1., 1.)) * 0.31830989); vec3 p = texture2D(uPhoto, uv).rgb; vec3 tint = clamp((top + mid) / max(baseTop + baseMid, vec3(0.001)), 0., 1.6); c = mix(c, p * tint, uPhotoOn * smoothstep(-0.04, 0.05, h)); s *= 1. - 0.75 * uPhotoOn; }' // a real photographed sky (CC0, Poly Haven), tinted by the time of day, weather and the storm
+    + ' c += sunCol * (pow(s, 40.) * 0.6 + pow(s, 6.) * 0.18); gl_FragColor = vec4(c,1.); }',
 }));
 sky.renderOrder = -1; scene.add(sky);
+// the photographed sky (Kloofendal, partly cloudy, CC0 from Poly Haven): its sun already sits on SUN_DIR
+if (typeof ASSETS !== 'undefined' && ASSETS.sky_kloofendal) new THREE.TextureLoader().load(ASSETS.sky_kloofendal, t => { t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; skyUni.uPhoto.value = t; skyUni.uPhotoOn.value = 1; SKY_PHOTO.on = true; });
+const SKY_PHOTO = { on: false }; // while the photo sky is up, the old cartoon cloud layer and sun sprite stay hidden (see updateSkyArt)
+// image-based lighting from a real sunny meadow (CC0, Poly Haven): green bounce light and sky reflections on people, guns and metal
+const WORLD_ENV = { tex: null };
+if (typeof ASSETS !== 'undefined' && ASSETS.env_meadow) new THREE.TextureLoader().load(ASSETS.env_meadow, t => { t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; try { const pm = new THREE.PMREMGenerator(renderer); WORLD_ENV.tex = pm.fromEquirectangular(t).texture; pm.dispose(); t.dispose(); scene.environment = WORLD_ENV.tex; scene.environmentIntensity = 0.6; } catch (e) { console.warn(e); } });
 
 // ---------------------------------------------------------------------------
 // Materials (cached)

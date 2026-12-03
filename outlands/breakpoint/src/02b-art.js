@@ -337,6 +337,7 @@ function moveClouds(dt) {
 function updateSkyArt(dt, cam) {
   if (GFXQ.q.cloudMove) moveClouds(dt);
   if (SKYART.sunSprite) SKYART.sunSprite.position.copy(cam).addScaledVector(SUN_DIR, 1100);
+  if (typeof SKY_PHOTO !== 'undefined') { const show = !SKY_PHOTO.on; for (const m of SKYART.meshes) m.visible = show; if (SKYART.sunSprite) SKYART.sunSprite.visible = show; } // the photographed sky has its own clouds and sun
   const m = SKYART.motes; if (!m) return; m.visible = GFXQ.q.grass > 0 && cam.y - H(cam.x, cam.z) < 60;
   if (!m.visible) return; const a = m.geometry.attributes.position.array, B = SKYART.moteBase, t = ART.uTime.value;
   for (let i = 0, n = B.length / 4; i < n; i++) { const ph = B[i * 4 + 3], bx = B[i * 4] + t * 0.5 + Math.sin(t * 0.6 + ph) * 1.4, bz = B[i * 4 + 2] + Math.cos(t * 0.5 + ph) * 1.4; a[i * 3] = cam.x + ((((bx - cam.x) % 60) + 90) % 60) - 30; a[i * 3 + 2] = cam.z + ((((bz - cam.z) % 60) + 90) % 60) - 30; a[i * 3 + 1] = H(a[i * 3], a[i * 3 + 2]) + 0.6 + B[i * 4 + 1] * 0.5 + Math.sin(t + ph) * 0.4; }
