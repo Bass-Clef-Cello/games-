@@ -17,7 +17,7 @@ const VANGUARD = buildVanguard();
 function makeTeams(total, size) { const teams = []; for (let i = 0; i < total; i++) teams.push(Math.floor(i / size)); return teams; }
 function cosmeticFor(a, eq) { a.skinId = eq.skin; a.back = eq.back; a.glider = eq.glider; a.wrap = eq.wrap; }
 function randomBotCosmetics(sex) {
-  let skins = Object.values(COSMETICS).filter(c => c.type === 'skin' && !c.src.startsWith('vault') && c.id !== 'primordial');
+  let skins = Object.values(COSMETICS).filter(c => c.type === 'skin' && !c.src.startsWith('vault') && c.id !== 'moonwalker');
   // a bot of a given sex usually wears a skin made for that body (otherwise any skin, refitted by botOutfit)
   if (sex && Math.random() < 0.6) { const own = skins.filter(c => c.outfit.topType !== 'mascot' && BUILDS[bodyFor(c.outfit)].sex === sex); if (own.length) skins = own; }
   const backs = Object.values(COSMETICS).filter(c => c.type === 'back'), gl = Object.values(COSMETICS).filter(c => c.type === 'glider');

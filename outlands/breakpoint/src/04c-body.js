@@ -110,17 +110,17 @@ function bodySetup(bt) {
     if (f) E(T([s * 0.08, 1.462, cd * 0.55]), [0.06 + bt.bust * 0.35, 0.058 + bt.bust * 0.3, 0.045 + bt.bust * 0.85], 1, 0, 0.035);
     else E(T([s * 0.083, 1.5, cd * 0.52]), [0.085 * (bt.sh / 0.3), 0.058, 0.03 + bt.pec * 1.1], 1, 0, 0.045);
     E(T([s * 0.1 * (bt.sh / 0.3), 1.42, -cd * 0.52]), [(f ? 0.066 : 0.075 * (bt.sh / 0.3)) * tm, 0.13, (0.035) * tm], 1, 0, 0.05); // lats & shoulder blades (a male V-taper)
-    C(T([s * 0.035, 1.715, -0.025]), T([s * (bt.sh - 0.06), 1.63, -0.01]), 0.04 * (f ? 0.86 : 1) * tm * (bt.trap ?? 1), 0.044 * ar * tm, 1, 0, 0.05); // trapezius / shoulder line
+    C(T([s * 0.035, 1.675, -0.025]), T([s * (bt.sh - 0.06), 1.612, -0.01]), 0.04 * (f ? 0.86 : 1) * tm * (bt.trap ?? 1), 0.044 * ar * tm, 1, 0, 0.05); // trapezius / shoulder line
     E(T([s * (f ? hw * 0.92 : cw * 0.82), f ? 1.1 : 1.11, 0.0]), [0.05, 0.06, 0.06], 0, 0, 0.05); // hip bones (iliac crest): wider set on the female pelvis
   }
   const nk = bt.neck ?? 1; C(T([0, 1.6, -0.012]), T([0, 1.9, 0.0]), (f ? 0.05 : 0.064) * nk, (f ? 0.046 : 0.058) * nk, 2, 0, 0.04); // a slimmer female neck
   // arms, sculpted hanging straight down, then opened to the bind pose
   const J = { sh: [], el: [], wr: [], aDir: [], hip: [], kn: [], an: [], lDir: [], d, K };
   for (const s of [-1, 1]) {
-    const cl = s < 0 ? 1 : 2, sh = [s * bt.sh, shY, 0], R = p => rotZ(p, sh, s * AP), x = s * bt.sh;
+    const cl = s < 0 ? 1 : 2, sh = [s * bt.sh, shY, 0], R = p => rotZ(p, sh, s * (bt.ap ?? AP)), x = s * bt.sh;
     const el = R([x, Ay(1.31), 0]), wr = R([x, Ay(1.045), 0]);
     J.sh.push(sh); J.el.push(el); J.wr.push(wr); const ad = [el[0] - sh[0], el[1] - sh[1], el[2] - sh[2]], al = Math.hypot(...ad); J.aDir.push(ad.map(v => v / al));
-    E(R([x + s * 0.004, Ay(1.6), 0]), [(0.058 * ar) * tm, 0.07 * ar, (0.062 * ar) * tm], 3, cl, 0.03); // deltoid
+    E(R([x + s * 0.004, Ay(1.585), 0]), [(0.056 * ar) * tm, 0.066 * ar, (0.06 * ar) * tm], 3, cl, 0.03); // deltoid
     C(R([x, Ay(1.6), 0]), el, 0.046 * ar, 0.036 * ar, 3, cl, 0.03);
     E(R([x, Ay(1.44), 0.014]), [(0.034 * ar) * tm, 0.07 * K.armK, (0.034 * ar) * tm], 3, cl, 0.035); // biceps
     E(R([x, Ay(1.47), -0.016]), [(0.036 * ar) * tm, 0.08 * K.armK, (0.036 * ar) * tm], 3, cl, 0.035); // triceps
@@ -269,19 +269,19 @@ vec4 clothRegions(float lab, float t, vec3 b, float aa) {
 }`;
 const PATTERN = { stripes: 1, hoops: 2, jersey: 3, jacket: 4, coat: 4, bomber: 4, band: 10, hoodie: 5, tee: 6, tank: 7, bodysuit: 8, dress: 8, mascot: 9 };
 function bodyMaterial(o) {
-  const A = fabricAtlas(), topK = o.sparkle && ['bodysuit', 'dress'].includes(o.topType) ? 'sequin' : (TOP_FABRIC[o.topType] || 'cotton'), pantsK = o.pantsType === 'bare' && o.topType === 'bodysuit' ? topK : pantsFabric(o);
+  const A = fabricAtlas(), topK = o.sequin || o.sparkle && ['bodysuit', 'dress'].includes(o.topType) ? 'sequin' : (TOP_FABRIC[o.topType] || 'cotton'), pantsK = o.pantsType === 'bare' && o.topType === 'bodysuit' ? topK : pantsFabric(o);
   const kinds = ['skin', topK, pantsK, 'athletic', topK === 'leather' ? 'leather' : topK === 'sequin' ? 'sequin' : 'cotton'];
   const cols = [o.skin, o.top, o.pants, o.socks || 0xffffff, o.accent].map(c => new THREE.Color(c));
   const heavy = ['jacket', 'coat', 'bomber', 'hoodie', 'band', 'armor', 'mascot'].includes(o.topType);
   const u = {
-    uCol: { value: cols }, uRough: { value: kinds.map(k => FAB_LOOK[k][0]) }, uMetal: { value: kinds.map(k => FAB_LOOK[k][1]) }, uNS: { value: kinds.map(k => FAB_LOOK[k][2]) },
-    uFab: { value: kinds.map(k => FAB_TILE[k]) }, uRep: { value: kinds.map(k => FAB_REP[FAB_TILE[k]]) }, uPat: { value: PATTERN[o.topType] || 0 }, uAcc: { value: new THREE.Color(o.accent) },
-    uThick: { value: new THREE.Vector3(heavy ? 0.011 : 0.005, o.pantsType === 'cargo' ? 0.01 : 0.006, 0.002) }, uBelt: { value: ['pants', 'cargo'].includes(o.pantsType) ? 1 : 0 },
+    uCol: { value: cols }, uRough: { value: kinds.map((k, i) => i === 0 && o.mannequin ? 0.22 : FAB_LOOK[k][0]) }, uMetal: { value: kinds.map(k => FAB_LOOK[k][1]) }, uNS: { value: kinds.map(k => FAB_LOOK[k][2]) },
+    uFab: { value: kinds.map(k => FAB_TILE[k]) }, uRep: { value: kinds.map(k => FAB_REP[FAB_TILE[k]]) }, uPat: { value: o.openFront ? 11 : PATTERN[o.topType] || 0 }, uBand: { value: new THREE.Vector4(o.armband != null ? 1 : 0, ...new THREE.Color(o.armband ?? 0xffffff).toArray()) }, uAcc: { value: new THREE.Color(o.accent) },
+    uThick: { value: new THREE.Vector3(heavy ? 0.011 : 0.005, o.pantsType === 'cargo' ? 0.01 : 0.006, 0.002) }, uBelt: { value: ['pants', 'cargo'].includes(o.pantsType) ? (o.silverBuckle ? 2 : 1) : 0 },
     uAtlasC: { value: A.col }, uAtlasN: { value: A.nrm },
   };
   const C = clothCfg(o); u.uCfg = { value: new THREE.Vector3(C.sleeve === 'none' ? 0 : C.sleeve === 'short' ? 1 : 2, ({ long: 0, shorts: 1, skirt: 2, bare: 3 })[C.legs], (C.halter ? 1 : 0) | (C.suit ? 2 : 0) | (C.socks ? 4 : 0) | (C.cuff ? 8 : 0) | (C.mascot ? 16 : 0)) };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, metalness: 0, normalMap: A.nrm, envMapIntensity: 0.55 });
-  m.userData.u = u; m.customProgramCacheKey = () => 'hbody6';
+  m.userData.u = u; m.customProgramCacheKey = () => 'hbody7';
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float fold; attribute float lab; attribute float tp; attribute float yo; flat varying float vLab; varying float vT; varying vec3 vBody; varying vec2 vCUv; varying float vFold; uniform vec3 uThick; uniform vec3 uCfg;' + REG)
@@ -289,7 +289,7 @@ function bodyMaterial(o) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 flat varying float vLab; varying float vT; varying vec3 vBody; varying vec2 vCUv; varying float vFold; uniform vec3 uCfg;
 uniform vec3 uCol[5]; uniform float uRough[5]; uniform float uMetal[5]; uniform float uNS[5]; uniform float uFab[5]; uniform float uRep[5];
-uniform int uPat; uniform vec3 uAcc; uniform float uBelt; uniform sampler2D uAtlasC; uniform sampler2D uAtlasN;
+uniform int uPat; uniform vec3 uAcc; uniform vec4 uBand; uniform float uBelt; uniform sampler2D uAtlasC; uniform sampler2D uAtlasN;
 vec4 atl(sampler2D t, float tile, vec2 tuv) { vec2 o = vec2(mod(tile, 4.0), floor(tile / 4.0)); vec2 g = vec2(0.25, 1.0 / 3.0); vec2 f = fract(tuv) * 0.96 + 0.02; vec2 dx = dFdx(tuv), dy = dFdy(tuv); if (abs(dx.x) > 0.6) dx.x = 0.0; if (abs(dy.x) > 0.6) dy.x = 0.0; if (abs(dx.y) > 0.6) dx.y = 0.0; if (abs(dy.y) > 0.6) dy.y = 0.0; return textureGrad(t, (o + f) * g, dx * g * 0.96, dy * g * 0.96); }
 float hh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }` + REG)
       .replace('#include <map_fragment>', `
@@ -312,9 +312,11 @@ if (hR == 1 && tz) {
   else if (uPat == 6) a = step(0.0, vBody.z) * step(length(vBody.xy - vec2(0.0, 1.46)), 0.065);
   else if (uPat == 8) a = step(abs(y - 1.165), 0.016);
   else if (uPat == 9) a = step(0.0, vBody.z) * step(length((vBody.xy - vec2(0.0, 1.33)) * vec2(1.0, 0.8)), 0.15);
-  if (a > 0.5) { hc = uAcc; if (uPat == 8) { hMetal = 0.8; hRough = 0.25; } }
+  else if (uPat == 11) a = step(0.0, vBody.z) * step(ax, 0.05 + max(0.0, y - 1.3) * 0.32); // an open jacket: the shirt shows down the whole front
+  if (a > 0.5) { hc = uAcc; if (uPat == 8) { hMetal = 0.8; hRough = 0.25; } if (uPat == 11) { hTile = 1.0; hRep = 15.0; hMetal = 0.0; hRough = 0.88; hNS = 0.5; } }
 }
-if (hR == 2 && uBelt > 0.5 && vBody.y > 1.085 && vBody.y < 1.128) { hc = vec3(0.07, 0.055, 0.045); hRough = 0.65; hTile = 3.0; hRep = 8.0; if (abs(vBody.x) < 0.025 && vBody.z > 0.0) { hc = vec3(0.75, 0.68, 0.5); hMetal = 0.9; hRough = 0.25; } }
+if (hR == 2 && uBelt > 0.5 && vBody.y > 1.085 && vBody.y < 1.128) { hc = vec3(0.07, 0.055, 0.045); hRough = 0.65; hTile = 3.0; hRep = 8.0; if (abs(vBody.x) < 0.025 && vBody.z > 0.0) { hc = uBelt > 1.5 ? vec3(0.8, 0.8, 0.83) : vec3(0.75, 0.68, 0.5); hMetal = 0.9; hRough = 0.25; } }
+if (uBand.x > 0.5 && hR == 1 && vLab > 2.5 && vLab < 3.5 && vT > 0.6 && vT < 0.8) { hc = uBand.yzw; hTile = 4.0; hRep = 17.0; hMetal = 0.35; hRough = 0.32; } // a band round each upper sleeve, above the elbow
 if (uPat == 7 && hem > 0.05 && (hR == 1 || hS > 0.0)) hc = mix(hc, uAcc, hem);
 vec2 hTuv = vCUv * hRep;
 vec3 det = atl(uAtlasC, hTile, hTuv).rgb;

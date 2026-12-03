@@ -7,7 +7,7 @@
 // The kit's face (eyes, brows, painted skin detail and normal map) and its
 // hairstyles are used up close; far away the light procedural body stands in.
 // ---------------------------------------------------------------------------
-const HERO = { src: {}, cache: new Map(), heads: new Map(), hairs: new Map(), hairSrc: undefined, on: { value: 0 }, need: 0, got: 0, mats: new Map(), FIT: 0.75 };
+const HERO = { src: {}, cache: new Map(), heads: new Map(), hairs: new Map(), hairSrc: undefined, on: { value: 0 }, need: 0, got: 0, mats: new Map(), FIT: 0.92, HEAD_K: 0.98 };
 const HERO_EMPTY = new THREE.BufferGeometry();
 function glbParse(uri) {
   const bin = atob(uri.slice(uri.indexOf(',') + 1)), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
@@ -64,14 +64,23 @@ function heroSource(sex) {
   } catch (e) { console.warn('hero characters unavailable', e); }
   return HERO.src[sex];
 }
-// the kit's head (of either sex) into the game's head space for a male or female head of the game: same size, eyes at the same height
+// the kit's head (of either sex) into the game's head space: a realistically sized head sitting on the neck (chin at the head joint)
 function heroHeadMap(sex, fem) {
   const key = sex + (fem ? 'f' : 'm'); if (HERO.heads.has(key)) return HERO.heads.get(key);
   const S = heroSource(sex); if (!S) return null;
   const g = headGeo(0, fem, 0); if (!g.boundingBox) g.computeBoundingBox(); const ob = g.boundingBox, hb = S.headBox;
-  const hs = ((ob.max.y - ob.min.y) / (hb.max.y - hb.min.y) * 0.5 + (ob.max.z - ob.min.z) / (hb.max.z - hb.min.z) * 0.5);
-  const oc = ob.getCenter(new THREE.Vector3()), hc = hb.getCenter(new THREE.Vector3());
-  const m = new THREE.Matrix4().makeTranslation(0, EYE_C.y, oc.z).multiply(new THREE.Matrix4().makeScale(hs, hs, hs)).multiply(new THREE.Matrix4().makeTranslation(-hc.x, -S.eye.y, -hc.z));
+  const hs = (ob.max.x - ob.min.x) / (hb.max.x - hb.min.x) * HERO.HEAD_K, hc = hb.getCenter(new THREE.Vector3()), oc = ob.getCenter(new THREE.Vector3());
+  const m = new THREE.Matrix4().makeTranslation(0, 0.005, oc.z * 0.6).multiply(new THREE.Matrix4().makeScale(hs, hs, hs)).multiply(new THREE.Matrix4().makeTranslation(-hc.x, -hb.min.y, -hc.z));
+  HERO.heads.set(key, m); return m;
+}
+// hats, hair, glasses and the far-away head were all made for the game's own (larger) head: this maps that head onto the kit's,
+// top to top, so every accessory sits on the new head instead of cutting into it or floating above it
+function heroAccessoryMatrix(sex, fem) {
+  const key = 'acc' + sex + (fem ? 'f' : 'm'); if (HERO.heads.has(key)) return HERO.heads.get(key);
+  const S = heroSource(sex), hm = heroHeadMap(sex, fem); if (!S || !hm) return null;
+  const g = headGeo(0, fem, 0); if (!g.boundingBox) g.computeBoundingBox(); const ob = g.boundingBox, hb = S.headBox.clone().applyMatrix4(hm);
+  const k = ((hb.max.x - hb.min.x) / (ob.max.x - ob.min.x) + (hb.max.z - hb.min.z) / (ob.max.z - ob.min.z)) * 0.5 * 1.04, oc = ob.getCenter(new THREE.Vector3()), hc = hb.getCenter(new THREE.Vector3());
+  const m = new THREE.Matrix4().makeTranslation(0, hb.max.y, hc.z).multiply(new THREE.Matrix4().makeScale(k, k, k)).multiply(new THREE.Matrix4().makeTranslation(0, -ob.max.y, -oc.z));
   HERO.heads.set(key, m); return m;
 }
 const _hA = new THREE.Vector3(), _hB = new THREE.Vector3();
@@ -86,9 +95,9 @@ function radialAvg(P, n, pick, a, b) {
   for (let v = 0; v < n; v++) { if (!pick(v)) continue; const px = P[v * 3] - a.x, py = P[v * 3 + 1] - a.y, pz = P[v * 3 + 2] - a.z, t = (px * ab.x + py * ab.y + pz * ab.z) / L2; if (t < 0.25 || t > 0.75) continue; s += Math.hypot(px - ab.x * t, py - ab.y * t, pz - ab.z * t); c++; }
   return c ? s / c : 0;
 }
-function heroBody(bk) {
-  if (HERO.cache.has(bk)) return HERO.cache.get(bk);
-  HERO.cache.set(bk, null);
+function heroBody(bk, egg = false) {
+  const ck = bk + (egg ? '|egg' : ''); if (HERO.cache.has(ck)) return HERO.cache.get(ck);
+  HERO.cache.set(ck, null);
   const bt = BUILDS[bk], S = heroSource(bt.f ? 'f' : 'm'); if (!S) return null;
   const t0 = performance.now(), V = (a) => new THREE.Vector3(a[0], a[1], a[2]), jp = n => S.jpos[n];
   const B = bodySetup(bt), Jb = B.J, D = Jb.d, body = S.body, nV = body.P.length / 3, NC = HERO_CATS.length, cw = body.cw;
@@ -144,6 +153,16 @@ function heroBody(bk) {
     q.set(evalBody(B, x + e, y, z) - evalBody(B, x - e, y, z), evalBody(B, x, y + e, z) - evalBody(B, x, y - e, z), evalBody(B, x, y, z + e) - evalBody(B, x, y, z - e)); const gl = q.length(); if (gl < 1e-6) continue; q.divideScalar(gl);
     const mv = clamp(-d * f, -0.07, 0.07); P[v * 3] += q.x * mv; P[v * 3 + 1] += q.y * mv; P[v * 3 + 2] += q.z * mv;
   }
+  // a display mannequin's head: one smooth egg, no face, ears or hair
+  let eggN = null;
+  if (egg) {
+    const hb = new THREE.Box3(); for (let v = 0; v < nV; v++) if (wH[v] > 0.6) hb.expandByPoint(p.fromArray(P, v * 3));
+    const c = hb.getCenter(new THREE.Vector3()), r = hb.getSize(new THREE.Vector3()).multiplyScalar(0.5); r.x *= 0.9; r.z *= 0.86; c.z -= r.z * 0.03;
+    for (let v = 0; v < nV; v++) { const w = sstep(0.12, 0.55, wH[v]); if (w <= 0) continue; p.fromArray(P, v * 3).sub(c);
+      const below = p.y < 0 ? 0.84 + 0.16 * Math.max(0, 1 + p.y / r.y) : 1; q.set(p.x / (r.x * below), p.y / r.y, p.z / (r.z * below)); const l = q.length() || 1;
+      q.set(p.x / l, p.y / l, p.z / l).add(c); P[v * 3] = lerp(P[v * 3], q.x, w); P[v * 3 + 1] = lerp(P[v * 3 + 1], q.y, w); P[v * 3 + 2] = lerp(P[v * 3 + 2], q.z, w); }
+    eggN = { c, r }; // (smooth shading comes from the egg itself, below)
+  }
   // triangles: hands and feet come from the game (gripping hands, the outfit's shoes)
   const I0 = body.I, idx = []; for (let t = 0; t < I0.length; t += 3) { const a = drop[I0[t]], b = drop[I0[t + 1]], c = drop[I0[t + 2]]; if (a && b && c) continue; idx.push(I0[t], I0[t + 1], I0[t + 2]); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(idx); g.computeVertexNormals();
@@ -151,6 +170,8 @@ function heroBody(bk) {
     const Nn = g.attributes.normal.array, map = new Map(), key = v => Math.round(P[v * 3] * 2e4) + ',' + Math.round(P[v * 3 + 1] * 2e4) + ',' + Math.round(P[v * 3 + 2] * 2e4);
     for (let v = 0; v < nV; v++) { const k = key(v); let s = map.get(k); if (!s) map.set(k, s = [0, 0, 0]); s[0] += Nn[v * 3]; s[1] += Nn[v * 3 + 1]; s[2] += Nn[v * 3 + 2]; }
     for (let v = 0; v < nV; v++) { const s = map.get(key(v)), l = Math.hypot(s[0], s[1], s[2]) || 1; Nn[v * 3] = s[0] / l; Nn[v * 3 + 1] = s[1] / l; Nn[v * 3 + 2] = s[2] / l; }
+    if (eggN) for (let v = 0; v < nV; v++) { const w = sstep(0.12, 0.55, wH[v]); if (w <= 0) continue; const { c, r } = eggN, x = (P[v * 3] - c.x) / (r.x * r.x), y = (P[v * 3 + 1] - c.y) / (r.y * r.y), z = (P[v * 3 + 2] - c.z) / (r.z * r.z), l = Math.hypot(x, y, z) || 1;
+      const nx = lerp(Nn[v * 3], x / l, w), ny = lerp(Nn[v * 3 + 1], y / l, w), nz = lerp(Nn[v * 3 + 2], z / l, w), nl = Math.hypot(nx, ny, nz) || 1; Nn[v * 3] = nx / nl; Nn[v * 3 + 1] = ny / nl; Nn[v * 3 + 2] = nz / nl; }
   }
   // the game's clothing labels, fabric coordinates and skin weights; head and neck follow the kit's own weights
   const lab = new Uint8Array(nV), side = new Int8Array(nV), tp = new Float32Array(nV), uv = new Float32Array(nV * 2), fold = new Float32Array(nV), sI = new Uint16Array(nV * 4), sW = new Float32Array(nV * 4), force = new Int8Array(nV).fill(-1);
@@ -164,7 +185,7 @@ function heroBody(bk) {
   // eyes and brows, in head space
   const toHead = new M4().makeTranslation(-headP.x, -headP.y, -headP.z).multiply(A.head), part = m => heroStatic(m, toHead);
   const res = { g, S, eyes: part(S.eyes), brows: part(S.brows), ms: performance.now() - t0 };
-  HERO.cache.set(bk, res); return res;
+  HERO.cache.set(ck, res); return res;
 }
 // a plain (unskinned) mesh of the kit moved by one matrix
 function heroStatic(m, mat) {
@@ -176,9 +197,9 @@ function heroStatic(m, mat) {
 // the skin/cloth material, with the kit's painted skin (lips, shading, muscle tone) and normal map wherever skin shows
 function heroBodyMaterial(o, S) {
   const m = bodyMaterial(o), base = m.onBeforeCompile;
-  m.customProgramCacheKey = () => 'hbody6hero';
+  m.customProgramCacheKey = () => 'hbody7hero';
   m.onBeforeCompile = sh => {
-    base(sh); Object.assign(sh.uniforms, { uHeroC: { value: S.tex.skin }, uHeroN: { value: S.tex.normal }, uHeroOn: HERO.on });
+    base(sh); Object.assign(sh.uniforms, { uHeroC: { value: S.tex.skin }, uHeroN: { value: S.tex.normal }, uHeroOn: o.mannequin ? { value: 0 } : HERO.on });
     sh.vertexShader = sh.vertexShader.replace('attribute float fold;', 'attribute vec2 huv; varying vec2 vHUv; attribute float fold;').replace('vCUv = uv;', 'vCUv = uv; vHUv = huv;');
     sh.fragmentShader = sh.fragmentShader.replace('flat varying float vLab;', 'varying vec2 vHUv; uniform sampler2D uHeroC; uniform sampler2D uHeroN; uniform float uHeroOn;\nflat varying float vLab;')
       .replace('diffuseColor.rgb *= hc;', `if (hR == 0 && uHeroOn > 0.5) { vec3 hx = texture2D(uHeroC, vHUv).rgb; float sat = max(hx.r, max(hx.g, hx.b)) - min(hx.r, min(hx.g, hx.b));
@@ -211,6 +232,7 @@ function heroHair(head, o, R) {
   if (R.hairHi) { for (const ch of [...R.hairHi.children]) R.hairHi.remove(ch); } else { R.hairHi = new THREE.Group(); head.add(R.hairHi); }
   R.hairPivot = null;
   for (const P of parts) if (P) { const mesh = new THREE.Mesh(P.g, P.tex === parts[0].tex ? mat : heroMat('hairB' + c.getHexString(), () => new THREE.MeshStandardMaterial({ map: P.tex, color: c.clone().multiplyScalar(2.6), roughness: 0.62, side: THREE.DoubleSide }))); mesh.castShadow = true; R.hairHi.add(mesh); }
+  R.hairHi.userData.heroOwn = true;
   return true;
 }
 // swap the near detail levels of a character to the kit's body, face and hair
@@ -219,5 +241,13 @@ function applyHero(R, o, HB, head) {
   for (let l = 0; l < 2; l++) { R.bodies[l].geometry = HB.g; R.bodies[l].material = hm; R.heads[l].geometry = HERO_EMPTY; }
   const eyeM = heroMat('eye', () => new THREE.MeshStandardMaterial({ map: HB.S.tex.eye, roughness: 0.18, metalness: 0, envMapIntensity: 0.8 }));
   const c = new THREE.Color(o.hairStyle === 'bald' ? new THREE.Color(o.skin).multiplyScalar(0.5) : o.hair), browM = heroMat('brow' + c.getHexString(), () => new THREE.MeshStandardMaterial({ map: HB.S.tex.hair, color: c.clone().multiplyScalar(2.2), roughness: 0.7 }));
-  for (const [g, m] of [[HB.eyes, eyeM], [HB.brows, browM]]) { const mesh = new THREE.Mesh(g, m); mesh.userData.hi = true; mesh.castShadow = false; head.add(mesh); }
+  if (o.mannequin) return;
+  for (const [g, m] of [[HB.eyes, eyeM], [HB.brows, browM]]) { const mesh = new THREE.Mesh(g, m); mesh.userData.hi = true; mesh.userData.heroOwn = true; mesh.castShadow = false; head.add(mesh); }
+}
+// after the character is built: everything on the head made for the game's own head moves onto the kit's head
+function fitHeadAccessories(R, head, fem) {
+  const S = heroSource(fem ? 'f' : 'm'), m = S && heroAccessoryMatrix(S.sex, fem); if (!m) return;
+  const g = new THREE.Group(); m.decompose(g.position, g.quaternion, g.scale);
+  for (const c of [...head.children]) if (!c.userData.heroOwn) { head.remove(c); g.add(c); }
+  head.add(g); R.headAcc = g;
 }

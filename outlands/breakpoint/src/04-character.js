@@ -46,6 +46,20 @@ function buildHeadgear(head, o) {
     case 'aviator': add(geo('helm', () => { const g = G.sph(0.21, 10, 8, 0, 6.3, 0, 1.6); g.translate(0, 0.19, 0); return g; }), 0, 0.02, 0); break;
     case 'hood': add(geo('hoodUp', () => { const g = G.sph(0.23, 10, 8, 0, 6.3, 0, 1.9); g.translate(0, 0.17, -0.03); return g; }), 0, 0, 0); break;
     case 'tricorn': add(geo('tri', () => G.cyl(0.26, 0.26, 0.1, 3)), 0, 0.36, 0); break;
+    case 'fedora': { // black felt fedora: teardrop crown pinched at the front with a centre crease, snap brim, satin band and side bow
+      const lathe = pts => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 40);
+      const crown = geo('fedoraCrown', () => { const g = lathe([[0.001, 0.138], [0.05, 0.148], [0.1, 0.162], [0.14, 0.15], [0.158, 0.115], [0.165, 0.055], [0.166, 0.0]]); g.scale(1, 1, 1.16);
+        const p = g.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const up = clamp((y - 0.05) / 0.09, 0, 1);
+          if (z > 0) x *= 1 - 0.16 * up * (z / 0.19); y -= 0.026 * Math.exp(-x * x / 0.0016) * clamp((y - 0.1) / 0.05, 0, 1) * (1 - 0.4 * clamp(-z / 0.19, 0, 1)); p.setXYZ(i, x, y, z); } g.computeVertexNormals(); return g; });
+      const brim = geo('fedoraBrim', () => { const g = lathe([[0.158, -0.004], [0.24, -0.006], [0.25, -0.001], [0.24, 0.005], [0.158, 0.005]]); g.scale(1, 1, 1.12);
+        const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z), out = clamp((r - 0.17) / 0.09, 0, 1); p.setY(i, p.getY(i) + out * (0.03 * (x * x) / (r * r + 1e-6) - 0.022 * Math.max(0, z / (r + 1e-6)) ** 2)); } g.computeVertexNormals(); return g; });
+      const band = geo('fedoraBand', () => { const g = lathe([[0.1675, 0.0], [0.1665, 0.04]]); g.scale(1, 1, 1.16); return g; });
+      const H = new THREE.Group(); H.position.set(0, 0.296, -0.005); H.rotation.x = 0.06; head.add(H);
+      const felt = { rough: 0.85 }, satin = { rough: 0.32 };
+      H.add(part(crown, c, felt)); const b = part(brim, c, felt); H.add(b); const bd = part(band, 0x050505, satin); bd.position.y = 0.006; H.add(bd);
+      const bow = part(geo('fedoraBow', () => { const g = new THREE.BoxGeometry(0.012, 0.03, 0.05); return g; }), 0x050505, satin); bow.position.set(-0.168, 0.025, -0.02); H.add(bow);
+      for (const ch of H.children) ch.castShadow = true; break;
+    }
     case 'primordial': for (let i = 0; i < 3; i++) { const a = -0.6 + i * 0.6; add(geo('pcrown', () => G.cyl(0, 0.05, 0.3, 4)), Math.sin(a) * 0.12, 0.45, -0.02, { emissive: c, ei: 1.2 }).rotation.z = -a * 0.6; } break;
   }
 }

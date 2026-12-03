@@ -381,7 +381,8 @@ const SKINS = [
   ['magmamonarch', 'Magma Monarch', 'legendary', 'pass:elemental', O(0x3a2a2a, 0x1a0a0a, 'armor', 0xff3a1a, 0x1a0a0a, 'pants', 0xff3a1a, 'boot', 0xff8a3a, 'spiky', { glow: 0xff3a1a, hat: 'crown', hatCol: 0xff8a3a })],
   ['zeyro', 'Zeyro, the Last Windkeeper', 'legendary', 'pass:elemental', O(SK.b, 0x1a8a8a, 'coat', 0xe8f6f6, 0xe8f6f6, 'pants', 0x1a5a5a, 'boot', 0x2a2a2a, 'windswept', { mark: 0x9ff3ff, back: 'wings', backCol: 0xcfeff2, gloves: 0xbfc6cc, glow: 0xbff6ff })],
   ['maelstromq', 'Maelstrom Queen', 'legendary', 'pass:elemental', O(SK.e, 0x0a3a5a, 'dress', 0x2fe0ff, 0x0a3a5a, 'skirt', 0x2fe0ff, 'kneeboot', 0xe8f6ff, 'curls', { glow: 0x2fe0ff, hat: 'crown', hatCol: 0x2fe0ff })],
-  ['primordial', 'The Primordial', 'mythic', 'pass:elemental', O(0x2a2a3a, 0x111118, 'armor', 0xffe04a, 0x0a0a10, 'pants', 0xffe04a, 'boot', 0xffe04a, 'bald', { glow: 0xffe04a, hat: 'primordial', hatCol: 0xffe04a, back: 'orbs', backCol: 0xffe04a, primordial: true })],
+  // a living display mannequin (smooth, faceless) in an open black sequin jacket with white sleeve bands, white crew-neck tee, black trousers, belt and polished shoes
+  ['moonwalker', 'The Moonwalker', 'mythic', 'pass:elemental', O(0xdcdcd8, 0x0a0a0c, 'jacket', 0xf4f4f2, 0x0b0b0d, 'pants', 0x060606, 'dress', 0x000000, 'bald', { mannequin: true, sequin: true, openFront: true, silverBuckle: true, hat: 'fedora', hatCol: 0x121212, armband: 0xeeeeee, socks: 0x0a0a0a, body: 'mlean' })],
   // Vault
   ['founder', "Founder's Vanguard", 'legendary', 'vault', O(SK.c, 0x2a3a4a, 'armor', 0xffb020, 0x1a2a3a, 'pants', 0xffb020, 'boot', 0x111111, 'short', { glow: 0xffb020, back: 'crest', backCol: 0xffb020 })],
   ['champion', 'Breakpoint Champion', 'mythic', 'vault', O(SK.d, 0xf6f6f6, 'armor', 0xffe04a, 0xd8d8d8, 'pants', 0xffe04a, 'boot', 0xffe04a, 'fade', { glow: 0xffe04a, hat: 'crown', hatCol: 0xffe04a, back: 'cape', backCol: 0xffe04a })],
@@ -449,7 +450,7 @@ function buildPass(passId) {
   const cfg = CONFIG.passes[passId], tiers = [], rng = mulberry32(hashStr(passId));
   const skins = SKINS.filter(s => s[3] === 'pass:' + passId).map(s => s[0]);
   const skinTiers = passId === 'outbreak' ? { 6: skins[0], 13: skins[2], 20: skins[3], 17: skins[1] } :
-    { 26: 'embervan', 50: 'stoneheart', 76: 'galeborn', 100: 'tidecaller', 126: 'wraithweaver', 150: 'aurorasent', 170: 'magmamonarch', 185: 'zeyro', 195: 'maelstromq', 200: 'primordial' };
+    { 26: 'embervan', 50: 'stoneheart', 76: 'galeborn', 100: 'tidecaller', 126: 'wraithweaver', 150: 'aurorasent', 170: 'magmamonarch', 185: 'zeyro', 195: 'maelstromq', 200: 'moonwalker' };
   const adj = PASS_ADJ[passId];
   for (let t = 1; t <= cfg.tiers; t++) {
     let id;

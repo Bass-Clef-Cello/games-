@@ -139,6 +139,12 @@ const BUILDS = {
   fbroad:    { name: 'Broad',    sex: 'f', kind: 'broad',    sh: 0.29, chest: 0.2, waist: 0.165, hip: 0.236, arm: 0.98, leg: 1.1,  bust: 0.04,  pec: 0, glute: 0.042, tone: 0.45, legK: 0.99,  armK: 0.97, neck: 1.02, f: true, belly: 0.012 },
   fcurvy:    { name: 'Curvy',    sex: 'f', kind: 'curvy',    sh: 0.27, chest: 0.186, waist: 0.124, hip: 0.272, arm: 0.88, leg: 1.16, bust: 0.105, pec: 0, glute: 0.08, tone: 0.45, legK: 1.0,   armK: 0.96, neck: 0.95, f: true },
 };
+// every build differs more from its sex's average (shoulders, chest, waist, hips, limbs, bust, glutes, belly…)
+{ const EX = 1.6, KEYS = ['sh', 'chest', 'waist', 'hip', 'arm', 'leg', 'bust', 'pec', 'glute', 'belly', 'neck', 'trap'];
+  for (const [k, b] of Object.entries(BUILDS)) { if (k === 'maverage' || k === 'faverage') continue; const av = BUILDS[b.f ? 'faverage' : 'maverage'];
+    for (const p of KEYS) { const v = b[p], a0 = av[p] ?? (p === 'neck' || p === 'trap' ? 1 : 0); if (typeof v === 'number') b[p] = Math.max(0, a0 + (v - a0) * (['hip', 'bust', 'glute'].includes(p) ? EX : 2.1)); } }
+  for (const b of new Set(Object.values(BUILDS))) { b.sh *= 0.87; b.ap = Math.max(0.17, Math.atan2(b.hip * 1.06 + 0.055 - b.sh, 0.6)); } // realistic shoulder width; arms hang clear of wide hips
+  Object.assign(BUILDS.mlean, { h: 1.03 }); Object.assign(BUILDS.mathletic, { h: 1.015 }); Object.assign(BUILDS.mbroad, { h: 1.035 }); Object.assign(BUILDS.mheavy, { h: 0.985 }); Object.assign(BUILDS.flean, { h: 0.99 }); Object.assign(BUILDS.fathletic, { h: 0.985 }); Object.assign(BUILDS.fstrong, { h: 0.995 }); Object.assign(BUILDS.fcurvy, { h: 0.96 }); Object.assign(BUILDS.fbroad, { h: 0.975 }); } // realistic shoulder width: sloping, not padded
 // older names still resolve
 Object.assign(BUILDS, { standard: BUILDS.maverage, fstandard: BUILDS.faverage, slim: BUILDS.mlean, athletic: BUILDS.mathletic, broad: BUILDS.mbroad, fslim: BUILDS.flean, fathletic2: BUILDS.fathletic });
 const BUILD_KEYS = ['maverage', 'faverage', 'mlean', 'mathletic', 'mbroad', 'mheavy', 'flean', 'fathletic', 'fstrong', 'fbroad', 'fcurvy'];
@@ -159,7 +165,7 @@ const SKIN_BODY = {
   auroravan: 'fathletic', snowglobe: 'maverage', frostguard: 'mbroad', winterfox: 'maverage', northpilot: 'mathletic', toymaker: 'mheavy', glacierknight: 'mbroad', polar: 'mheavy',
   washington: 'mbroad', franklin: 'mheavy', jefferson: 'mlean', adams: 'maverage', hamilton: 'mlean', madison: 'mlean', quarantine: 'mathletic', biobruiser: 'mbroad', patientzero: 'mlean',
   outbreakprime: 'mathletic', embervan: 'mathletic', stoneheart: 'mbroad', galeborn: 'flean', tidecaller: 'fstrong', wraithweaver: 'flean', aurorasent: 'mathletic', magmamonarch: 'mbroad',
-  zeyro: 'mlean', maelstromq: 'fcurvy', primordial: 'mbroad', founder: 'mathletic', champion: 'mathletic',
+  zeyro: 'mlean', maelstromq: 'fcurvy', moonwalker: 'mlean', founder: 'mathletic', champion: 'mathletic',
 };
 for (const S of SKINS) if (!S[4].body && SKIN_BODY[S[0]]) S[4].body = SKIN_BODY[S[0]];
 const FEM_HAIR = ['long', 'ponytail', 'bun', 'braids', 'curls'];
@@ -363,7 +369,7 @@ function buildCharacter(outfit, opt = {}) {
   if (!scene.environment) { scene.environment = humanEnvMap(); scene.environmentIntensity = 0.55; }
   const o = outfit, root = new THREE.Group(), R = { parts: [] }, bk = bodyFor(o), bt = BUILDS[bk], fem = bt.f;
   const variant = o.face != null ? o.face % FACE_VARIANTS : hHash(JSON.stringify(o) + 'v') % FACE_VARIANTS, SKL = buildSkel(bt);
-  const topK = o.sparkle && ['bodysuit', 'dress'].includes(o.topType) ? 'sequin' : (TOP_FABRIC[o.topType] || 'cotton');
+  const topK = o.sequin || o.sparkle && ['bodysuit', 'dress'].includes(o.topType) ? 'sequin' : (TOP_FABRIC[o.topType] || 'cotton');
   const topMat = clothMat(topK, o.top), skin = skinMat(o.skin);
   const M = (g, m, x = 0, y = 0, z = 0, parent) => { const mesh = new THREE.Mesh(g, m); mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; if (parent) parent.add(mesh); return mesh; };
   const fz = (x, y) => bodySurfaceZ(bk, x, y + SKL.d, true), bz = (x, y) => bodySurfaceZ(bk, x, y + SKL.d, false); // accessories fit this build's torso
@@ -392,7 +398,7 @@ function buildCharacter(outfit, opt = {}) {
   const bodyMatl = bodyMaterial(o);
   R.bodies = [0, 1, 2].map(l => new THREE.SkinnedMesh(bodyRegions(bk, l), bodyMatl));
   for (const b of R.bodies) { b.castShadow = b.receiveShadow = true; b.frustumCulled = true; b.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.5); root.add(b); }
-  const HB = o.topType !== 'mascot' && !opt.noHero && !['taco', 'pumpkin', 'knighthelm'].includes(o.hat) && typeof heroBody === 'function' ? heroBody(bk) : null; R.hero = !!HB; // the Quaternius character design up close
+  const HB = o.topType !== 'mascot' && !opt.noHero && typeof heroBody === 'function' ? heroBody(bk, !!o.mannequin) : null; R.hero = !!HB; // the Quaternius character design up close
   // --- clothing pieces that hang off the body
   const pantsMat = clothMat(pantsFabric(o), o.pants);
   if (o.pantsType === 'skirt') { const sk = new THREE.Group(); sk.position.y = 0.0; hips.add(sk); const m = M(geo('skirtB' + bk, () => { const g = latheP([[bt.waist * 1.14, 0.12], [bt.hip * 1.16, 0.0], [bt.hip * 1.22, -0.14], [bt.hip * 1.32, -0.27]], 30); g.scale(1.04, 1, 0.8); return g; }), clothMat(pantsFabric(o), o.pants), 0, 0, 0, sk); m.material.side = THREE.DoubleSide; R.skirt = sk; }
@@ -400,7 +406,7 @@ function buildCharacter(outfit, opt = {}) {
   if (o.pantsType === 'cargo') for (const L of R.legs) M(geo('cargoPkB', () => { const g = new THREE.BoxGeometry(0.03, 0.12, 0.11); g.translate(0, 0, 0); return g; }), pantsMat, L.side * (bt.hip * 0.0 + 0.105 * bt.leg), -0.24, 0, L.hp);
   const acc = (g, m, x, y, z) => M(g, m, x, y, z, torso);
   if (o.topType === 'hoodie') { acc(geo('hoodB', () => { const g = new THREE.TorusGeometry(0.1, 0.035, 10, 24); g.rotateX(Math.PI / 2 - 0.4); g.scale(1.1, 1, 0.95); return g; }), topMat, 0, 0.58, -0.04); for (const sx of [-1, 1]) acc(geo('stringB', () => new THREE.CylinderGeometry(0.004, 0.004, 0.16, 5)), clothMat('cotton', 0xeeeeee), sx * 0.035, 0.46, fz(sx * 0.035, 1.56) + 0.008); }
-  if (o.topType === 'bomber' || o.topType === 'jacket') acc(geo('collarB' + o.topType, () => { const g = new THREE.TorusGeometry(0.095, o.topType === 'bomber' ? 0.022 : 0.014, 8, 24, Math.PI * 1.4); g.rotateZ(-Math.PI * 0.2 - Math.PI / 2); g.rotateX(Math.PI / 2 - 0.25); g.scale(1.05, 1, 0.9); return g; }), o.topType === 'bomber' ? clothMat('knit', o.accent) : topMat, 0, 0.6, -0.012);
+  if ((o.topType === 'bomber' || o.topType === 'jacket') && !o.openFront) acc(geo('collarB' + o.topType, () => { const g = new THREE.TorusGeometry(0.095, o.topType === 'bomber' ? 0.022 : 0.014, 8, 24, Math.PI * 1.4); g.rotateZ(-Math.PI * 0.2 - Math.PI / 2); g.rotateX(Math.PI / 2 - 0.25); g.scale(1.05, 1, 0.9); return g; }), o.topType === 'bomber' ? clothMat('knit', o.accent) : topMat, 0, 0.6, -0.012);
   if (o.topType === 'band') for (let i = 0; i < 4; i++) for (const sx of [-1, 1]) acc(geo('btnB', () => new THREE.SphereGeometry(0.011, 8, 6)), clothMat('metal', o.accent), sx * 0.055, 0.12 + i * 0.08, fz(sx * 0.055, 1.22 + i * 0.08) + 0.011);
   if (o.topType === 'armor') {
     acc(geo('plateB' + bk, () => { const g = new THREE.SphereGeometry(0.21, 20, 14, -1.0, 2.0, 0.95, 0.85); g.scale(1.06, 1.0, 0.72); return g; }), clothMat('metal', o.accent), 0, 0.4, fz(0, 1.5) - 0.13);
@@ -437,10 +443,12 @@ function buildCharacter(outfit, opt = {}) {
   const blob = new THREE.Mesh(geo('blobG', () => { const g = new THREE.PlaneGeometry(1.1, 1.1); g.rotateX(-Math.PI / 2); return g; }), BLOB_MAT()); blob.position.y = 0.025; blob.renderOrder = 2; root.add(blob); R.blob = blob;
   root.scale.setScalar((bt.h ?? (bt.f ? 0.975 : 1)) * (o.topType === 'mascot' ? 1.02 : 1)); // a small overall height difference on top of the different skeletons
   // bind the skin in its sculpted pose (arms and legs slightly open), then return to rest
-  for (const A of R.arms) A.sh.rotation.z = A.side * AP; for (const L of R.legs) L.hp.rotation.z = L.side * LP;
+  for (const A of R.arms) A.sh.rotation.z = A.side * (bt.ap ?? AP); R.apX = (bt.ap ?? AP) - AP; for (const L of R.legs) L.hp.rotation.z = L.side * LP;
   root.updateMatrixWorld(true);
   const skel = new THREE.Skeleton([hips, torso, neck, head, R.arms[0].sh, R.arms[0].el, R.arms[1].sh, R.arms[1].el, R.legs[0].hp, R.legs[0].kn, R.legs[1].hp, R.legs[1].kn]);
   for (const b of R.bodies) b.bind(skel);
+  if (R.hero) fitHeadAccessories(R, head, fem); // realistic head size, with hats, hair and glasses refitted onto it
+  if (o.mannequin) R.heads[2].geometry = geo('eggHead', () => { const g = new THREE.SphereGeometry(0.15, 16, 12); g.scale(0.82, 1.08, 0.92); g.translate(0, 0.17, 0.0); return g; });
   for (const A of R.arms) A.sh.rotation.z = 0; for (const L of R.legs) L.hp.rotation.z = 0;
   root.userData.rig = R; R.root = root; R.anim = { t: Math.random() * 10, emote: null, emoteT: 0 }; R.build = bk; R.fem = fem;
   mergeStaticParts(R); setCharLOD(R, true);
@@ -466,6 +474,7 @@ function setCharLOD(R, lvl) { // 0 close-up, 1 near, 2 far (true/false = 0/2)
   for (const a of R.arms) { a.hLo.visible = !hi; if (!hi) { a.hRelax.visible = a.hGrip.visible = false; } else { a.hRelax.visible = !a.gripping; a.hGrip.visible = !!a.gripping; } }
   if (R.face) for (const k of ['eyes', 'brows']) for (const e of R.face[k] || []) e.visible = hi;
   for (const c of R.head.children) if (c.userData.hi) c.visible = hi;
+  if (R.headAcc) for (const c of R.headAcc.children) if (c.userData.hi) c.visible = hi;
 }
 
 // ---------------------------------------------------------------------------

@@ -36,7 +36,9 @@ function applyClip(R, w, o = {}) {
 }
 const _animBase = animateRig;
 animateRig = function (R, s, dt) {
+  const apX = R.apX || 0; if (apX && R.arms) for (const A of R.arms) A.sh.rotation.z -= A.side * apX; // (builds with wide hips hold their arms a little further out)
   _animBase(R, s, dt);
+  if (apX && R.arms) for (const A of R.arms) A.sh.rotation.z += A.side * apX;
   const C = animClips(), A = R.anim; if (!C.run || !R.arms || !R.legs || !A || s.state === 'emote') return;
   const st = s.state, sp = s.speed || 0, k = Math.min(1, dt * 8);
   { const hp = R.hips.position; hp.x = lerp(hp.x, 0, k); hp.z = lerp(hp.z, 0, k); } // (the dying clip moves the pelvis; standing up again brings it home)
