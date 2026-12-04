@@ -42,3 +42,7 @@ node tests/pages.js        # every hub page and dialog, desktop and phone; old s
 node tests/i18n.js         # every language, in the hub and in a game
 node tests/hod-play.js     # plays The House of David
 ```
+
+## Also in this repo
+
+- [`outlands/`](outlands/README.md): **Outlands: Breakpoint** (`breakpoint.html`, a new 3D battle royale), the original Outbreak game, the design spec and character art.
