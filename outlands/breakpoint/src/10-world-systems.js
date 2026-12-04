@@ -307,6 +307,7 @@ function clearNPCs() { for (const n of NPCS) scene.remove(n.rig.root); NPCS.leng
 // ---------------------------------------------------------------------------
 const DROPS = [];
 function spawnSupplyDrop(x, z) {
+  netOnSupplyDrop(x, z);
   const g = new THREE.Group(); const box = part(new THREE.BoxGeometry(1.6, 1.4, 1.6), 0x2a6ab4, { metal: 0.3 }); box.position.y = 0.7; g.add(box);
   const band = part(new THREE.BoxGeometry(1.65, 0.2, 1.65), 0xffb020, { emissive: 0xffb020, ei: 0.6 }); band.position.y = 0.9; g.add(band);
   const balloon = part(new THREE.SphereGeometry(1.6, 12, 10), 0xff4d5e); balloon.position.y = 6; g.add(balloon);
@@ -324,7 +325,7 @@ function updateDrops(dt) {
   }
 }
 function openDrop(d, a) {
-  if (d.opened || !d.landed) return; d.opened = true; actGesture(a, 'interact', 0.9); scene.remove(d.mesh);
+  if (d.opened || !d.landed) return; d.opened = true; netOnDropOpen(d); actGesture(a, 'interact', 0.9); scene.remove(d.mesh);
   const base = d.pos.clone(); base.y += 1;
   for (let i = 0; i < 2; i++) { const w = i === 0 && Math.random() < CONFIG.chests.dropExoticChance ? exoticItem() : rollWeapon('drop'); spawnPickup('weapon', w, base, true); const am = ammoFor(w.wid); if (am) spawnPickup('ammo', { type: am, n: AMMO_PACK[am] * 2 }, base, true); }
   spawnPickup('heal', { kind: 'heal', hid: 'shieldbat', count: 2 }, base, true); spawnPickup('mats', { mat: 'metal', n: 60 }, base, true);

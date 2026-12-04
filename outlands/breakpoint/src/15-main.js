@@ -30,7 +30,7 @@ async function boot() {
   await step(1, 'Ready.');
   // warm up shaders so the first match starts smoothly
   renderer.compile(scene, camera);
-  $('#loading').classList.add('hidden'); showMenu(); frame();
+  $('#loading').classList.add('hidden'); showMenu(); frame(); netInit();
   window.__BP_READY = true;
 }
 boot().catch(e => { console.error(e); $('#loadTip').textContent = 'Something went wrong while loading: ' + e.message; });

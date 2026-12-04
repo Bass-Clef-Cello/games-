@@ -277,6 +277,7 @@ function explode(pos, radius, dmg, src, o = {}) {
 // ---------------------------------------------------------------------------
 function damageActor(t, amount, src, info = {}) {
   if (!t.alive || amount <= 0 || t.invuln > 0) return 0;
+  if (NET.live && !NET.applying && !netOwns(t)) { if (src && src !== t && src.team === t.team && t.team != null) return 0; return netRemoteHit(t, amount, src, info); } // online: the owner applies it
   if (src && src !== t && src.team === t.team && t.team != null) return 0;
   if (MATCH && MATCH.phase !== 'live' && !MATCH.training) return 0;
   if (MATCH && MATCH.training && MATCH.immortal && t === PLAYER) { if (src && src !== t) hurtFlash(Math.min(amount, 20) * 0.3); return 0; } // Playground: immortal
@@ -306,14 +307,16 @@ function damageActor(t, amount, src, info = {}) {
   return dealt;
 }
 function downActor(t, src) {
-  t.state = 'downed'; t.hp = 0; t.shield = 0; t.downHp = 100; t.downBy = src; t.reviveT = 0;
+  t.state = 'downed'; t.hp = 0; t.shield = 0; t.downHp = 100; t.downBy = src; t.reviveT = 0; netOnDown(t, src);
   if (t.vehicle) exitVehicle(t);
   feed(`${nameTag(src)} knocked ${nameTag(t)}`, src === PLAYER || t === PLAYER);
   if (t === PLAYER) announce('KNOCKED DOWN', 'A teammate can revive you — hold on!');
 }
-function revive(t) { t.state = 'ground'; t.hp = 30; t.shield = 0; t.downHp = 0; feed(`${nameTag(t)} was revived`, t === PLAYER); }
+function revive(t) { if (netOnRevive(t)) return; t.state = 'ground'; t.hp = 30; t.shield = 0; t.downHp = 0; feed(`${nameTag(t)} was revived`, t === PLAYER); }
 function eliminate(t, src, info = {}) {
   if (!t.alive) return;
+  if (NET.live && !NET.applying && !netOwns(t)) return; // online: only the owner eliminates; everyone else hears it
+  netOnElim(t, src, info);
   if (MATCH.killLog) MATCH.killLog.push({ v: t.name, by: src ? src.name : null, kind: info.kind || '', w: info.weapon || '', t: Math.round(MATCH.time), hpb: t.hp, bs: src && src.bot ? src.bot.state + (src.bot.target === t ? '>T' : '') + (src.bot.alertT > 0 ? ' alert' : '') : '' });
   t.alive = false; t.hp = 0; t.shield = 0; t.state = 'dead'; t.deathT = MATCH.time; t.placement = MATCH.aliveCount() + 1;
   if (t.vehicle) exitVehicle(t);
@@ -324,7 +327,7 @@ function eliminate(t, src, info = {}) {
     if (t.isBoss) { src.stats.bosses++; }
     feed(`${nameTag(src)} eliminated ${nameTag(t)}${how}`, src === PLAYER || t === PLAYER);
   } else feed(`${nameTag(t)} was eliminated${info.kind === 'storm' ? ' by the storm' : info.kind === 'fall' ? ' by a fall' : ''}`, t === PLAYER);
-  if (!(MATCH.training && t === PLAYER)) dropAll(t); // in the Playground you keep your kit and respawn
+  if (!(MATCH.training && t === PLAYER) && !(NET.live && NET.applying)) dropAll(t); // online: the owner's drops arrive as pickups // in the Playground you keep your kit and respawn
   if (t.isBoss) bossDefeated(t, src);
   MATCH.onEliminated(t, src);
 }
@@ -342,6 +345,7 @@ function healActor(a, hp, hpCap, sh, shCap) {
 function damageRef(ref, dmg, src, harvest, at) {
   if (!ref || !ref.alive || dmg <= 0) return;
   if (ref.indestructible) return;
+  netOnPieceDamage(ref, dmg, src);
   ref.hp -= dmg;
   if (ref.vehicle) { if (pos0(ref)) FX.burst(ref.pos.x, ref.pos.y + 1, ref.pos.z, 4, { col: 0xffd070, speed: 4, life: 0.3, size: 0.2 }); if (ref.hp <= 0) destroyVehicle(ref, src); return; }
   const pos = at || ref.pos || (ref.mesh ? ref.mesh.position : null);

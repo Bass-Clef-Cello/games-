@@ -120,7 +120,7 @@ const SET = {
     if (def.gfx.grass == null) def.gfx.grass = QUALITY[def.gfx.preset].grass;
     this.apply();
   },
-  save() { try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch (e) { } this.apply(); },
+  save() { try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch (e) { } this.apply(); if (typeof netSaveSoon === 'function') netSaveSoon(); },
   apply() {
     const a = this.data.acc, root = document.documentElement;
     root.style.setProperty('--text-scale', a.textScale); root.style.setProperty('--hud-scale', a.hudScale);
@@ -159,7 +159,7 @@ const SAVE = {
     if (!this.data.flags.firstLaunch) { this.data.flags.firstLaunch = 1; this.grantVault('firstLaunch', true); }
     this.ensureChallenges(); this.syncPass(true); this.save();
   },
-  save() { try { localStorage.setItem(this.key, JSON.stringify(this.data)); this.ok = true; } catch (e) { this.ok = false; } return this.ok; },
+  save() { if (this.data) this.data.savedAt = Date.now(); try { localStorage.setItem(this.key, JSON.stringify(this.data)); this.ok = true; } catch (e) { this.ok = false; } if (typeof netSaveSoon === 'function') netSaveSoon(); return this.ok; },
   level() { return Math.floor(this.data.xp / 2500) + 1; },
   levelProgress() { return (this.data.xp % 2500) / 2500; },
   owns(id) { return !!this.data.owned[id]; },

@@ -577,6 +577,7 @@ const POIS = [
 const MODES = {
   solo: { name: 'Battle Royale', sub: 'Solo', team: 1, build: true, br: true },
   duos: { name: 'Battle Royale', sub: 'Duos', team: 2, build: true, br: true },
+  trios: { name: 'Battle Royale', sub: 'Trios', team: 3, build: true, br: true },
   squads: { name: 'Battle Royale', sub: 'Squads', team: 4, build: true, br: true },
   zerobuild: { name: 'Zero Build', sub: 'Solo · no building', team: 1, build: false, br: true },
   chaos: { name: 'Elemental Chaos', sub: 'All five artifacts, awake at once', team: 1, build: true, br: true, chaos: true },

@@ -65,26 +65,25 @@ function showMenu() {
   $$('#nav .tab').forEach(b => b.onclick = () => { AUDIO.init(); AUDIO.ui(); TAB = b.dataset.tab; LOBBY.preview = null; showMenu(); });
   updateChips(); renderTab();
 }
-function updateChips() { $('#lvlChip').innerHTML = `Level ${SAVE.level()} <span class="lvbar"><i style="width:${Math.max(4, SAVE.levelProgress() * 100)}%"></i></span>`; $('#crChip').innerHTML = `<span class="coin"></span>${SAVE.data.credits.toLocaleString()}`; }
+function updateChips() { netBadge(); $('#lvlChip').innerHTML = `Level ${SAVE.level()} <span class="lvbar"><i style="width:${Math.max(4, SAVE.levelProgress() * 100)}%"></i></span>`; $('#crChip').innerHTML = `<span class="coin"></span>${SAVE.data.credits.toLocaleString()}`; }
 function renderTab() {
   const b = $('#tabBody');
   ({ play: tabPlay, locker: tabLocker, passes: tabPasses, challenges: tabChallenges, shop: tabShop, vault: tabVault, career: tabCareer, armory: tabArmory, settings: () => { b.innerHTML = '<div class="full"><div class="pane" id="setHost"></div></div>'; renderSettings(SET_TAB, $('#setHost')); } })[TAB](b);
 }
 function bannerHTML(id) { const it = COSMETICS[id] || COSMETICS.ban_default; return `<div style="width:54px;height:54px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:28px;background:linear-gradient(135deg,${it.c1},${it.c2})">${it.icon}</div>`; }
 let BUILD_ON = true, PLAY_OPEN = { players: true, modes: false };
-const PLAY_MODES = ['solo', 'duos', 'squads', 'chaos', 'training'];
+const PLAY_MODES = ['solo', 'duos', 'trios', 'squads', 'chaos', 'training'];
 function playModeId() { return !BUILD_ON && MODE_SEL === 'solo' ? 'zerobuild' : MODE_SEL; }
 function tabPlay(b) {
   const m = MODES[MODE_SEL], team = m.team, mates = team > 1 ? team - 1 : 0;
-  const party = [`<div class="pl-row me"><span class="dot on"></span><b>${esc(SAVE.data.name)}</b><span class="muted">you · Level ${SAVE.level()}</span></div>`]
-    .concat(Array.from({ length: mates }, (_, i) => `<div class="pl-row"><span class="dot bot"></span><b>Bot teammate ${i + 1}</b><span class="botTag">BOT</span></div>`));
+  const NP = netPartyHTML(team), party = NP.rows, online = !!(NET.room && NET.connected);
   const ch = SAVE.data.challenges.daily;
   b.innerHTML = `<div class="lb-col">
     <button class="tut" id="tutBtn"><b>TUTORIAL</b><span>Learn every control, step by step</span></button>
-    <div class="pane pl-pane"><button class="pl-head" id="plToggle"><div><div class="lbl">PLAYERS</div><div class="pl-name">${esc(SAVE.data.name)}</div><div class="muted sm">${team > 1 ? `Party of ${team} · ${mates} bot teammate${mates > 1 ? 's' : ''}` : 'Solo'} · offline</div></div><span class="chev ${PLAY_OPEN.players ? 'up' : ''}"></span></button>
-      ${PLAY_OPEN.players ? `<div class="pl-body"><div class="lbl">PARTY · ${team}</div>${party.join('')}
+    <div class="pane pl-pane"><button class="pl-head" id="plToggle"><div><div class="lbl">PLAYERS</div><div class="pl-name">${esc(SAVE.data.name)}</div><div class="muted sm">${team > 1 ? `Party of ${team} · ${Math.max(0, team - netPartySize())} bot teammate${team - netPartySize() === 1 ? '' : 's'}` : netPartySize() > 1 ? `Party of ${netPartySize()}` : 'Solo'} · ${online ? 'online' : 'offline'}</div></div><span class="chev ${PLAY_OPEN.players ? 'up' : ''}"></span></button>
+      ${PLAY_OPEN.players ? `<div class="pl-body"><div class="lbl">PARTY · ${Math.max(team, netPartySize())}</div>${party.join('')}${NP.extra}
         <div class="lbl" style="margin-top:10px">TODAY</div>${ch.map(c => `<div class="pl-row"><span class="dot ${c.done ? 'on' : ''}"></span><span>${esc(c.text)}</span><span class="muted">${Math.min(c.prog, c.goal)}/${c.goal}</span></div>`).join('')}
-        <p class="muted sm" style="margin-top:8px">Friends and invites need online servers, which this offline build doesn't have. Duos and Squads fill your party with bots.</p></div>` : ''}</div>
+        </div>` : ''}</div>
     ${PLAY_OPEN.modes ? `<div class="pane mode-pop">${PLAY_MODES.map(id => `<button class="mp ${MODE_SEL === id ? 'on' : ''}" data-mode="${id}"><b>${MODES[id].name}</b><small>${MODES[id].sub}</small></button>`).join('')}</div>` : ''}
     <div class="mode-row">
       <button class="pane modecard" id="modeBtn"><div class="lbl">MODE</div><div class="mc-name">${esc(m.name)}</div><div class="muted sm">${esc(m.sub.split(' · ')[0])} · ${BUILD_ON ? 'Build' : 'Zero Build'}</div><span class="chev ${PLAY_OPEN.modes ? '' : 'up'}"></span></button>
@@ -95,9 +94,10 @@ function tabPlay(b) {
   $('#tutBtn').onclick = () => { AUDIO.init(); AUDIO.resume(); startMatch('tutorial'); };
   $('#plToggle').onclick = () => { PLAY_OPEN.players = !PLAY_OPEN.players; tabPlay(b); };
   $('#modeBtn').onclick = () => { PLAY_OPEN.modes = !PLAY_OPEN.modes; if (PLAY_OPEN.modes) PLAY_OPEN.players = false; /* keep the column clear of the header */ AUDIO.ui(); tabPlay(b); };
-  $$('[data-mode]').forEach(x => x.onclick = () => { MODE_SEL = x.dataset.mode; PLAY_OPEN.modes = false; AUDIO.ui(); lobbyMates(Math.min(2, MODES[MODE_SEL].team - 1)); tabPlay(b); });
-  $$('[data-bz]').forEach(x => x.onclick = () => { BUILD_ON = x.dataset.bz === '1'; AUDIO.ui(); tabPlay(b); });
-  $('#playBtn').onclick = () => { AUDIO.init(); AUDIO.resume(); lobbyMatchmake(true); };
+  $$('[data-mode]').forEach(x => x.onclick = () => { if (!NET.leader) { toast('Your party leader picks the mode'); return; } MODE_SEL = x.dataset.mode; netModeChanged(); PLAY_OPEN.modes = false; AUDIO.ui(); lobbyMates(Math.min(2, MODES[MODE_SEL].team - 1)); tabPlay(b); });
+  $$('[data-bz]').forEach(x => x.onclick = () => { if (!NET.leader) { toast('Your party leader picks the mode'); return; } BUILD_ON = x.dataset.bz === '1'; netModeChanged(); AUDIO.ui(); tabPlay(b); });
+  $('#playBtn').onclick = () => { AUDIO.init(); AUDIO.resume(); netPlay(); };
+  netWirePlay(b);
 }
 // name plate over the character and "+" teammate slots over empty side pedestals
 const _np = new THREE.Vector3();
@@ -227,7 +227,7 @@ function tabVault(b) {
 function tabCareer(b) {
   const c = SAVE.data.career;
   const rows = [['Matches', c.matches], ['Victories', c.wins], ['Top 10', c.top10], ['Eliminations', `${c.elims} (${c.botElims} bots)`], ['Damage dealt', Math.round(c.damage)], ['Structures built', c.built], ['Structures destroyed', c.destroyed], ['Materials collected', c.mats], ['Artifacts obtained', c.artifacts], ['Super Attacks', c.supers], ['Bosses defeated', c.bosses], ['Time survived', fmtTime(c.timeAlive)], ['Distance', Math.round(c.distance) + ' m']];
-  b.innerHTML = `<div class="full"><div class="pane"><div class="spread"><div class="head" style="font-size:30px">Career</div><div class="row"><input type="text" id="nameIn" maxlength="16" value="${esc(SAVE.data.name)}"><button class="btn small" id="nameBtn">Rename</button></div></div><p class="muted" style="margin-top:6px">Local profile <code>${esc(SAVE.data.id)}</code>, saved in this browser. Bot eliminations are counted separately from players.</p><table class="stats" style="margin-top:10px">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table></div>
+  b.innerHTML = `<div class="full"><div class="pane"><div class="spread"><div class="head" style="font-size:30px">Career</div><div class="row"><input type="text" id="nameIn" maxlength="16" value="${esc(SAVE.data.name)}"><button class="btn small" id="nameBtn">Rename</button></div></div><p class="muted" style="margin-top:6px">Profile <code>${esc(SAVE.data.id)}</code>, saved in this browser${netCloudReady() ? ' and to your account' : ''}. Bot eliminations are counted separately from players.</p><table class="stats" style="margin-top:10px">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table></div>
   <div class="pane"><div class="head" style="font-size:24px">Recent matches</div><table class="stats">${SAVE.data.history.map(h => `<tr><td>${new Date(h.t).toLocaleString()} · ${esc(h.mode)}</td><td>#${h.place} · ${h.elims} elims · +${h.xp} XP · ◈ +${h.credits}</td></tr>`).join('') || '<tr><td class="muted">No matches yet.</td><td></td></tr>'}</table></div>
   <div class="pane"><div class="head" style="font-size:24px">Credit history</div><table class="stats">${SAVE.data.ledger.slice(0, 15).map(l => `<tr><td>${new Date(l.t).toLocaleDateString()} · ${esc(l.why)}</td><td style="color:${l.n > 0 ? 'var(--c-uncommon)' : 'var(--red)'}">${l.n > 0 ? '+' : ''}${l.n}</td></tr>`).join('') || '<tr><td class="muted">Nothing yet.</td><td></td></tr>'}</table></div>
   <div class="pane"><div class="head" style="font-size:24px">Profile data</div><div class="row" style="margin-top:8px"><button class="btn small" id="expBtn">Export save</button><button class="btn small" id="impBtn">Import save</button><button class="btn small" id="wipeBtn">Delete profile</button></div></div></div>`;
@@ -251,7 +251,7 @@ function renderSettings(tab = SET_TAB, host = $('#setHost')) {
   if (tab === 'controls') body = `<p class="muted">Click a binding, then press the new key (Esc cancels). Mouse: left fire / build, right aim, middle ping, wheel cycles weapons.</p>` + Object.keys(BIND_LABEL).map(k => `<div class="set-row"><label>${BIND_LABEL[k]}</label><button class="btn small" data-bind="${k}">${INPUT.rebinding === k ? 'Press a key…' : keyLabel(S.binds[k])}</button></div>`).join('') + '<div class="row" style="margin-top:10px"><button class="btn small" id="resetBinds">Reset to defaults</button></div>';
   if (tab === 'pad') body = padSettingsHTML();
   if (tab === 'acc') body = sel('acc', 'colorblind', [['none', 'Off'], ['deut', 'Deuteranopia'], ['prot', 'Protanopia'], ['trit', 'Tritanopia']], 'Colour-blind mode') + chk('acc', 'subtitles', 'Subtitles for announcements') + rng('acc', 'textScale', 0.8, 1.6, 0.05, 'Text size') + rng('acc', 'hudScale', 0.7, 1.5, 0.05, 'HUD size') + chk('acc', 'shake', 'Camera shake') + chk('acc', 'flash', 'Full-strength damage flashes') + chk('acc', 'highContrast', 'High-contrast HUD outlines') + chk('acc', 'audioVis', 'Visual cues for damage sounds');
-  if (tab === 'net') body = `<table class="stats"><tr><td>Connection</td><td>Offline (single-player)</td></tr><tr><td>Matchmaking region</td><td>—</td></tr><tr><td>Latency</td><td>0 ms (local)</td></tr><tr><td>Party, voice chat, mute, block, report</td><td>Need online servers</td></tr></table><p class="notice" style="margin-top:10px">This build runs entirely in your browser. Real 60-player online matches, accounts in the cloud, friends and voice chat need an authoritative game server and a database. They aren't faked here.</p>`;
+  if (tab === 'net') body = netSettingsHTML();
   host.innerHTML = `<div class="subtabs">${tabs.map(([id, n]) => `<button class="btn small ${tab === id ? 'primary' : ''}" data-st="${id}">${n}</button>`).join('')}</div><div id="setBody" style="margin-top:10px">${body}</div>`;
   host.querySelectorAll('[data-st]').forEach(x => x.onclick = () => renderSettings(x.dataset.st, host));
   host.querySelectorAll('input[data-g],select[data-g]').forEach(x => x.onchange = x.oninput = () => { const g = x.dataset.g, k = x.dataset.k; let v = x.type === 'checkbox' ? x.checked : x.type === 'range' ? +x.value : x.value; if (k === 'fpsCap' || k === 'grass') v = +v; S[g][k] = v; if (k === 'preset') { Object.assign(S.gfx, gfxPresetValues(v)); GFXQ.auto = 0; SET.save(); renderSettings(tab, host); return; } SET.save(); });

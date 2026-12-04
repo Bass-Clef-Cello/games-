@@ -188,7 +188,7 @@ Xbox, PlayStation and other standard PC controllers work through the browser's G
   - **AI:** the normal bot rules (line of sight, view cone, reactions, per-shot accuracy, real magazines and reloads with finite ammo). He switches between the GEARSTORM-9 and an Epic shotgun by range. He takes cover out of his target's sight while reloading or when exposed without his shield, swings round to new angles while still firing, and stays within 150 m of where he landed.
   - **Phases:** Phase 1 "Mechanical Guardian". At 500 or less health + shield he enters Phase 2 "Overclocked": the aura turns faster and brighter and ability cooldowns are 40% shorter. Damage and accuracy don't change. A boss bar at the top of the screen shows his shield, health, phase and Servo Shield.
   - **Rewards:** the Exotic GEARSTORM-9, one high-rarity weapon (supply-drop odds), two Shield Pots, and 350 Credits to whoever eliminates him. Credits are only paid in real matches, not the Playground.
-  - The game is offline (you plus bots), so there is no server authority to sync him across players.
+  - In online matches the host's game runs him, and everyone else sees his position and health from the host.
   - **Settings → Gameplay → Seasonal event** lets you preview any event.
 - **Vehicles:**
   - Land: sedan, sports car, off-road truck, armored transport, motorcycle, dirt bike, ATV, and an amphibious hovercraft.
@@ -312,15 +312,34 @@ Settings has a hidden **Codes** tab. To show it, click the **Network** tab five 
 
 Unlocked groups and switched-on abilities are saved with your profile. **Lock owner abilities on this device** clears them. The tab works from the main menu and from the pause menu during a match. After five wrong codes, entry is locked for 30 seconds.
 
-The codes are not in the source. `src/14b-admin.js` holds only salted SHA-256 hashes of them. This is an offline browser game, so the check runs on the player's device. That stops casual guessing, but it is not server-grade security.
+The codes are not in the source. `src/14b-admin.js` holds only salted SHA-256 hashes of them. The check runs on the player's device. That stops casual guessing, but it is not server-grade security.
+
+## Online play
+
+Online play works when the game is opened as a Claude artifact by someone signed in to claude.ai. Opened as a local file, or by someone who isn't signed in, the game runs offline exactly as before.
+
+- **Account.** Your claude.ai sign-in is your account; there is no separate password. Your in-game gamertag is set in **Career → Rename**. The header chip shows **Online** or **Offline**.
+- **Cloud save.** Your profile (level, XP, credits, cosmetics, passes, Armory) and your settings are saved to your account a few seconds after each change, and are private to you. On a new device you get your cloud copy. When a device has local progress too, the two are merged: every unlock from either side is kept, along with the higher XP and pass progress, and the newer wallet.
+- **Friends.** Share the artifact with friends and give them **can interact** access (people with view-only access can't join rooms). Everyone with the page open appears in the Play tab's **Online** list. Press **Invite**, and they press **Accept** in their **Invites** list.
+- **Party sizes.** Solo 1, Duos 2, **Trios 3** (new mode), Squads 4. The Playground, and any future custom modes, take up to 10. The party leader picks the mode and presses Play, and everyone follows.
+- **Servers.** Each Battle Royale server has 100 places. Your party joins the oldest open server with enough free places for all of you, or opens a new one. A server waits up to 25 seconds for players, then starts; bots take every place no real player filled. A server that has started, or is full of 100 real players, is closed, and the next players get a new one. A party always stays on one team; strangers are on other teams.
+- **Playground with friends.** Your party gets its own Playground with no bots and no storm.
+- **How it syncs.** Each player's own game runs their character. One player (the host) runs the bots, the storm, the boss, supply drops and loot spawns. If the host leaves, another player takes over. Loot and chests are laid out the same on every player's screen from a shared seed. Hits, eliminations, downs, revives, pickups, chests and builds are sent as events.
+
+Limits:
+
+- Each player's game reports its own hits, so cheating is only as hard as editing your own browser. There's no server that checks shots.
+- Vehicles, element abilities and building edits are only partly synced. Other players see you move while driving or using an ability, but not every effect.
+- Owner codes are switched off in online matches, except for cosmetics, passes and credits, which only affect your own profile.
+- There's no voice or text chat.
 
 ## Not included (needs a server or wasn't built)
 
-- **Online multiplayer.** Matches are offline (so the Skybus route, weather and riders are simulated locally rather than synced over a network): you against 99 bots, all labelled `BOT`. Real players, matchmaking, parties, voice chat, friends, and cloud accounts (Supabase) need a backend.
+- **Dedicated servers.** Online play (above) runs between players' browsers, with one player as host. There are no dedicated servers, no server-side anti-cheat, and no voice chat.
 - **Real-money payments.** Credit packs, a paid Elemental Pass and donations need a payment provider (e.g. Stripe) and a server. The passes are free in this build, and no checkout is faked.
 - Bots don't drive vehicles. There's no editing or repair of built pieces and no touch controls.
 - **Weapon attachments** (optics, muzzles, magazines, grips, stocks) don't exist yet. The inventory says so plainly rather than showing stat changes that wouldn't happen in play.
-- "Server-validated" damage doesn't apply because matches run offline. All damage is computed in one place locally.
+- Damage isn't validated by a server. Offline, all damage is computed locally; online, the owner of the target (the player, or the host for bots) applies hits that other players report.
 - The grottos are caves built into hillsides out of rock. The terrain is a heightfield, so there are no tunnels that run beneath the ground itself. Rivers have a flowing, animated surface, but there is no fluid simulation, and puddles are shown as the ground darkening rather than as reflective pools.
 - Water's Maelstrom and Air's Gale Lance were replaced by Tidal Barrier and Wind Burst to give each element a distinct role.
 - The spec named both Water's third ability and its Super "Leviathan's Wrath". The ability is called **Abyssal Crest** here.
@@ -332,6 +351,7 @@ The source is in `src/`, numbered in load order:
 | Files | Contents |
 |---|---|
 | `01-core` | config and content |
+| `01z-online` | online play: account, cloud save, lobby, parties, matchmaking and match sync |
 | `02b-art` | art kit: palette, quality presets, foliage/building/water/storm materials, trees, clouds, ground cover |
 | `03-world`, `03b-biomes`, `03c-towers` | terrain and locations; the expanded world (biomes, rivers, lakes, bridges, new locations, chunked terrain); skyscrapers with interiors |
 | `04-character`, `04b-human`, `04c-body` | hats, gliders, weapons and animation; characters, faces and hair; the sculpted skinned body, head and cloth shader |

@@ -65,6 +65,7 @@ const BUILD = {
   },
   placeSpec(s, owner, mat, o = {}) {
     if (this.byKey.has(s.key)) return null;
+    netOnBuild(s, owner, mat);
     const hex = o.hex ?? (mat === 'ice' ? 0xbfefff : mat === 'stone' ? 0xb8674c : MAT_COLORS[mat]);
     const surf = mat === 'stone' ? 'brick' : SURF_OF[mat] || 'plain', m = new THREE.Mesh(this.mesh(s.type, mat, s.dir), surfaceMat(hex, surf));
     // framed edges: every piece gets a darker structural rim so walls, floors and ramps read clearly
@@ -182,7 +183,7 @@ const PICKUPS = []; const CHESTS = []; let PICK_ID = 1;
 function spawnPickup(kind, data, pos, toss) {
   const p = { id: PICK_ID++, kind, data, pos: pos.clone(), vel: toss ? new THREE.Vector3(rand(-3, 3), 5, rand(-3, 3)) : null, mesh: null, alive: true, born: MATCH ? MATCH.time : 0 };
   if (!toss) p.pos.y = Math.max(p.pos.y, H(p.pos.x, p.pos.z) + 0.35);
-  PICKUPS.push(p); return p;
+  netPickupId(p); PICKUPS.push(p); netOnSpawn(p, toss); return p;
 }
 function spawnFloorLoot(pos) {
   const r = Math.random();
@@ -192,7 +193,7 @@ function spawnFloorLoot(pos) {
   else spawnPickup('mats', { mat: pick(['wood', 'stone', 'metal']), n: 30 }, pos);
 }
 function openChest(ch, a) {
-  if (ch.opened) return; ch.opened = true; a.stats.chests++; actGesture(a, 'interact', 0.9);
+  if (ch.opened) return; ch.opened = true; netOnChest(ch, a); a.stats.chests++; actGesture(a, 'interact', 0.9);
   const base = ch.pos.clone(); base.y += 0.6;
   if (ch.legendary) { // always an Exotic, plus a Legendary-or-better weapon, shields and supplies
     const ex = exoticItem(); spawnPickup('weapon', ex, base, true); const am0 = ammoFor(ex.wid); if (am0) spawnPickup('ammo', { type: am0, n: AMMO_PACK[am0] * 2 }, base, true);
@@ -242,7 +243,7 @@ function tryPickup(a, p, swap) {
   return false;
 }
 const FLYING = [];
-function removePickup(p, to) { p.alive = false; if (p.mesh) { if (to && dist2(to.pos.x, to.pos.z, camera.position.x, camera.position.z) < 60 * 60) FLYING.push({ m: p.mesh, to, t: 0, from: p.mesh.position.clone() }); else scene.remove(p.mesh); p.mesh = null; } const i = PICKUPS.indexOf(p); if (i >= 0) PICKUPS.splice(i, 1); }
+function removePickup(p, to) { netOnTake(p, to); p.alive = false; if (p.mesh) { if (to && dist2(to.pos.x, to.pos.z, camera.position.x, camera.position.z) < 60 * 60) FLYING.push({ m: p.mesh, to, t: 0, from: p.mesh.position.clone() }); else scene.remove(p.mesh); p.mesh = null; } const i = PICKUPS.indexOf(p); if (i >= 0) PICKUPS.splice(i, 1); }
 function updateFlying(dt) { // picked-up items arc into the player and shrink away, with a small sparkle
   for (let i = FLYING.length - 1; i >= 0; i--) { const f = FLYING[i]; f.t += dt / 0.28; const k = Math.min(1, f.t), e = k * k;
     f.m.position.lerpVectors(f.from, _v1.set(f.to.pos.x, f.to.pos.y + 1.2, f.to.pos.z), e); f.m.position.y += Math.sin(k * Math.PI) * 0.6; f.m.scale.setScalar((1 - e * 0.9) * PICK_K);

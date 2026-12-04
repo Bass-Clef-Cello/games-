@@ -80,16 +80,16 @@ const ADMIN_TOGGLES = [
 
 // the per-frame effects (called from updateMatch while a match runs)
 function adminTick(dt) {
-  if (!SAVE.data || !SAVE.data.admin || !PLAYER) return;
+  if (!SAVE.data || !SAVE.data.admin || !PLAYER || NET.live) return; // owner abilities are offline-only
   const a = PLAYER; if (!a.alive) return;
   if (ADMIN.on('god') && ADMIN.has('god')) { a.invuln = Math.max(a.invuln || 0, 0.25); a.hp = Math.max(a.hp, 100); a.shield = Math.max(a.shield, 100); a.stormAcc = 0; }
   if (ADMIN.on('ammo') && ADMIN.has('supply')) { for (const s of a.slots) if (s && s.kind === 'weapon' && WEAPONS[s.wid]) s.mag = WEAPONS[s.wid].mag; for (const t in a.ammo) a.ammo[t] = 999; if (a.reloadT > 0) a.reloadT = 0; }
   if (ADMIN.on('mats') && ADMIN.has('supply')) for (const m in a.mats) a.mats[m] = 999;
 }
-const adminSpeed = a => a === PLAYER && ADMIN.on('speed') && ADMIN.has('mobility') ? 2.2 : 1;
-const adminFly = a => a === PLAYER && ADMIN.on('fly') && ADMIN.has('mobility') && a.state === 'ground';
-const adminGhost = t => t === PLAYER && ADMIN.on('ghost') && ADMIN.has('world');
-const adminStormFrozen = () => ADMIN.on('storm') && ADMIN.has('world');
+const adminSpeed = a => a === PLAYER && !NET.live && ADMIN.on('speed') && ADMIN.has('mobility') ? 2.2 : 1;
+const adminFly = a => a === PLAYER && !NET.live && ADMIN.on('fly') && ADMIN.has('mobility') && a.state === 'ground';
+const adminGhost = t => t === PLAYER && !NET.live && ADMIN.on('ghost') && ADMIN.has('world');
+const adminStormFrozen = () => !NET.live && ADMIN.on('storm') && ADMIN.has('world');
 
 // one-shot actions
 const ADMIN_ACTIONS = [
@@ -134,7 +134,7 @@ function renderAdminPanel(host, retab) {
   inp.onkeydown = e => { if (e.key !== 'Escape') e.stopPropagation(); if (e.key === 'Enter') go(); };
   inp.onkeyup = e => e.stopPropagation();
   host.querySelectorAll('[data-adm]').forEach(x => x.onchange = () => { ADMIN.toggle(x.dataset.adm, x.checked); msg((x.checked ? 'On: ' : 'Off: ') + ADMIN_TOGGLES.find(t => t[0] === x.dataset.adm)[2]); });
-  host.querySelectorAll('[data-admact]').forEach(x => x.onclick = () => { const A = ADMIN_ACTIONS.find(t => t[0] === x.dataset.admact); if (!A || !ADMIN.has(A[1])) return; msg(A[3]()); try { updateChips(); } catch (e) { } });
+  host.querySelectorAll('[data-admact]').forEach(x => x.onclick = () => { const A = ADMIN_ACTIONS.find(t => t[0] === x.dataset.admact); if (!A || !ADMIN.has(A[1])) return; if (NET.live && !['cosmetics', 'passes', 'credits'].includes(A[0])) { msg('Owner abilities are switched off in online matches.'); return; } msg(A[3]()); try { updateChips(); } catch (e) { } });
   const wx = host.querySelector('#admWx'); if (wx) wx.onchange = () => { WEATHER.forced = wx.value || null; if (wx.value) setWeather(wx.value); msg(wx.value ? 'Weather locked to ' + W_NAMES[wx.value] + '.' : 'Weather follows nature again.'); };
   const lk = host.querySelector('#admLock'); if (lk) lk.onclick = () => { ADMIN.lock(); WEATHER.forced = null; retab(); };
 }
@@ -154,7 +154,7 @@ function adminSettingsHook(tab, host) {
 
 // map teleport: clicking the full map moves the player there instead of pinging
 $('#bigCanvas').addEventListener('click', e => {
-  if (!(ADMIN.on('tp') && ADMIN.has('mobility') && ADMIN.inMatch() && PLAYER.alive && (PLAYER.state === 'ground' || PLAYER.state === 'fall' || PLAYER.state === 'glide'))) return;
+  if (!(!NET.live && ADMIN.on('tp') && ADMIN.has('mobility') && ADMIN.inMatch() && PLAYER.alive && (PLAYER.state === 'ground' || PLAYER.state === 'fall' || PLAYER.state === 'glide'))) return;
   e.stopImmediatePropagation();
   const r = e.target.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width * WORLD.size - WORLD.half, z = (e.clientY - r.top) / r.height * WORLD.size - WORLD.half;
   const a = PLAYER; a.pos.set(x, groundAt(x, z, 999) + 0.5, z); a.vel.set(0, 0, 0); a.state = 'ground'; a.onGround = false; a.fallVy = 0;

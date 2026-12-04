@@ -24,6 +24,7 @@ function randomBotCosmetics(sex) {
   return { skin: pick(skins).id, back: Math.random() < 0.6 ? pick(backs).id : null, glider: pick(gl).id, wrap: null };
 }
 function startMatch(modeId, opt = {}) {
+  if (opt.net) return netStartMatch(modeId, opt);
   endMatchCleanup();
   const mode = opt.build === false && MODES[modeId].build ? Object.assign({}, MODES[modeId], { build: false, sub: MODES[modeId].sub + ' · Zero Build' }) : MODES[modeId], ev = mode.training ? eventFor() : eventFor();
   MATCH = { modeId, mode, event: ev, time: 0, phase: mode.training ? 'live' : 'plane', training: !!mode.training, zone: null, plane: null, bonusXP: 0, quest: null, revealArtifactsUntil: 0, feedLog: [], startedAt: Date.now(), awakened: false, elimOrder: [], killLog: [] };
@@ -43,6 +44,7 @@ function startMatch(modeId, opt = {}) {
   PLAYER.slots = [null, null, null, null, null];
   if (mode.training) return startTraining();
   // bots fill the remaining places — clearly labelled as bots
+  if (NET.setup) Math.random = mulberrySeed('b' + NET.seed); // online: every client makes the same bots
   const total = CONFIG.maxParticipants, teams = makeTeams(total, mode.team);
   for (let i = 1; i < total; i++) {
     const sex = i % 2 ? 'f' : 'm', c = randomBotCosmetics(sex); const a = createActor({ name: BOT_NAMES[(i - 1) % BOT_NAMES.length] + (i > BOT_NAMES.length ? ' ' + Math.ceil(i / BOT_NAMES.length) : ''), team: teams[i], skinId: c.skin, bodyVar: true, bodySex: sex });
@@ -50,6 +52,7 @@ function startMatch(modeId, opt = {}) {
   }
   for (const a of ACTORS) { a.state = 'plane'; }
   // artifacts — never more than one of each element
+  if (NET.setup) Math.random = mulberrySeed('a' + NET.seed);
   const ids = mode.chaos ? PERMANENT_ELEMENTS.slice() : (() => { const n = weighted(CONFIG.elementCount); const pool = PERMANENT_ELEMENTS.slice(); const out = []; for (let i = 0; i < n; i++) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]); return out; })();
   for (const id of ids) placeArtifact(id, pick(WORLD.shrines[id]).clone(), true);
   if (ev === 'halloween' || ev === 'christmas') MATCH.boss = spawnBoss(ev);
@@ -63,7 +66,7 @@ function startMatch(modeId, opt = {}) {
   AUDIO.loop('plane', 'vehicles', 55, 0.3, 'sawtooth'); AUDIO.setLoop('plane', 0.12);
   PLAYER.yaw = Math.atan2(-dir.x, -dir.z) + Math.PI;
   enterHUD();
-  skybusStart(); announce('BOARDING THE VANGUARD', `${mode.name} · ${mode.sub} — offline match: you + ${total - 1} bots`, 4);
+  skybusStart(); announce('BOARDING THE VANGUARD', NET.setup ? `${mode.name} · ${mode.sub} — online: ${NET.peerOfSlot.size} players + ${total - NET.peerOfSlot.size} bots` : `${mode.name} · ${mode.sub} — offline match: you + ${total - 1} bots`, 4);
 }
 function startTraining() {
   const s = WORLD.trainingSpot;
@@ -131,6 +134,7 @@ function updatePlane(dt) {
 // ---------------------------------------------------------------------------
 function startZone() { const z = MATCH.zone; z.phase = 0; beginWait(); }
 function beginWait() {
+  if (NET.live && !NET.isHost) return; // online: the host runs the storm
   const z = MATCH.zone, P = CONFIG.storm[z.phase]; if (!P) { z.state = 'final'; return; }
   const r = ZONE_R0 * P.frac, c = z.cur, maxOff = Math.max(0, c.r - r);
   let nx, nz, tries = 0; do { const a = rand(0, 6.28), d = Math.sqrt(Math.random()) * maxOff; nx = c.x + Math.cos(a) * d; nz = c.z + Math.sin(a) * d; tries++; } while (H(nx, nz) < 1 && tries < 30);
@@ -138,16 +142,18 @@ function beginWait() {
   if (z.phase >= 1 && z.phase <= 4) { const a = rand(0, 6.28), d = rand(0, r * 0.7); spawnSupplyDrop(nx + Math.cos(a) * d, nz + Math.sin(a) * d); }
 }
 function updateZone(dt) {
-  const z = MATCH.zone; if (!z || z.state === 'idle' || z.state === 'off') return;
+  const z = MATCH.zone; if (z && NET.live && !NET.isHost) netZoneApply(z); if (!z || z.state === 'idle' || z.state === 'off') return;
+  if (NET.live && !NET.isHost) { z.timer -= dt; } else {
   z.timer -= adminStormFrozen() ? 0 : dt; // owner code: storm can be frozen
   if (z.state === 'wait' && z.timer <= 0) { z.state = 'shrink'; z.from = Object.assign({}, z.cur); z.timer = CONFIG.storm[z.phase].shrink; z.dur = z.timer; announce('THE STORM IS CLOSING', '', 2); AUDIO.alert(); }
   else if (z.state === 'shrink') {
     const f = 1 - Math.max(0, z.timer) / z.dur; z.cur = { x: lerp(z.from.x, z.next.x, f), z: lerp(z.from.z, z.next.z, f), r: lerp(z.from.r, z.next.r, f) };
     if (z.timer <= 0) { z.cur = Object.assign({}, z.next); for (const a of aliveParticipants()) a.stats.phases++; z.phase++; voltarOnCircle(z); beginWait(); }
   }
+  }
   const dps = CONFIG.storm[Math.min(z.phase, CONFIG.storm.length - 1)]?.dps || 14;
   for (const a of ACTORS) {
-    if (!a.alive || a.state === 'plane' || a.isBoss || a.dummy) continue;
+    if (!a.alive || a.state === 'plane' || a.isBoss || a.dummy || !netOwns(a)) continue;
     if (Math.hypot(a.pos.x - z.cur.x, a.pos.z - z.cur.z) > z.cur.r) { a.stormAcc = (a.stormAcc || 0) + dps * dt; if (a.stormAcc >= 1) { const n = Math.floor(a.stormAcc); a.stormAcc -= n; const t = a.hp; a.shield = a.shield; a.hp -= Math.min(a.hp, n); if (a === PLAYER) hurtFlash(n); if (a.hp <= 0) { a.hp = 0; if (a.state === 'downed') eliminate(a, null, { kind: 'storm' }); else if (MATCH.mode.team > 1 && teamAliveCount(a.team, a) > 0) downActor(a, null); else eliminate(a, null, { kind: 'storm' }); } } a.inStorm = true; }
     else a.inStorm = false;
   }
@@ -346,6 +352,7 @@ function finishMatch(victory, place) {
 }
 function leaveMatch() { endMatchCleanup(); MATCH = null; showMenu(); }
 function endMatchCleanup() {
+  netLeaveMatch();
   tutorialCleanup(); if (PLAYER && PLAYER.editing) editEnd(PLAYER, false); elevPanel(null); commsPanel(false); lobbyMatchmake(false);
   clearVoltar(); clearMinis(); for (const a of [...ACTORS]) removeActor(a); PLAYER = null; CAM.specTarget = null;
   for (const p of [...PROJ]) { scene.remove(p.mesh); } PROJ.length = 0; WAVES.length = 0; VORTICES.length = 0;
@@ -358,17 +365,17 @@ function endMatchCleanup() {
 }
 function updateMatch(dt) {
   if (!MATCH || MATCH.paused) return;
-  MATCH.time += dt; adminTick(dt);
+  MATCH.time += dt; adminTick(dt); netTick(dt);
   if (MATCH.plane) updatePlane(dt);
   updateElevators(dt); updateVoltar(dt); updateMinis(dt);
   if (!MATCH.awakened && MATCH.liveAt != null && MATCH.time - MATCH.liveAt >= (MATCH.mode.chaos ? 10 : CONFIG.elementAwakenDelay)) { MATCH.awakened = true; awakenArtifacts(); }
   updatePlayer(dt);
   for (const a of ACTORS) {
-    if (a.isBot && a.alive) botUpdate(a, dt);
+    if (a.isBot && a.alive && netOwns(a)) botUpdate(a, dt);
     if (a.alive) tickActorTimers(a, dt);
     if (a.alive && LAVA.length && a.state === 'ground' && inLava(a.pos.x, a.pos.z, a.pos.y)) { a.lavaAcc = (a.lavaAcc || 0) + 16 * dt; if (a.lavaAcc >= 1) { const n = Math.floor(a.lavaAcc); a.lavaAcc -= n; damageActor(a, n, null, { kind: 'lava', burn: 3 }); } }
     if (a.dummy && a.alive) { a.vel.set(0, 0, 0); }
-    if (a.state === 'downed' && a.alive) { a.downHp -= dt * 3; if (a.reviver && a.reviveT > 0) { } if (a.downHp <= 0) eliminate(a, a.downBy, { kind: 'bleed' }); if (!teamsAlive().has(a.team) || teamAliveCount(a.team, a) === 0) eliminate(a, a.downBy, {}); }
+    if (a.state === 'downed' && a.alive && netOwns(a)) { a.downHp -= dt * 3; if (a.reviver && a.reviveT > 0) { } if (a.downHp <= 0) eliminate(a, a.downBy, { kind: 'bleed' }); if (!teamsAlive().has(a.team) || teamAliveCount(a.team, a) === 0) eliminate(a, a.downBy, {}); }
     if (MATCH.infinite && a === PLAYER) { for (const k in a.ammo) a.ammo[k] = 999; for (const k in a.mats) a.mats[k] = 999; }
     syncModel(a, dt);
   }
