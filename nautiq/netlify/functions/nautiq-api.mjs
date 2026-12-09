@@ -123,17 +123,21 @@ async function putSave(S, a, b) {
 }
 
 // ---------- online head-to-head ----------
-// d/CODE holds the duel (fixed at creation); d/CODE/p1 and d/CODE/p2 hold each seat, so the two
-// players never write the same blob.
-const seatView = (p) => p && { name: p.name, user: p.user || null, n: p.n || 0, pts: p.pts || 0, depth: p.depth || 0, pearls: p.pearls || 0, done: !!p.done, at: p.at || 0 };
+// d/CODE holds the duel (fixed at creation). Each player has their own seat blob d/CODE/p1 … d/CODE/p10,
+// so players never write the same blob. d/CODE/start marks when the host started a live room.
+const MAXP = 10;
+const SEATS = Array.from({ length: MAXP }, (_, i) => 'p' + (i + 1));
+const seatView = (seat, p) => p && { seat, name: p.name, user: p.user || null, n: p.n || 0, pts: p.pts || 0, depth: p.depth || 0, pearls: p.pearls || 0, done: !!p.done, at: p.at || 0 };
+const cleanCode = (c) => String(c ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 async function duelState(S, code) {
   const d = await S.duels.get('d/' + code, { type: 'json' });
   if (!d || d.exp < now()) return null;
-  const [p1, p2] = await Promise.all([S.duels.get('d/' + code + '/p1', { type: 'json' }), S.duels.get('d/' + code + '/p2', { type: 'json' })]);
-  return { d, p1, p2 };
+  const [start, ...seats] = await Promise.all([S.duels.get('d/' + code + '/start', { type: 'json' }), ...SEATS.map((k) => S.duels.get('d/' + code + '/' + k, { type: 'json' }))]);
+  return { d, start, seats };
 }
-const publicDuel = (code, st) => ({ code, kind: st.d.kind, ids: st.d.ids, topic: st.d.topic, ev: st.d.ev, created: st.d.created, p1: seatView(st.p1), p2: seatView(st.p2) });
+const publicDuel = (code, st) => ({ code, kind: st.d.kind, ids: st.d.ids, topic: st.d.topic, ev: st.d.ev, created: st.d.created, max: MAXP,
+  started: !!st.start || st.d.kind !== 'live', players: st.seats.map((p, i) => seatView(SEATS[i], p)).filter(Boolean) });
 
 async function duelCreate(S, b, a) {
   const kind = b.kind === 'live' ? 'live' : 'challenge';
@@ -146,43 +150,64 @@ async function duelCreate(S, b, a) {
     const w = await S.duels.setJSON('d/' + code, d, { onlyIfNew: true });
     if (w && w.modified === false) continue;
     const key = rand(18);
-    await S.duels.setJSON('d/' + code + '/p1', { name, user: a ? a.user : null, kh: sha(key), at: now() });
-    return json({ code, seat: 'p1', key, duel: publicDuel(code, { d, p1: { name }, p2: null }) });
+    const p1 = { name, user: a ? a.user : null, kh: sha(key), at: now() };
+    await S.duels.setJSON('d/' + code + '/p1', p1);
+    return json({ code, seat: 'p1', key, duel: publicDuel(code, { d, start: null, seats: [p1] }) });
   }
   return err('busy', 503);
 }
 
 async function duelJoin(S, b, a) {
-  const code = String(b.code ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const code = cleanCode(b.code);
   if (code.length !== 6) return err('noDuel', 404);
   const st = await duelState(S, code);
   if (!st) return err('noDuel', 404);
-  const name = cleanName(b.name) || (a && a.user) || 'Player 2';
+  if (st.d.kind === 'live' && st.start) return err('started', 409);
+  const name = cleanName(b.name) || (a && a.user) || 'Player';
   const key = rand(18);
-  const w = await S.duels.setJSON('d/' + code + '/p2', { name, user: a ? a.user : null, kh: sha(key), at: now() }, { onlyIfNew: true });
-  if (w && w.modified === false) return err('full', 409);
-  st.p2 = { name };
-  return json({ code, seat: 'p2', key, duel: publicDuel(code, st) });
+  const rec = { name, user: a ? a.user : null, kh: sha(key), at: now() };
+  for (let i = 1; i < MAXP; i++) {
+    if (st.seats[i]) continue;
+    const w = await S.duels.setJSON('d/' + code + '/' + SEATS[i], rec, { onlyIfNew: true });
+    if (w && w.modified === false) continue;
+    st.seats[i] = rec;
+    return json({ code, seat: SEATS[i], key, duel: publicDuel(code, st) });
+  }
+  return err('full', 409);
 }
 
 async function duelGet(S, code) {
-  code = String(code ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  code = cleanCode(code);
   const st = code.length === 6 ? await duelState(S, code) : null;
   if (!st) return err('noDuel', 404);
   return json({ duel: publicDuel(code, st) });
 }
 
-async function duelProgress(S, b) {
-  const code = String(b.code ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const seat = b.seat === 'p2' ? 'p2' : 'p1';
+async function seatOf(S, b) {
+  const code = cleanCode(b.code);
+  const seat = SEATS.includes(b.seat) ? b.seat : 'p1';
   const k = 'd/' + code + '/' + seat;
   const p = await S.duels.get(k, { type: 'json' });
-  if (!p || typeof b.key !== 'string' || !same(sha(b.key), p.kh)) return err('notYours', 403);
+  if (!p || typeof b.key !== 'string' || !same(sha(b.key), p.kh)) return null;
+  return { code, seat, k, p };
+}
+
+async function duelStart(S, b) {
+  const s = await seatOf(S, b);
+  if (!s || s.seat !== 'p1') return err('notYours', 403);
+  await S.duels.setJSON('d/' + s.code + '/start', { at: now() }, { onlyIfNew: true });
+  return json({ ok: true });
+}
+
+async function duelProgress(S, b) {
+  const s = await seatOf(S, b);
+  if (!s) return err('notYours', 403);
+  const p = s.p;
   if (p.done) return json({ ok: true });
   const num = (x, max) => Math.max(0, Math.min(max, Math.round(Number(x) || 0)));
   p.n = num(b.n, 7); p.pts = num(b.pts, 3e9); p.depth = num(b.depth, 13200); p.pearls = num(b.pearls, 7);
   p.done = !!b.done; p.at = now();
-  await S.duels.setJSON(k, p);
+  await S.duels.setJSON(s.k, p);
   return json({ ok: true });
 }
 
@@ -209,6 +234,7 @@ export default async (req) => {
       case 'duel': return duelCreate(S, b, await authed(S, req));
       case 'join': return duelJoin(S, b, await authed(S, req));
       case 'progress': return duelProgress(S, b);
+      case 'start': return duelStart(S, b);
       default: return err('notFound', 404);
     }
   } catch (e) {
