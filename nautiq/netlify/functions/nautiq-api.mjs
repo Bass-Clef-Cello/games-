@@ -2,6 +2,10 @@
 // Storage is Netlify Blobs (one store per kind). Passwords are salted scrypt hashes.
 import { scryptSync, randomBytes, timingSafeEqual, createHash } from 'node:crypto';
 
+// Accounts listed here get extra perks. 'cosmetics' unlocks every skin, hat, trail, accessory and title.
+const GRANTS = { mayo: ['cosmetics'] };
+const grantsFor = (u) => GRANTS[u] || [];
+
 const DAY = 86400000;
 const SESSION_DAYS = 120;
 const DUEL_DAYS = 14;
@@ -103,7 +107,7 @@ async function recover(S, b) {
 // ---------- cloud save ----------
 async function getSave(S, a) {
   const s = await S.saves.get(a.user, { type: 'json' });
-  return json(s || { data: null, at: 0 });
+  return json({ ...(s || { data: null, at: 0 }), grants: grantsFor(a.user) });
 }
 async function putSave(S, a, b) {
   const data = b.data;
@@ -189,7 +193,7 @@ export default async (req) => {
     if (req.method === 'GET' && path === 'ping') return json({ ok: true });
     if (req.method === 'GET' && path.startsWith('duel/')) return duelGet(S, path.slice(5));
     if (req.method === 'GET' && path === 'me') {
-      const a = await authed(S, req); return a ? json({ user: a.user }) : err('signedOut', 401);
+      const a = await authed(S, req); return a ? json({ user: a.user, grants: grantsFor(a.user) }) : err('signedOut', 401);
     }
     if (req.method === 'GET' && path === 'save') {
       const a = await authed(S, req); return a ? getSave(S, a) : err('signedOut', 401);

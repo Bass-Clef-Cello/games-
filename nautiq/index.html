@@ -3157,9 +3157,9 @@ function qToast(eyebrow,name,sub){const t=$('qtoast');$('qt-e').textContent=eyeb
 
 /* ---------- the krill's look ---------- */
 function applyLook(){const E=quests.Q.equip,k=$('krill');
-  const ok=(cat,v)=>{const row=(LOCKER[cat]||[]).find(x=>x[0]===v);return row&&(!row[1]||quests.done(row[1]));};
+  const ok=(cat,v)=>{const row=(LOCKER[cat]||[]).find(x=>x[0]===v);return row&&(!row[1]||quests.done(row[1])||cosGrant());};
   if(!ok('skin',E.skin))E.skin='classic';if(!ok('hat',E.hat))E.hat='none';if(!ok('trail',E.trail))E.trail='none';
-  E.acc=(E.acc||[]).filter(a=>ok('acc',a));if(E.title&&!QDEF.some(d=>d.rw.title===E.title&&quests.done(d.id)))E.title='';
+  E.acc=(E.acc||[]).filter(a=>ok('acc',a));if(E.title&&!cosGrant()&&!QDEF.some(d=>d.rw.title===E.title&&quests.done(d.id)))E.title='';
   [k,document.getElementById('lk-krill')].forEach(el=>{if(!el)return;
     el.className=el.className.split(' ').filter(c=>!/^(sk|ht|ac)-/.test(c)).join(' ');
     el.classList.add('sk-'+E.skin,'ht-'+E.hat);E.acc.forEach(a=>el.classList.add('ac-'+a));});
@@ -3265,17 +3265,19 @@ function openQuests(){if(!$('encounter').hidden)return;pauseForModal();renderQue
 function closeQuests(){$('quests').hidden=true;if($('locker').hidden)resumeFromModal();}
 function openLocker(){$('quests').hidden=true;pauseForModal();renderLocker();$('locker').hidden=false;$('lk-close').focus();}
 function closeLocker(){$('locker').hidden=true;resumeFromModal();}
+/* an account can be granted every cosmetic from the server (see GRANTS in nautiq-api.mjs) */
+function cosGrant(){try{return localStorage.getItem('nautiq-grant')==='cosmetics';}catch(e){return false;}}
 function renderLocker(){const E=quests.Q.equip;
   const chip=(label,on,lockedBy,click)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-pressed',String(!!on));
     if(lockedBy){b.disabled=true;b.title=tr('lockedBy',{q:tr('q_'+lockedBy)});b.classList.add('lk-locked');b.textContent='🔒 '+label;}else b.onclick=click;return b;};
-  const rowOf=(cat,box)=>{const el=$(box);el.textContent='';LOCKER[cat].forEach(([v,qid])=>{const locked=qid&&!quests.done(qid);
+  const rowOf=(cat,box)=>{const el=$(box);el.textContent='';LOCKER[cat].forEach(([v,qid])=>{const locked=qid&&!quests.done(qid)&&!cosGrant();
     const secretHidden=locked&&QDEF.find(d=>d.id===qid).secret;
     el.appendChild(chip(secretHidden?'???':tr(ITEM_KEY[cat][v]),cat==='acc'?E.acc.includes(v):E[cat]===v,locked?qid:null,()=>{
       if(cat==='acc'){E.acc=E.acc.includes(v)?E.acc.filter(a=>a!==v):E.acc.concat(v);}else E[cat]=v;quests.save();applyLook();renderLocker();}));
     if(secretHidden)el.lastChild.title=tr('qHidden');});};
   rowOf('skin','lk-skin');rowOf('hat','lk-hat');rowOf('trail','lk-trail');rowOf('acc','lk-acc');
   const tb=$('lk-title');tb.textContent='';tb.appendChild(chip(tr('none'),!E.title,null,()=>{E.title='';quests.save();applyLook();renderLocker();}));
-  QDEF.filter(d=>d.rw.title).forEach(d=>{const got=quests.done(d.id);if(!got&&d.secret)return;
+  QDEF.filter(d=>d.rw.title).forEach(d=>{const got=quests.done(d.id)||cosGrant();if(!got&&d.secret)return;
     tb.appendChild(chip(tr(d.rw.title),E.title===d.rw.title,got?null:d.id,()=>{E.title=d.rw.title;quests.save();applyLook();renderLocker();}));});
   const pv=$('lk-trailpv');pv.className='lk-trailpv t-'+E.trail;}
 
@@ -3740,7 +3742,7 @@ applyLearned();wireSettings();applySettings();applyLang();applyLook();quests.che
 /* ===== ONLINE: accounts, cloud save, online head-to-head ===== */
 const NQ={api:false,acct:null,timer:0,pushing:null,poll:0,hud:0,status:''};
 const ACCT_K='nautiq-acct',DUELS_K='nautiq-duels';
-const SYNC_SKIP=new Set([ACCT_K,'nautiq-devseason','nautiq-ann']);
+const SYNC_SKIP=new Set([ACCT_K,'nautiq-devseason','nautiq-ann','nautiq-grant']);
 const _sSet=Storage.prototype.setItem,_sRem=Storage.prototype.removeItem;
 function acctLoad(){try{NQ.acct=JSON.parse(localStorage.getItem(ACCT_K)||'null');}catch(e){NQ.acct=null;}}
 function acctSave(){try{NQ.acct?_sSet.call(localStorage,ACCT_K,JSON.stringify(NQ.acct)):_sRem.call(localStorage,ACCT_K);}catch(e){}}
@@ -3767,13 +3769,16 @@ function applyCloud(c){const keep={};SYNC_SKIP.forEach(k=>{const v=localStorage.
   NQ.acct.syncedAt=c.at;NQ.acct.dirty=false;acctSave();location.reload();}
 function chooseSave(c){const m=$('acctpick');$('ap-cloud').textContent=tr('acctUseCloud',{t:agoText(c.at)});m.hidden=false;
   $('ap-cloud').onclick=()=>{m.hidden=true;applyCloud(c);};$('ap-local').onclick=()=>{m.hidden=true;NQ.acct.dirty=true;acctSave();pushSave();};}
-async function syncOnStart(){if(!NQ.acct)return;const r=await api('save');
+function applyGrants(g){const want=Array.isArray(g)&&g.includes('cosmetics');if(want===cosGrant())return;
+  try{want?_sSet.call(localStorage,'nautiq-grant','cosmetics'):_sRem.call(localStorage,'nautiq-grant');}catch(e){}
+  try{applyLook();renderLocker();renderTitle();}catch(e){}}
+async function syncOnStart(){if(!NQ.acct)return;const r=await api('save');if(r.ok)applyGrants(r.data.grants);
   if(r.status===401){NQ.acct=null;acctSave();renderAcct();return;}if(!r.ok)return;const c=r.data;
   if(c&&c.data&&c.at>(NQ.acct.syncedAt||0)&&c.dev!==NQ.acct.dev){
     if(NQ.acct.dirty&&hasProgress(collectSave()))chooseSave(c);else applyCloud(c);return;}
   if(NQ.acct.dirty)pushSave();else{NQ.status='saved';renderAcct();}}
 async function afterSignIn(d){NQ.acct={user:d.user,token:d.token,dev:(NQ.acct&&NQ.acct.dev)||Math.random().toString(36).slice(2,12),syncedAt:0,dirty:false};acctSave();
-  const r=await api('save');const c=r.ok?r.data:null;
+  const r=await api('save');const c=r.ok?r.data:null;if(r.ok)applyGrants(r.data.grants);
   if(!c||!c.data||!hasProgress(c.data)){NQ.acct.dirty=true;acctSave();await pushSave();}
   else if(!hasProgress(collectSave())){applyCloud(c);return;}
   else{closeAcct();chooseSave(c);}
@@ -3795,7 +3800,7 @@ async function acctSubmit(kind){const u=$('acct-user').value.trim(),p=$('acct-pa
   await afterSignIn(r.data);
   if(r.data.recovery){acctView='rec';$('acct-rec').textContent=r.data.recovery;$('acctm').hidden=false;}else acctView='in';
   renderAcct();renderOnline();}
-async function acctLogout(){await api('logout',{body:{}});NQ.acct=null;acctSave();acctView='login';renderAcct();renderOnline();}
+async function acctLogout(){await api('logout',{body:{}});NQ.acct=null;acctSave();applyGrants([]);acctView='login';renderAcct();renderOnline();}
 /* ---- online head-to-head ---- */
 function myDuels(){try{return JSON.parse(localStorage.getItem(DUELS_K)||'[]');}catch(e){return [];}}
 function rememberDuel(o){const L=myDuels().filter(x=>x.code!==o.code);L.unshift(o);localStorage.setItem(DUELS_K,JSON.stringify(L.slice(0,20)));}
