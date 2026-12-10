@@ -80,6 +80,7 @@ class App {
 
   // ---------------------------------------------------------------- transport
   connectOnline() {
+    if (window.BP_STATIC) { document.body.classList.add('static'); this.setStatus('This copy plays offline against AI players. Run the game server for online matches.', ''); return; }
     if (location.protocol === 'file:') { this.setStatus('Online play needs the game server. Offline play works.', 'bad'); return; }
     let ws;
     try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); } catch { this.setStatus('No server found — offline play available.', 'bad'); return; }

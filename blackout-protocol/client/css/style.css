@@ -251,3 +251,7 @@ body.touch #prompt { pointer-events: auto; }
   #chat { bottom: 8px; } body.touch #chat { bottom: 8px; left: 180px; width: 260px; }
   #skill { transform: scale(.8); }
 }
+
+/* static (artifact) build: offline only */
+body.static #bQuick, body.static #bCreate, body.static .join-row { display: none; }
+body.static #bOffline { order: -1; }

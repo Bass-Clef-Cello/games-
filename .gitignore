@@ -1,3 +1,4 @@
 tests/shots/
 node_modules/
 blackout-protocol/data/
+blackout-protocol/dist/
