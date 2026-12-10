@@ -1,0 +1,15 @@
+{
+  "name": "blackout-protocol",
+  "version": "1.0.0",
+  "description": "Asymmetrical 1v4 multiplayer survival horror game: one Hunter, up to four Survivors.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node tests/sim.js && node tests/maps.js"
+  },
+  "dependencies": {
+    "three": "0.170.0",
+    "ws": "8.18.0"
+  }
+}
