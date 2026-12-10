@@ -82,7 +82,7 @@ export class Core {
       case 'leave': if (room) room.drop(c, true); this.send(cid, { t: 'left' }); break;
       case 'buy': this.buy(c, String(m.id)); break;
       case 'equip': this.equip(c, String(m.slot), String(m.id)); break;
-      case 'lb': this.send(cid, { t: 'lb', rows: this.store.top(15).map(p => ({ name: p.name, level: levelFromXp(p.xp), xp: p.xp, wins: (p.stats?.survivorWins || 0) + (p.stats?.hunterWins || 0), title: ITEM[p.equipped?.title]?.name, plate: p.equipped?.nameplate, you: p.token === c.profile.token })) }); break;
+      case 'lb': this.send(cid, { t: 'lb', rows: this.store.top(15).map(p => ({ name: p.name, level: levelFromXp(p.xp), xp: p.xp, wins: (p.stats?.survivorWins || 0) + (p.stats?.hunterWins || 0), escapes: p.stats?.escapes || 0, captures: p.stats?.captures || 0, title: p.equipped?.title, nameplate: p.equipped?.nameplate, you: p.token === c.profile.token })) }); break;
       case 'rename': c.profile.name = cleanName(m.name); this.saveProfile(c.profile); this.send(cid, { t: 'profile', profile: this.profileOut(c.profile) }); room?.pushInfo(); break;
       default: if (room) room.message(c, m);
     }
@@ -217,10 +217,15 @@ class Room {
     const counts = {}; for (const v of this.votes.values()) counts[v] = (counts[v] || 0) + 1;
     return {
       t: 'room', code: this.code, pub: this.isPublic, host: this.host, phase: this.phase, phaseEnd: this.phaseEnd, settings: this.settings,
-      players: [...this.players.values()].map(p => ({ id: p.id, name: p.name, bot: p.bot, conn: p.connected, cos: p.cos, level: p.level, world: p.world })),
+      players: [...this.players.values()].map(p => ({ id: p.id, name: p.name, bot: p.bot, conn: p.connected, cos: p.cos, level: p.level, world: p.world, inv: this.invOf(p) })),
       choices: this.choices, votes: counts, myVote: this.votes.get(forPid) || null, map: this.match?.mapId || null,
       roles: this.match && this.match.hunterId ? { hunter: this.match.hunterId, survivors: this.match.survivorIds } : null,
     };
+  }
+  invOf(p) {
+    if (p.bot) return p.inv || [];
+    const prof = p.cid && this.core.clients.get(p.cid)?.profile;
+    return prof ? prof.owned.filter(i => ITEM[i]?.price > 0) : [];
   }
   pushInfo() { for (const p of this.players.values()) if (!p.bot && p.connected) this.core.send(p.cid, this.info(p.id)); }
   sys(text) { this.chat.push({ sys: true, text }); this.chat = this.chat.slice(-40); this.broadcast({ t: 'chat', sys: true, text }); }

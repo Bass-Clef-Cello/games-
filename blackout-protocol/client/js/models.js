@@ -273,7 +273,7 @@ export class HunterArms {
   constructor(cos) {
     this.group = new THREE.Group();
     const h = ITEM[cos?.hunterSkin]?.data || ITEM.h_iron.data;
-    const body = std(h.body), plate = std(h.plate, { metalness: 0.6, roughness: 0.4 });
+    const body = std(h.body, { emissive: h.body, emissiveIntensity: 0.35 }), plate = std(h.plate, { metalness: 0.6, roughness: 0.4, emissive: h.plate, emissiveIntensity: 0.25 });
     this.R = pivot(this.group, 0.42, -0.42, -0.35); this.L = pivot(this.group, -0.45, -0.45, -0.4);
     for (const [g, s] of [[this.R, 1], [this.L, -1]]) {
       const arm = cap(0.09, 0.45, body, 0); arm.rotation.x = -1.3; arm.position.set(0, -0.05, 0.1); g.add(arm);
@@ -281,7 +281,7 @@ export class HunterArms {
       for (let f = 0; f < 3; f++) { const cl = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.2, 5), plate); cl.position.set((f - 1) * 0.06, 0.05, -0.42); cl.rotation.x = -Math.PI / 2; g.add(cl); }
     }
     const rod = cyl(0.02, 0.02, 0.9, plate, 0, 0, 0, 6); rod.rotation.x = -1.2; rod.position.set(-0.02, 0.18, -0.5); this.R.add(rod);
-    this.tip = sph(0.05, lam(0xff3020, { emissive: 0xff3020, emissiveIntensity: 2 }), -0.02, 0.6, -0.68); this.R.add(this.tip);
+    this.tip = sph(0.045, lam(0xff3020, { emissive: 0xff3020, emissiveIntensity: 2 }), -0.02, 0.343, -0.919); this.R.add(this.tip);
     this.group.traverse(o => { if (o.isMesh) { o.renderOrder = 10; o.material.depthTest = true; } });
     this.t = 0;
   }
@@ -426,7 +426,7 @@ export class Terminal {
     this.state = 'idle'; this.prog = -1;
     this.active = false; this.setActive(false);
   }
-  setActive(on) { this.active = on; this.ring.visible = this.ringBg.visible = on; if (!on) { this.scrMat.map = null; this.scrMat.color.setHex(0x050607); this.scrMat.needsUpdate = true; } else { this.scrMat.color.setHex(0xffffff); this.set('idle', 0); } }
+  setActive(on) { this.active = on; this.ring.visible = this.ringBg.visible = on; if (!on) { this.scrMat.map = null; this.scrMat.color.setHex(0x050607); this.scrMat.needsUpdate = true; } else { this.scrMat.color.setHex(0xffffff); this.state = null; this.prog = -1; this.set('idle', 0); } }
   set(state, prog) {
     if (!this.active) return;
     if (state !== this.state) { this.state = state; this.scrMat.map = this.screens[state].t; this.scrMat.needsUpdate = true; }
@@ -457,7 +457,7 @@ export class Cradle {
     this.group.add(new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.035, 8, 32), this.glowMat).translateY(2.88).rotateX(Math.PI / 2));
     this.group.add(new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.035, 8, 32), this.glowMat).translateY(0.34).rotateX(Math.PI / 2));
     // hoses and pistons
-    for (const s of [1, -1]) { const h = cyl(0.06, 0.06, 1.2, M.rust, s * 1.0, 2.4, 0, 6); h.rotation.z = s * 0.4; this.group.add(h); }
+    for (const [hx, hz] of [[0.45, 0.45], [-0.45, -0.45], [0.45, -0.45]]) this.group.add(cyl(0.05, 0.05, 0.8, M.rust, hx, 3.6, hz, 6));
     this.glassMat = new THREE.MeshLambertMaterial({ color: 0xcfefff, transparent: true, opacity: 0.22, emissive: themeColor, emissiveIntensity: 0.08, depthWrite: false, side: THREE.DoubleSide });
     this.glass = cyl(0.78, 0.78, 2.5, this.glassMat, 0, 1.6, 0, 24); this.group.add(this.glass);
     this.mistMat = new THREE.MeshBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0, depthWrite: false });

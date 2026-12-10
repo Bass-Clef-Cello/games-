@@ -160,7 +160,7 @@ export class Renderer {
   constructor(canvas) {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.r.outputColorSpace = THREE.SRGBColorSpace;
-    this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.15;
+    this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.45;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(70, 1, 0.05, 220);
     this.scene.add(this.camera);
@@ -168,7 +168,9 @@ export class Renderer {
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x202020, 0.6); this.scene.add(this.hemi);
     this.amb = new THREE.AmbientLight(0xffffff, 0.25); this.scene.add(this.amb);
     this.pool = [];
-    for (let i = 0; i < 10; i++) { const l = new THREE.PointLight(0xffffff, 0, 15, 1.6); l.userData = { fix: -1, cur: 0 }; this.scene.add(l); this.pool.push(l); }
+    for (let i = 0; i < 10; i++) { const l = new THREE.PointLight(0xffffff, 0, 19, 1.35); l.userData = { fix: -1, cur: 0 }; this.scene.add(l); this.pool.push(l); }
+    // faint fill that follows the camera so nearby surfaces always read
+    this.fill = new THREE.PointLight(0xd8e4ff, 2.2, 9, 1.2); this.scene.add(this.fill);
     this.chars = new Map();
     this.time = 0;
     this.worldGroup = null;
@@ -198,8 +200,8 @@ export class Renderer {
     this.theme = T;
     this.scene.fog = new THREE.FogExp2(T.fog, T.fogD);
     this.scene.background = new THREE.Color(T.sky);
-    this.hemi.color.setHex(T.amb); this.hemi.groundColor.setHex(0x111111); this.hemi.intensity = T.ambI;
-    this.amb.color.setHex(T.amb); this.amb.intensity = T.ambI * 0.45;
+    this.hemi.color.setHex(T.amb); this.hemi.groundColor.setHex(0x1a1a1a); this.hemi.intensity = T.ambI * 1.7;
+    this.amb.color.setHex(T.amb); this.amb.intensity = T.ambI * 0.9;
     const g = new THREE.Group();
     g.add(buildWorldMesh(world));
     // doors
@@ -313,7 +315,7 @@ export class Renderer {
     if (this.lightT <= 0) {
       this.lightT = 0.2;
       const cand = [];
-      W.lights.forEach((L, i) => { if (L.off || L.kind === 'tiny' && Math.abs(L.y - cam.y) > 3) return; const d = (L.x - cam.x) ** 2 + ((L.y - cam.y) * 1.8) ** 2 + (L.z - cam.z) ** 2; if (d < 900) cand.push([d, i]); });
+      W.lights.forEach((L, i) => { if (L.off) return; const dy = L.y - cam.y; if (L.kind === 'tiny' && Math.abs(dy) > 3) return; if (dy < -1.5 || dy > 4.2) return; const d = (L.x - cam.x) ** 2 + (L.z - cam.z) ** 2; if (d < 1300) cand.push([d, i]); });
       cand.sort((a, b) => a[0] - b[0]);
       const want = new Set(cand.slice(0, this.poolSize).map(c => c[1]));
       const free = [];
@@ -334,7 +336,7 @@ export class Renderer {
     for (const l of this.pool) {
       const idx = l.userData.fix;
       let target = 0;
-      if (idx >= 0) { const L = W.lights[idx]; target = (L.kind === 'tiny' ? 3 : 16) * L.power; if (flick.has(-idx - 1)) target *= 0.08; }
+      if (idx >= 0) { const L = W.lights[idx]; target = (L.kind === 'tiny' ? 5 : 34) * L.power; if (flick.has(-idx - 1)) target *= 0.08; }
       l.userData.cur += (target - l.userData.cur) * (1 - Math.exp(-10 * dt));
       l.intensity = l.userData.cur;
     }
@@ -342,6 +344,7 @@ export class Renderer {
   frame(dt, camPos) {
     this.time += dt;
     this.updateLights(dt, camPos);
+    this.fill.position.set(camPos.x, camPos.y + 0.6, camPos.z);
     // dust follows the camera
     const p = this.dust.geometry.attributes.position;
     for (let i = 0; i < p.count; i++) {
