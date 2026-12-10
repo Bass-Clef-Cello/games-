@@ -166,14 +166,16 @@ export class BotBrain {
         if (tgt != null) { this.setGoal(match, tgt, 'pod' + i); return; }
       }
     }
-    // hack the best terminal
+    // hack the best terminal, judged by real walking distance
+    if (!this.distMap || now - this.distAt > 1.5) { this.distAt = now; this.distMap = match.nav.distances(match.nav.nodeOf(e.x, e.y + 0.3, e.z), 's'); }
     let best = null, bs = 1e9;
     for (const [id, c] of match.comps) {
       if (c.done) continue;
       const wc = w.comps[id];
-      let s = Math.hypot(wc.hx - e.x, wc.hz - e.z) + Math.abs(wc.f * FH - e.y) * 4 - c.prog * 20 + c.hackers.size * 14;
-      if (h && match.started && Math.hypot(wc.x - h.x, wc.z - h.z) < 12) s += 35;
-      if (this.task?.kind === 'hack' && this.task.id === id) s -= 8; // stickiness
+      const nd = this.distMap[match.nav.nodeOf(wc.hx, wc.f * FH + 0.3, wc.hz)];
+      let s = (Number.isFinite(nd) ? nd * CELL : Math.hypot(wc.hx - e.x, wc.hz - e.z) * 2 + 60) - c.prog * 25 + c.hackers.size * 6;
+      if (h && match.started && Math.hypot(wc.x - h.x, wc.z - h.z) < 12 && Math.abs(wc.f * FH - h.y) < 2) s += 30;
+      if (this.task?.kind === 'hack' && this.task.id === id) s -= 25; // stick with the current pick
       if (s < bs) { bs = s; best = id; }
     }
     if (best != null) {

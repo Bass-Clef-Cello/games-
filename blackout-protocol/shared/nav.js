@@ -105,6 +105,25 @@ export class Nav {
     while (n !== from) { const c = came.get(n); out.push({ n, kind: c.e.kind, ref: c.e.ref }); n = c.from; }
     return out.reverse();
   }
+  // Dijkstra cost (in cells) from one node to every node, binary heap.
+  distances(from, role) {
+    const N = this.adj.length, dist = new Float32Array(N).fill(Infinity);
+    if (from < 0) return dist;
+    const hn = [], hd = [];
+    const push = (n, d) => { hn.push(n); hd.push(d); let i = hn.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (hd[p] <= hd[i]) break; [hn[p], hn[i]] = [hn[i], hn[p]]; [hd[p], hd[i]] = [hd[i], hd[p]]; i = p; } };
+    const pop = () => { const n = hn[0], d = hd[0], ln = hn.pop(), ld = hd.pop(); if (hn.length) { hn[0] = ln; hd[0] = ld; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < hn.length && hd[l] < hd[m]) m = l; if (r < hn.length && hd[r] < hd[m]) m = r; if (m === i) break; [hn[m], hn[i]] = [hn[i], hn[m]]; [hd[m], hd[i]] = [hd[i], hd[m]]; i = m; } } return [n, d]; };
+    dist[from] = 0; push(from, 0);
+    while (hn.length) {
+      const [c, d] = pop(); if (d > dist[c]) continue;
+      for (const e of this.adj[c]) {
+        if ((e.kind === 'vent' || e.kind === 'duct') && role !== 's') continue;
+        if (e.kind === 'exit') continue;
+        const nd = d + e.cost;
+        if (nd < dist[e.to]) { dist[e.to] = nd; push(e.to, nd); }
+      }
+    }
+    return dist;
+  }
   reachable(from, role) {
     const seen = new Set([from]), q = [from];
     while (q.length) {
